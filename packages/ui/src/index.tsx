@@ -749,11 +749,13 @@ export function ProgressStepper({ steps, current }: { steps: string[]; current: 
   useEffect(() => {
     fill.value = reduced ? frac : withTiming(frac, { duration: 700 });
   }, [frac, reduced, fill]);
-  const fillStyle = useAnimatedStyle(() => ({ height: Math.max(0, (height - 36) * fill.value) }));
+  // Transform-only (AGENTS.md): scale the full-height fill from the top
+  // instead of animating height, so no layout runs per frame.
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: fill.value }] }));
   return (
     <View style={s.progressWrap} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       <View style={[s.progressTrack, { height: Math.max(0, height - 36) }]} />
-      <Animated.View style={[s.progressFill, { backgroundColor: theme.accent }, fillStyle]} />
+      <Animated.View style={[s.progressFill, { height: Math.max(0, height - 36), backgroundColor: theme.accent, transformOrigin: 'top' }, fillStyle]} />
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
@@ -939,12 +941,14 @@ export function StockBar({ qty, max = 50, label }: { qty: number; max?: number; 
   useEffect(() => {
     w.value = reduced ? pct : withSpring(pct, SPRING_SOFT);
   }, [pct, reduced, w]);
-  const fill = useAnimatedStyle(() => ({ width: `${Math.max(3, w.value * 100)}%` }));
+  // Transform-only (AGENTS.md): scale the full-width fill from the left
+  // instead of animating width %; 0.03 keeps the old 3% minimum sliver.
+  const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0.03, w.value) }] }));
   const color = qty <= 0 ? tokens.danger : qty <= 5 ? tokens.coral : qty <= 12 ? '#D98E00' : theme.accent;
   return (
     <View accessibilityLabel={`${label}: ${qty}`} style={{ gap: 5 }}>
       <View style={s.stockTrack}>
-        <Animated.View style={[s.stockFill, { backgroundColor: color }, fill]} />
+        <Animated.View style={[s.stockFill, { backgroundColor: color, transformOrigin: 'left' }, fill]} />
       </View>
     </View>
   );
@@ -1397,7 +1401,7 @@ const s = StyleSheet.create({
   offlineText: { flex: 1, color: tokens.warnInk, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   heroMotif: { marginHorizontal: -18, marginBottom: -10, opacity: 0.9 },
   stockTrack: { height: 8, borderRadius: 999, backgroundColor: tokens.bgWarm, overflow: 'hidden' },
-  stockFill: { height: 8, borderRadius: 999 },
+  stockFill: { height: 8, width: '100%', borderRadius: 999 },
   tabBarWrap: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12, backgroundColor: tokens.bg },
   tabBar: {
     flexDirection: 'row', backgroundColor: '#123524', borderRadius: 28,
