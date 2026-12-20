@@ -56,7 +56,11 @@ class OrderCreate(BaseModel):
     delivery_slot: Optional[str] = Field(default=None, max_length=16)
 class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
 class PayIn(BaseModel): method: str = Field(max_length=16)
-class ReadyIn(BaseModel): bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
+class ReadyIn(BaseModel):
+    bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
+    @field_validator("bill_photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class CollectIn(BaseModel): code: str = Field(max_length=12)
 class DeliverIn(BaseModel):
     otp: str = Field(max_length=12); fee_received: bool = False
@@ -106,6 +110,9 @@ class ShopRegister(BaseModel):
     document_url: Optional[str] = Field(default=None, max_length=1024)
     lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
     phone: Optional[str] = Field(default=None, max_length=20)
+    @field_validator("document_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class ShopClaim(BaseModel):
     """Claim an existing unclaimed directory listing. Licence + UPI are
     required so admin approval has something to verify; GPS is optional
@@ -119,6 +126,9 @@ class ShopClaim(BaseModel):
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
     phone: Optional[str] = Field(default=None, max_length=20)
+    @field_validator("document_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class ShopPatch(BaseModel):
     is_open: Optional[bool] = None; name: Optional[str] = Field(default=None, max_length=200)
     upi_id: Optional[str] = Field(default=None, max_length=120)

@@ -40,7 +40,7 @@ async def test_pickup_happy_path(ctx, farmer, shop):
     assert r.status_code == 200, r.text
     r = await c.post(f"/api/v1/orders/{o['id']}/confirm-payment", headers=shop)
     assert r.json()["state"] == "paid"
-    r = await c.post(f"/api/v1/orders/{o['id']}/ready", headers=shop, json={"bill_photo_url": "x"})
+    r = await c.post(f"/api/v1/orders/{o['id']}/ready", headers=shop, json={"bill_photo_url": "/api/v1/files/bill-1?token=deadbeef"})
     assert r.json()["state"] == "ready"
     bad = await c.post(f"/api/v1/orders/{o['id']}/collect", headers=shop, json={"code": "0000-wrong"})
     assert bad.status_code == 422
