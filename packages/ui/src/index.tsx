@@ -848,8 +848,13 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function SkeletonCard() {
-  const { t } = useT();
+/**
+ * One shared loading pulse for every skeleton (issue #339): opacity only,
+ * a single repeating animation per skeleton block, and fully static when
+ * the user prefers reduced motion. A static grid looked frozen during a
+ * backend cold-start wake on the farmer home screen.
+ */
+function useSkeletonShimmer() {
   const reduced = useReducedMotion();
   const opacity = useSharedValue(0.45);
   useEffect(() => {
@@ -858,7 +863,12 @@ export function SkeletonCard() {
       withTiming(0.9, { duration: 650 }), withTiming(0.45, { duration: 650 }),
     ), -1);
   }, [reduced, opacity]);
-  const shimmer = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return useAnimatedStyle(() => ({ opacity: opacity.value }));
+}
+
+export function SkeletonCard() {
+  const { t } = useT();
+  const shimmer = useSkeletonShimmer();
   return (
     <View style={[s.card, tokens.shadowSm]} accessibilityLabel={t('loading')}>
       <Animated.View style={shimmer}>
@@ -1150,15 +1160,18 @@ export function SuccessOverlay({ visible, title, subtitle, actionLabel, onAction
 /** Product-grid skeleton matching the home layout (shimmer). */
 export function SkeletonProductGrid() {
   const { t } = useT();
+  const shimmer = useSkeletonShimmer();
   return (
     <View style={{ gap: 10 }} accessibilityLabel={t('loading')}>
       {[0, 1].map((row) => (
         <View key={row} style={{ flexDirection: 'row', gap: 10 }}>
           {[0, 1].map((col) => (
             <View key={col} style={[s.productCard, tokens.shadowSm, { flex: 1 }]}>
-              <View style={[s.skelLine, { height: 88, width: '100%' }]} />
-              <View style={[s.skelLine, { width: '80%' }]} />
-              <View style={[s.skelLine, { width: '45%', marginBottom: 0 }]} />
+              <Animated.View style={shimmer}>
+                <View style={[s.skelLine, { height: 88, width: '100%' }]} />
+                <View style={[s.skelLine, { width: '80%' }]} />
+                <View style={[s.skelLine, { width: '45%', marginBottom: 0 }]} />
+              </Animated.View>
             </View>
           ))}
         </View>
