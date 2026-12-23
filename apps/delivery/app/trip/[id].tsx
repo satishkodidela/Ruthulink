@@ -13,7 +13,7 @@ import {
 } from '@rythulink/api';
 import {
   cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
-  syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
+  syncActionDetailed, tripDistanceKm, tripFeeKey, waitForPayment, type SyncOutcome,
 } from '../../src/lib';
 import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
@@ -122,6 +122,7 @@ export default function Trip() {
   const offerLeftMin = order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
   const payLeftMin = order.state === 'awaiting_payment' && stage !== 'offer'
     ? minutesUntil(order.paymentDeadline) : null;
+  const waitingForPay = waitForPayment(order) && stage !== 'offer';
   const expiredUnpaid = order.state === 'expired' && Boolean(order.driverName);
 
   const runSync = (
@@ -312,7 +313,10 @@ export default function Trip() {
             icon="check-circle-outline" disabled={busy || order.capacityFits === false} onPress={accept} />
         );
       case 'toShop':
-        return <PrimaryButton label={t('atShop')} icon="storefront-outline" onPress={() => setProgress(order.id, { stage: 'bags' })} />;
+        // #757: accepted but unpaid — wait for Paid, don't head to the shop yet.
+        return waitingForPay
+          ? <PrimaryButton label={t('waitForPaidButton')} icon="timer-sand" disabled onPress={() => undefined} />
+          : <PrimaryButton label={t('atShop')} icon="storefront-outline" onPress={() => setProgress(order.id, { stage: 'bags' })} />;
       case 'bags':
         return order.loadedAt
           ? <PrimaryButton label={t('waitingForShopCode')} icon="timer-sand" disabled onPress={() => undefined} />
@@ -412,7 +416,7 @@ export default function Trip() {
         </View>
       </Card>
 
-      {stage !== 'done' && stage !== 'closed' && stage !== 'returning' ? (
+      {stage !== 'done' && stage !== 'closed' && stage !== 'returning' && !waitingForPay ? (
         <SecondaryButton
           label={toFarmer ? t('navigateToFarmer') : t('navigateToShop')}
           icon="navigation-variant-outline" onPress={() => open(mapsUrl(order))} />
@@ -433,9 +437,13 @@ export default function Trip() {
           {offerLeftMin > 0 ? t('offerOpenFor', { min: offerLeftMin }) : t('offerClosing')}
         </Notice>
       ) : null}
-      {payLeftMin !== null ? (
-        <Notice tone={payLeftMin > 0 ? 'info' : 'warn'} icon="clock-outline">
-          {payLeftMin > 0 ? t('farmerNotPaidYet', { min: payLeftMin }) : t('farmerPayTimeUp')}
+      {waitingForPay ? (
+        <Notice tone={payLeftMin !== null && payLeftMin <= 0 ? 'warn' : 'info'} icon="timer-sand">
+          {payLeftMin !== null && payLeftMin <= 0
+            ? t('farmerPayTimeUp')
+            : payLeftMin !== null
+              ? `${t('waitForPaidGuidance')} ${t('farmerNotPaidYet', { min: payLeftMin })}`
+              : t('waitForPaidGuidance')}
         </Notice>
       ) : null}
 
