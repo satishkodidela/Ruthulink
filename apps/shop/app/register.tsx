@@ -13,7 +13,7 @@ import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, SURYAPET_MANDALS, api, isNetworkError, nearestMandal, useSession,
 } from '@rythulink/api';
-import { MY_SHOP, pickPhoto, uploadPhoto } from '../src/lib';
+import { MY_SHOP, pickPhoto, uploadPhoto, uploadWarningKey, type UploadVerification } from '../src/lib';
 import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 import { registerLocationPayload, type ShopLocation } from '../src/register-location';
@@ -74,6 +74,8 @@ export default function Register() {
   const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadFailed, setUploadFailed] = useState(false);
+  // #656 image check for the document on file; advisory, never blocks submit.
+  const [verification, setVerification] = useState<UploadVerification | null>(null);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [openHour, setOpenHour] = useState(8);
@@ -140,12 +142,14 @@ export default function Register() {
     const picked = await pickPhoto();
     if (!picked) return;
     setUploading(true);
-    const url = await uploadPhoto(picked);
+    const { url, verification: check } = await uploadPhoto(picked, 'shop_licence');
     setUploading(false);
-    // #653: a failed re-upload keeps the document already on the server.
+    // #653: a failed re-upload keeps the document already on the server
+    // (and its image-check warning, which describes that document).
     const next = nextDocumentPhoto(photo, picked.name, url);
     setPhoto(next.photo);
     setUploadFailed(next.failed);
+    if (url) setVerification(check);
   };
 
   const submit = async (values: Values) => {
@@ -216,6 +220,9 @@ export default function Register() {
       />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
       {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
+      {uploadWarningKey(verification) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t(uploadWarningKey(verification)!)}</Notice>
+      ) : null}
       <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check"
         autoCapitalize="none" keyboardType="email-address" error={err('upiId')} />
 

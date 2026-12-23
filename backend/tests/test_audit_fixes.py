@@ -6,7 +6,7 @@ import jwt as pyjwt
 import pytest
 from sqlalchemy import select
 
-from tests.conftest import login
+from tests.conftest import login, image_bytes
 from app import routes
 from app.config import Settings, settings
 from app.google_auth import GoogleAuthError
@@ -438,7 +438,7 @@ async def test_upload_type_and_token_purpose(ctx, farmer):
     r = await c.put(up["upload_url"].split("?")[0] + f"?token={dl_token}", content=b"x")
     assert r.status_code == 403
     assert (await c.put(up["upload_url"], content=b"")).status_code == 422
-    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
+    assert (await c.put(up["upload_url"], content=image_bytes())).status_code == 200
     got = await c.get(up["file_url"])
     assert got.status_code == 200
     assert "attachment" in got.headers.get("content-disposition", "")
@@ -460,7 +460,7 @@ async def test_upload_download_filename_header_is_safe(ctx, farmer):
                          json={"filename": filename, "content_type": "image/jpeg"})
         assert r.status_code == 200, (filename, r.text)
         up = r.json()
-        assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
+        assert (await c.put(up["upload_url"], content=image_bytes())).status_code == 200
         got = await c.get(up["file_url"])
         assert got.status_code == 200, (filename, got.status_code)
         disp = got.headers.get("content-disposition", "")
@@ -491,8 +491,8 @@ async def test_upload_type_aliases_are_normalised(ctx, farmer):
     # #31: pickers may report image/heif or image/jpg; store the canonical type.
     c = ctx["client"]
     payloads = {"image/heic": b"\x00\x00\x00\x18ftypheicbytes",
-                "image/jpeg": b"\xff\xd8\xff\xe0bytes",
-                "image/png": b"\x89PNG\r\n\x1a\nbytes"}
+                "image/jpeg": image_bytes("JPEG"),
+                "image/png": image_bytes("PNG")}
     for reported, stored in (("image/heif", "image/heic"), ("image/jpg", "image/jpeg"), ("IMAGE/PNG", "image/png")):
         r = await c.post("/api/v1/uploads", headers=farmer,
                          json={"filename": "licence", "content_type": reported})
@@ -509,8 +509,8 @@ async def test_upload_type_aliases_are_normalised(ctx, farmer):
 async def test_upload_bytes_must_match_declared_type(ctx, farmer):
     # #177: declared type is a client claim; bytes must prove it.
     c = ctx["client"]
-    good = {"image/jpeg": b"\xff\xd8\xff\xe0x", "image/png": b"\x89PNG\r\n\x1a\nx",
-            "image/webp": b"RIFF\x04\x00\x00\x00WEBPx",
+    good = {"image/jpeg": image_bytes("JPEG"), "image/png": image_bytes("PNG"),
+            "image/webp": image_bytes("WEBP"),
             "image/heic": b"\x00\x00\x00\x18ftypmif1x",
             "application/pdf": b"%PDF-1.7 x"}
     for ctype, payload in good.items():

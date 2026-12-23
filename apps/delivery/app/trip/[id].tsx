@@ -12,7 +12,7 @@ import {
   DEMO_MODE, fetchOrder, isQueued, orderBags, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone, uploadWarningKey, type UploadPurpose, type UploadVerification,
   syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
 import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
@@ -55,6 +55,10 @@ export default function Trip() {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
+  // #656: which step the shared photoUrl belongs to + its image check, so
+  // the warning shows next to that step's button only. Advisory only.
+  const [photoPurpose, setPhotoPurpose] = useState<UploadPurpose | null>(null);
+  const [photoVerification, setPhotoVerification] = useState<UploadVerification | null>(null);
   const [, setTick] = useState(0);
   const busyRef = useRef(false);
   const isServerOrder = !DEMO_MODE && loggedIn
@@ -81,7 +85,9 @@ export default function Trip() {
   const location = useShareTripLocation(order);
   // A photo belongs to one step: the loading photo must not be sent again
   // as the drop-point or handover photo once the trip moves on.
-  useEffect(() => { setPhotoUrl(null); setPhotoState(''); }, [order?.state]);
+  useEffect(() => {
+    setPhotoUrl(null); setPhotoState(''); setPhotoPurpose(null); setPhotoVerification(null);
+  }, [order?.state]);
 
   if (!order) {
     if (isServerOrder && query.isLoading) {
@@ -147,14 +153,25 @@ export default function Trip() {
     });
   };
 
-  const pickPhoto = () => {
+  // One shared photoUrl, but each call site passes its own purpose (#656):
+  // bag-check = loading, drop proof = handover, spot photo = report.
+  const pickPhoto = (purpose: UploadPurpose) => {
     setPhotoState('uploading');
-    void pickAndUploadPhoto().then(({ url, cancelled }) => {
-      if (cancelled) { setPhotoState(''); return; }
+    void pickAndUploadPhoto(purpose).then(({ url, cancelled, verification }) => {
+      if (cancelled) { setPhotoState(photoUrl ? 'done' : ''); return; }
       setPhotoUrl(url);
+      setPhotoPurpose(url ? purpose : null);
+      setPhotoVerification(url ? verification : null);
       setPhotoState(url ? 'done' : 'failed');
     });
   };
+  const photoWarning = (purpose: UploadPurpose) => (
+    photoPurpose === purpose && uploadWarningKey(photoVerification) ? (
+      <Notice tone="warn" icon="alert-circle-outline">
+        {t(uploadWarningKey(photoVerification)!)}
+      </Notice>
+    ) : null
+  );
 
   const accept = () => {
     if (busyRef.current) return;
@@ -458,8 +475,9 @@ export default function Trip() {
               onChange={(v) => setChecked((c) => ({ ...c, [n]: v }))} />
           ))}
           <SecondaryButton label={t('loadingPhoto')} icon="camera-outline"
-            disabled={photoState === 'uploading'} onPress={pickPhoto} />
+            disabled={photoState === 'uploading'} onPress={() => pickPhoto('loading')} />
           {photoLine ? <Caption>{photoLine}</Caption> : null}
+          {photoWarning('loading')}
           <SecondaryButton label={t('bagsMismatch')} icon="alert-circle-outline" danger
             disabled={busy} onPress={() => setConfirmReport('bag_mismatch')} />
         </Card>
@@ -504,8 +522,9 @@ export default function Trip() {
           />
           <Caption>{t('supportCodeHint')}</Caption>
           <SecondaryButton label={t('handoverPhoto')} icon="camera-outline"
-            disabled={photoState === 'uploading'} onPress={pickPhoto} />
+            disabled={photoState === 'uploading'} onPress={() => pickPhoto('handover')} />
           <Caption>{photoLine || t('handoverPhotoHint')}</Caption>
+          {photoWarning('handover')}
           <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
           {progress.feeReceived ? feeMethodChips : null}
         </Card>
@@ -597,8 +616,10 @@ export default function Trip() {
         showUnavailable ? (
           <Card index={6}>
             <SectionTitle>{t('farmerUnavailable')}</SectionTitle>
-            <SecondaryButton label={t('spotPhoto')} icon="camera-outline" onPress={pickPhoto} />
+            <SecondaryButton label={t('spotPhoto')} icon="camera-outline"
+              onPress={() => pickPhoto('report')} />
             {photoLine ? <Caption>{photoLine}</Caption> : null}
+            {photoWarning('report')}
             <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
               disabled={busy || photoState === 'uploading'} onPress={() => report('farmer_unavailable')} />
             {/* #609: collapse without reporting if tapped by accident. */}

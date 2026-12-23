@@ -51,6 +51,7 @@ import {
   validateFeeRules,
   validateMrpPaise,
   validateNewProduct,
+  verificationBadge,
   type FeeRules,
   type NewProductInput,
 } from './lib';
@@ -103,6 +104,32 @@ function stateBadgeClass(s: OrderState): string {
   if (s === 'rejected' || s === 'cancelled' || s === 'expired' || s === 'disputed'
     || s === 'returning' || s === 'returned') return 'badge bad';
   return 'badge warn';
+}
+
+/** #656 image-check badge next to a photo link; null when unchecked. */
+function VerificationBadge({ verification, label }: {
+  verification: Parameters<typeof verificationBadge>[0]; label: string;
+}) {
+  const badge = verificationBadge(verification, label);
+  if (!badge) return null;
+  return <span className={badge.className}>{badge.text}</span>;
+}
+
+/** One order photo (bill/loading/handover) with its image check (#656). */
+function OrderPhotoLine({ label, url, verification }: {
+  label: string; url?: string;
+  verification: Parameters<typeof verificationBadge>[0];
+}) {
+  const photo = fileLink(url);
+  if (!photo && !verification) return null;
+  return (
+    <p className="meta">
+      {photo
+        ? <a href={photo} target="_blank" rel="noopener noreferrer">Open {label} photo</a>
+        : `${label} photo not on file`}{' '}
+      <VerificationBadge verification={verification} label={label} />
+    </p>
+  );
 }
 
 // Demo disputes / audit entries (the backend serves real ones via
@@ -965,6 +992,7 @@ function Approvals(props: {
               const missingLicence = !shop.authorisationExpiry;
               const expired = !missingLicence && isAuthorisationExpired(shop.authorisationExpiry ?? '');
               const status = props.shopStatus[shop.id] ?? 'pending';
+              const documentPhoto = fileLink(shop.documentUrl);
               return (
                 <article key={shop.id} className={expired ? 'card expired' : 'card'}>
                   <h3>{shop.name}</h3>
@@ -985,6 +1013,14 @@ function Approvals(props: {
                     {shop.upiId ? ` · UPI ${shop.upiId}` : ''}
                     {shop.locationPrecision ? ` · location: ${shop.locationPrecision}` : ''}
                   </p>
+                  {(documentPhoto || shop.documentVerification) && (
+                    <p className="meta">
+                      {documentPhoto
+                        ? <a href={documentPhoto} target="_blank" rel="noopener noreferrer">Open licence document</a>
+                        : 'Licence document not on file'}{' '}
+                      <VerificationBadge verification={shop.documentVerification} label="Licence document" />
+                    </p>
+                  )}
                   <div>
                     {statusBadge(status)}
                     {shop.claimed === false && <span className="badge warn">Unclaimed listing</span>}
@@ -1112,7 +1148,8 @@ function DriverVerification({ driver, villages }: { driver: Driver; villages: Vi
           <a href={photo} target="_blank" rel="noopener noreferrer">Open licence photo (downloads)</a>
         ) : (
           'No licence photo on file'
-        )}
+        )}{' '}
+        <VerificationBadge verification={driver.licenceVerification} label="Licence photo" />
       </p>
     </div>
   );
@@ -2037,6 +2074,12 @@ function Orders({ orders, onReleaseDriver, live, onOrdersLoaded }: {
                   {order.addressFlagNote ? `: ${order.addressFlagNote}` : ''}
                 </p>
               )}
+              <OrderPhotoLine label="Bill" url={order.billPhotoUrl}
+                verification={order.billVerification} />
+              <OrderPhotoLine label="Loading" url={order.loadingPhotoUrl}
+                verification={order.loadingVerification} />
+              <OrderPhotoLine label="Handover" url={order.handoverPhotoUrl}
+                verification={order.handoverVerification} />
               {order.state === 'delivered' && order.deliveredAt && (
                 <HandoverProof order={order} />
               )}

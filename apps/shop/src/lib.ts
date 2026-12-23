@@ -1,6 +1,7 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoShops, inferMimeType, queueAction, rupees, uploadFile,
-  type OrderState,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoShops, inferMimeType, queueAction, rupees,
+  uploadFileWithVerification,
+  type OrderState, type UploadPurpose, type UploadVerification,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
@@ -118,13 +119,37 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
   }
 }
 
+export type { UploadPurpose, UploadVerification };
+
 /**
- * Upload a picked photo to the backend's private storage via the shared
- * uploadFile helper (POST /uploads, then PUT the bytes to the signed URL).
- * Returns the stored file URL to send with the order/registration, or null
- * if the upload failed. Demo mode returns the name without uploading.
+ * Warning to show after an upload's image check (#656), or null. Advisory
+ * only: retake guidance, submit stays allowed. A duplicate is the most
+ * specific message, so it wins over warn/manual_review.
  */
-export async function uploadPhoto(photo: PickedPhoto): Promise<string | null> {
-  if (DEMO_MODE) return photo.name;
-  return uploadFile(photo);
+export type UploadWarningKey =
+  | 'uploadQualityWarn' | 'uploadQualityManualReview' | 'uploadQualityDuplicate';
+export function uploadWarningKey(
+  verification: UploadVerification | null | undefined,
+): UploadWarningKey | null {
+  if (!verification) return null;
+  if (verification.duplicate) return 'uploadQualityDuplicate';
+  if (verification.status === 'warn') return 'uploadQualityWarn';
+  if (verification.status === 'manual_review') return 'uploadQualityManualReview';
+  return null;
+}
+
+/**
+ * Upload a picked photo to the backend's private storage (POST /uploads
+ * with purpose, then PUT the bytes to the signed URL, #656). Returns the
+ * stored file URL to send with the order/registration plus the server's
+ * image check; url is null if the upload failed. Demo mode returns the
+ * name without uploading (verification null).
+ */
+export async function uploadPhoto(
+  photo: PickedPhoto,
+  purpose: UploadPurpose = 'other',
+): Promise<{ url: string | null; verification: UploadVerification | null }> {
+  if (DEMO_MODE) return { url: photo.name, verification: null };
+  return (await uploadFileWithVerification(photo, purpose))
+    ?? { url: null, verification: null };
 }

@@ -12,7 +12,8 @@ import {
   DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, useSession, type OrderState,
 } from '@rythulink/api';
 import {
-  money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
+  money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto, uploadWarningKey,
+  type UploadVerification,
 } from '../../src/lib';
 import { canAccept, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
@@ -78,6 +79,9 @@ export default function OrderDetail() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [billPhoto, setBillPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [billUploadFailed, setBillUploadFailed] = useState(false);
+  // #656 image check for the bill on file; advisory, never blocks Mark ready.
+  const [billVerification, setBillVerification] = useState<UploadVerification | null>(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [linkError, setLinkError] = useState(false);
@@ -193,9 +197,20 @@ export default function OrderDetail() {
     const photo = await pickPhoto();
     if (!photo) return;
     setUploading(true);
-    const url = await uploadPhoto(photo);
+    const { url, verification } = await uploadPhoto(photo, 'bill');
     setUploading(false);
-    setBillPhoto({ name: photo.name, url });
+    // A failed re-upload keeps the bill already on the server (#653 rule),
+    // instead of silently marking ready with no bill photo.
+    if (url) {
+      setBillPhoto({ name: photo.name, url });
+      setBillVerification(verification);
+      setBillUploadFailed(false);
+    } else if (billPhoto?.url) {
+      setBillUploadFailed(true);
+    } else {
+      setBillPhoto({ name: photo.name, url: null });
+      setBillUploadFailed(true);
+    }
   };
 
   // Call farmer / Call driver / driver map (#645): a link no app can open
@@ -419,8 +434,11 @@ export default function OrderDetail() {
             onPress={() => { void addBill(); }}
           />
           {billPhoto?.url ? <Body muted>{`${t('billPhoto')}: ${billPhoto.name} ✓`}</Body> : null}
-          {billPhoto && !billPhoto.url ? (
+          {billUploadFailed ? (
             <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice>
+          ) : null}
+          {uploadWarningKey(billVerification) ? (
+            <Notice tone="warn" icon="alert-circle-outline">{t(uploadWarningKey(billVerification)!)}</Notice>
           ) : null}
         </Card>
       ) : null}

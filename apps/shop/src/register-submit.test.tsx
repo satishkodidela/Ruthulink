@@ -51,7 +51,8 @@ jest.mock('../src/lib', () => ({
     upiId: 'demo@okbank', lat: 17.15, lng: 79.62, villageName: 'Suryapet',
   },
   pickPhoto: jest.fn(async () => null),
-  uploadPhoto: jest.fn(async () => null),
+  uploadPhoto: jest.fn(async () => ({ url: null, verification: null })),
+  uploadWarningKey: jest.fn(() => null),
   syncActionDetailed: jest.fn(async () => ({ result: 'queued' })),
 }));
 

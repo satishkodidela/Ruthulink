@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 from app import storage
+from tests.conftest import image_bytes
 from app.storage import S3Config, sigv4_headers
 
 
@@ -98,15 +99,16 @@ async def test_upload_and_download_go_through_s3(ctx, farmer, bucket, tmp_path, 
     assert r.status_code == 200, r.text
     up = r.json()
     assert up["storage"] == "s3"
-    r = await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")
+    payload = image_bytes()
+    r = await c.put(up["upload_url"], content=payload)
     assert r.status_code == 200, r.text
     # Stored in the bucket under uploads/<id>/<safe name>, not on local disk.
     key = f"/rythulink-docs/uploads/{up['id']}/licencephoto.jpg"
-    assert bucket.objects[key] == (b"\xff\xd8\xff\xe0jpeg-bytes", "image/jpeg")
+    assert bucket.objects[key] == (payload, "image/jpeg")
     assert not (tmp_path / "local").exists()
     r = await c.get(up["file_url"])
     assert r.status_code == 200
-    assert r.content == b"\xff\xd8\xff\xe0jpeg-bytes"
+    assert r.content == payload
     assert r.headers["content-type"].startswith("image/jpeg")
     assert r.headers["content-disposition"].startswith("attachment")
     assert r.headers["x-content-type-options"] == "nosniff"
@@ -143,7 +145,8 @@ async def test_unconfigured_falls_back_to_local_disk(ctx, farmer, tmp_path, monk
     up = (await c.post("/api/v1/uploads", headers=farmer,
                        json={"filename": "bill.jpg", "content_type": "image/jpeg"})).json()
     assert up["storage"] == "local-mock"
-    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0local-bytes")).status_code == 200
-    assert (tmp_path / "local" / f"{up['id']}_bill.jpg").read_bytes() == b"\xff\xd8\xff\xe0local-bytes"
+    payload = image_bytes()
+    assert (await c.put(up["upload_url"], content=payload)).status_code == 200
+    assert (tmp_path / "local" / f"{up['id']}_bill.jpg").read_bytes() == payload
     r = await c.get(up["file_url"])
-    assert r.status_code == 200 and r.content == b"\xff\xd8\xff\xe0local-bytes"
+    assert r.status_code == 200 and r.content == payload

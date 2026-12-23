@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**733 strings** · **238 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**736 strings** · **239 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -223,6 +223,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
 | `retakeBill` | Shop app — orders, stock & sales | money |
 | `uploadFailed` | Shop app — orders, stock & sales | error |
+| `uploadQualityManualReview` | Other (new strings — please still review) | error |
 | `driverCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `farmerCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `enterDriverCode` | Shop app — orders, stock & sales | code/OTP |
@@ -890,7 +891,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (169)
+## Other (new strings — please still review) (172)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -972,6 +973,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `uploadQualityWarn` | Photo may be blurry/dark. You can retake it, or continue — manual check will still happen. | ఫోటో మసకగా/చీకటిగా ఉండవచ్చు. మళ్లీ తీయవచ్చు, లేదా కొనసాగవచ్చు — మాన్యువల్ తనిఖీ జరుగుతుంది. |  |  |
+| `uploadQualityManualReview` | We could not auto-check this photo. You can continue — it will be checked manually. Retake if it looks unclear. | ఈ ఫోటోను ఆటోమేటిక్‌గా తనిఖీ చేయలేకపోయాం. కొనసాగవచ్చు — మాన్యువల్‌గా తనిఖీ చేస్తారు. స్పష్టంగా లేకపోతే మళ్లీ తీయండి. | error |  |
+| `uploadQualityDuplicate` | This photo looks like one already uploaded. Retake a new photo if you can, or continue — it will be checked manually. | ఈ ఫోటో ఇప్పటికే అప్‌లోడ్ చేసినదానిలా ఉంది. వీలైతే కొత్త ఫోటో తీయండి, లేదా కొనసాగవచ్చు — మాన్యువల్‌గా తనిఖీ చేస్తారు. |  |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |

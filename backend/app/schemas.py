@@ -323,3 +323,7 @@ class ResolveIn(BaseModel):
 class UploadIn(BaseModel):
     filename: str = Field(min_length=1, max_length=200)
     content_type: str = Field(default="application/octet-stream", max_length=120)
+    # What the photo is evidence for (#656); drives verification thresholds.
+    # Optional for older clients; anything outside the enum is a 422.
+    purpose: Literal["shop_licence", "driver_licence", "bill", "loading",
+                     "handover", "report", "product_bag", "other"] = "other"

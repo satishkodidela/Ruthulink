@@ -7,6 +7,7 @@ silently swapping the evidence under an unchanged file URL. The app
 client always creates a fresh upload and PUTs once, so rejecting a
 second PUT breaks no legitimate flow.
 """
+from tests.conftest import image_bytes
 
 
 async def test_stored_upload_cannot_be_overwritten(ctx, farmer):
@@ -15,9 +16,9 @@ async def test_stored_upload_cannot_be_overwritten(ctx, farmer):
                      json={"filename": "licence.jpg", "content_type": "image/jpeg"})
     assert r.status_code == 200, r.text
     up = r.json()
-    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0original-licence")).status_code == 200
+    assert (await c.put(up["upload_url"], content=image_bytes())).status_code == 200
     # Second PUT with different bytes: refused, stored file untouched.
     r2 = await c.put(up["upload_url"], content=b"swapped-licence")
     assert r2.status_code == 409, r2.text
     got = await c.get(up["file_url"])
-    assert got.status_code == 200 and got.content == b"\xff\xd8\xff\xe0original-licence"
+    assert got.status_code == 200 and got.content == image_bytes()
