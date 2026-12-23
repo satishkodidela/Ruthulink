@@ -8,6 +8,7 @@ import {
   parseRupeesToPaise,
   validateFeeRules,
   validateMrpPaise,
+  verificationBadge,
 } from './lib';
 
 describe('deliveryFeeWithRules (defaults: base ₹100 + ₹20/km, rounded to ₹10)', () => {
@@ -176,5 +177,30 @@ describe('outbox event age / stale replay warning (#163)', () => {
     const { formatOutboxEventAge, isStaleOutboxEvent } = await import('./lib');
     expect(formatOutboxEventAge('2026-12-20T12:05:00Z', now)).toBe('just now');
     expect(isStaleOutboxEvent('2026-12-20T12:05:00Z', now)).toBe(false);
+  });
+});
+
+describe('verificationBadge (#656)', () => {
+  it('is null when the photo was not checked', () => {
+    expect(verificationBadge(null, 'Bill')).toBeNull();
+    expect(verificationBadge(undefined, 'Bill')).toBeNull();
+  });
+
+  it('pass is ok with score and no flags', () => {
+    expect(verificationBadge(
+      { status: 'pass', score: 91, flags: [], duplicate: false }, 'Licence document',
+    )).toEqual({ className: 'badge ok', text: 'Licence document: ✓ photo check passed · score 91/100' });
+  });
+
+  it('warn/manual_review show 0-100 score, flags and duplicate', () => {
+    expect(verificationBadge(
+      { status: 'warn', score: 42, flags: ['blurry', 'dark'], duplicate: false }, 'Bill',
+    )).toEqual({
+      className: 'badge warn',
+      text: 'Bill: ⚠ photo check: may be blurry/dark · score 42/100 · blurry, dark',
+    });
+    expect(verificationBadge(
+      { status: 'manual_review', score: null, flags: [], duplicate: true }, 'Handover',
+    )?.text).toContain('manual review needed · duplicate of an earlier upload');
   });
 });

@@ -11,7 +11,7 @@ import {
   ApiError, DEMO_MODE, claimShop, fetchDirectoryShops, isNetworkError,
   useSession, type Shop,
 } from '@rythulink/api';
-import { pickPhoto, uploadPhoto } from '../src/lib';
+import { pickPhoto, uploadPhoto, uploadWarningKey, type UploadVerification } from '../src/lib';
 import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { ClaimSteps } from '../src/claim-steps';
 import { ClaimPin } from '../src/claim-pin';
@@ -47,16 +47,20 @@ export default function Claim() {
   const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadFailed, setUploadFailed] = useState(false);
+  // #656 image check for the document on file; advisory, never blocks submit.
+  const [verification, setVerification] = useState<UploadVerification | null>(null);
   const addDocument = async () => {
     const picked = await pickPhoto();
     if (!picked) return;
     setUploading(true);
-    const url = await uploadPhoto(picked);
+    const { url, verification: check } = await uploadPhoto(picked, 'shop_licence');
     setUploading(false);
-    // #653: a failed re-upload keeps the document already on the server.
+    // #653: a failed re-upload keeps the document already on the server
+    // (and its image-check warning, which describes that document).
     const next = nextDocumentPhoto(photo, picked.name, url);
     setPhoto(next.photo);
     setUploadFailed(next.failed);
+    if (url) setVerification(check);
   };
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
@@ -207,6 +211,9 @@ export default function Claim() {
         onPress={() => { void addDocument(); }} />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
       {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
+      {uploadWarningKey(verification) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t(uploadWarningKey(verification)!)}</Notice>
+      ) : null}
       <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
         onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none"
         keyboardType="email-address"

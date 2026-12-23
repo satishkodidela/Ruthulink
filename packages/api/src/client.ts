@@ -262,26 +262,109 @@ export function inferMimeType(name: string, reported?: string | null): string {
   return 'image/jpeg';
 }
 
+/** Why a photo is being uploaded (#656): the server checks it accordingly. */
+export type UploadPurpose =
+  | 'shop_licence' | 'driver_licence' | 'bill' | 'loading'
+  | 'handover' | 'report' | 'product_bag' | 'other';
+
+export type UploadVerificationStatus = 'pass' | 'warn' | 'manual_review';
+
+/**
+ * Server-side image check (#656). Advisory only: 'warn' / 'manual_review'
+ * never block submit — the user may retake or continue and a human checks.
+ */
+export interface UploadVerification {
+  status: UploadVerificationStatus;
+  score: number | null;
+  flags: string[];
+  width: number | null;
+  height: number | null;
+  duplicate: boolean;
+  purpose: UploadPurpose;
+  duplicateOfUploadId?: string | null;
+  verifiedAt?: string | null;
+}
+
+const UPLOAD_PURPOSES: UploadPurpose[] = [
+  'shop_licence', 'driver_licence', 'bill', 'loading',
+  'handover', 'report', 'product_bag', 'other',
+];
+
+/** Defensive parse of a verification object (snake_case or camelCase). */
+export function normaliseUploadVerification(raw: unknown): UploadVerification | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = asRow(raw);
+  const status = str(r.status);
+  if (status !== 'pass' && status !== 'warn' && status !== 'manual_review') return null;
+  const purpose = str(r.purpose);
+  return {
+    status,
+    score: numOrNull(r.score),
+    flags: Array.isArray(r.flags)
+      ? r.flags.filter((f): f is string => typeof f === 'string' && f.length > 0)
+      : [],
+    width: numOrNull(r.width),
+    height: numOrNull(r.height),
+    duplicate: Boolean(r.duplicate),
+    purpose: UPLOAD_PURPOSES.includes(purpose as UploadPurpose)
+      ? purpose as UploadPurpose : 'other',
+    duplicateOfUploadId: str(r.duplicateOfUploadId ?? r.duplicate_of_upload_id) || null,
+    verifiedAt: str(r.verifiedAt ?? r.verified_at) || null,
+  };
+}
+
+/** {key: verification|null} when the server sent the field, else {}. */
+function verificationField<K extends string>(
+  key: K, raw: unknown,
+): Partial<Record<K, UploadVerification | null>> {
+  if (raw === undefined) return {};
+  return { [key]: normaliseUploadVerification(raw) } as Record<K, UploadVerification | null>;
+}
+
 /**
  * Upload a local file (photo uri) to the backend's private storage:
- * POST /uploads, then PUT the bytes to the signed upload URL. Returns the
- * stored file URL to send with a form, or null if any step failed.
+ * POST /uploads (with purpose, #656), then PUT the bytes to the signed
+ * upload URL. Returns the stored file URL plus the server's image check,
+ * or null if any step failed. The PUT body is parsed defensively: an
+ * older backend that returns no JSON still yields the created file URL
+ * with verification null.
  */
-export async function uploadFile(file: { uri: string; name: string; mimeType: string }): Promise<string | null> {
+export async function uploadFileWithVerification(
+  file: { uri: string; name: string; mimeType: string },
+  purpose: UploadPurpose = 'other',
+): Promise<{ url: string; verification: UploadVerification | null } | null> {
   try {
     const created = await api<{ upload_url: string; file_url: string }>('/uploads', {
       method: 'POST',
-      body: JSON.stringify({ filename: file.name.slice(0, 200), content_type: file.mimeType }),
+      body: JSON.stringify({
+        filename: file.name.slice(0, 200), content_type: file.mimeType, purpose,
+      }),
     });
     const blob = await (await fetch(file.uri)).blob();
     const res = await fetch(serverUrl(created.upload_url), {
       method: 'PUT', body: blob, headers: { 'Content-Type': file.mimeType },
     });
     if (!res.ok) return null;
-    return created.file_url;
+    let body: unknown = null;
+    try {
+      const text = await res.text();
+      if (text) body = JSON.parse(text);
+    } catch { body = null; }
+    const put = asRow(body);
+    const url = str(put.file_url ?? put.fileUrl) || created.file_url;
+    if (!url) return null;
+    return { url, verification: normaliseUploadVerification(put.verification) };
   } catch {
     return null;
   }
+}
+
+/** Upload and return just the stored file URL (see above), or null. */
+export async function uploadFile(
+  file: { uri: string; name: string; mimeType: string },
+  purpose: UploadPurpose = 'other',
+): Promise<string | null> {
+  return (await uploadFileWithVerification(file, purpose))?.url ?? null;
 }
 
 export interface VillageOption { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
@@ -361,6 +444,8 @@ export function normaliseShop(raw: unknown): Shop | null {
     mandal: str(r.mandal) || undefined,
     address: str(r.address) || undefined,
     locationPrecision: str(r.locationPrecision ?? r.location_precision) || undefined,
+    documentUrl: str(r.documentUrl ?? r.document_url) || undefined,
+    ...verificationField('documentVerification', r.documentVerification ?? r.document_verification),
   };
 }
 
@@ -453,6 +538,10 @@ export function normaliseOrder(raw: unknown): Order | null {
     loadedAt: str(r.loadedAt ?? r.loaded_at) || undefined,
     feeReceived: Boolean(r.feeReceived ?? r.fee_received),
     ...(feeMethod === 'cash' || feeMethod === 'upi' ? { feeMethod } : {}),
+    loadingPhotoUrl: str(r.loadingPhotoUrl ?? r.loading_photo_url) || undefined,
+    ...verificationField('billVerification', r.billVerification ?? r.bill_verification),
+    ...verificationField('loadingVerification', r.loadingVerification ?? r.loading_verification),
+    ...verificationField('handoverVerification', r.handoverVerification ?? r.handover_verification),
   };
 }
 
@@ -507,6 +596,7 @@ export function normaliseDriver(raw: unknown): Driver | null {
     licencePhotoUrl: str(r.licencePhotoUrl ?? r.licence_photo_url) || undefined,
     ...optNum('rating', r.rating),
     ...optNum('ratingCount', r.ratingCount ?? r.rating_count),
+    ...verificationField('licenceVerification', r.licenceVerification ?? r.licence_verification),
   };
 }
 

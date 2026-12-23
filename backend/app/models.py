@@ -260,6 +260,21 @@ class Upload(Base):
     filename: Mapped[str] = mapped_column(String)
     content_type: Mapped[str] = mapped_column(String, default="application/octet-stream")
     stored_path: Mapped[str|None] = mapped_column(String, nullable=True)
+    # Image verification (#656): what the photo is for, plus deterministic
+    # quality/duplicate signals computed when the bytes are stored. All
+    # nullable until content arrives; legacy rows stay null (unverified).
+    purpose: Mapped[str] = mapped_column(String, default="other", server_default=text("'other'"))
+    byte_size: Mapped[int|None] = mapped_column(Integer, nullable=True)
+    sha256: Mapped[str|None] = mapped_column(String, index=True, nullable=True)
+    perceptual_hash: Mapped[str|None] = mapped_column(String, nullable=True)
+    width: Mapped[int|None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int|None] = mapped_column(Integer, nullable=True)
+    quality_status: Mapped[str|None] = mapped_column(String, nullable=True)  # pass|warn|manual_review
+    quality_score: Mapped[float|None] = mapped_column(Float, nullable=True)
+    quality_flags: Mapped[str] = mapped_column(Text, default="[]", server_default=text("'[]'"))
+    duplicate_of_upload_id: Mapped[str|None] = mapped_column(
+        String, ForeignKey("uploads.id"), nullable=True)
+    verified_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 class PasswordReset(Base):

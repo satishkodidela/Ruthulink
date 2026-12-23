@@ -1,4 +1,4 @@
-import hmac, secrets
+import asyncio, hmac, json, re, secrets
 from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
@@ -17,6 +17,9 @@ from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
 from .payments import adapter_status
+from .image_verification import (analyze_image, apply_duplicate, hamming,
+                                 public_verification, admin_verification,
+                                 CorruptImageError)
 
 router = APIRouter(prefix="/api/v1")
 ANY = require("farmer", "shop", "driver", "admin")
@@ -85,6 +88,33 @@ async def enrich_many(session, orders, viewer=None):
                                          villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer),
                                o, prior, viewer)
             for o in orders]
+
+# --- admin image-verification enrichment (#656) ---
+# Only admin list endpoints attach verification dicts; public/shop/driver
+# serializers never carry quality/duplicate data.
+_FILE_URL_ID = re.compile(r"/files/([A-Za-z0-9-]{1,64})")
+
+async def _uploads_by_file_url(session, urls):
+    ids = set()
+    for url in urls:
+        m = _FILE_URL_ID.search(url or "")
+        if m: ids.add(m.group(1))
+    if not ids: return {}
+    rows = (await session.execute(select(Upload).where(Upload.id.in_(ids)))).scalars().all()
+    return {r.id: r for r in rows}
+
+def _verification_for(uploads, url):
+    m = _FILE_URL_ID.search(url or "")
+    return admin_verification(uploads.get(m.group(1))) if m else None
+
+async def _attach_verification(session, rows, specs):
+    """rows: (out_dict, model) pairs; specs: (out_key, url_attr) pairs."""
+    uploads = await _uploads_by_file_url(
+        session, [getattr(model, attr) for _, model in rows for _, attr in specs])
+    for out, model in rows:
+        for key, attr in specs:
+            out[key] = _verification_for(uploads, getattr(model, attr))
+    return [out for out, _ in rows]
 
 # --- small in-process limiters (single-instance deployment; Redis if scaled) ---
 _buckets: dict[str, list] = {}
@@ -1576,7 +1606,9 @@ async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depen
                       status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
     stmt = select(Shop).order_by(Shop.name, Shop.id).limit(limit).offset(offset)
     if status: stmt = stmt.where(Shop.status == status)
-    return [shop_out(s) for s in (await session.execute(stmt)).scalars().all()]
+    shops = (await session.execute(stmt)).scalars().all()
+    return await _attach_verification(session, [(shop_out(s), s) for s in shops],
+                                      [("document_verification", "document_url")])
 
 async def _admin_shop_status(shop_id, status, user, session):
     shop = await session.get(Shop, shop_id)
@@ -1613,7 +1645,9 @@ async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Dep
                         status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
     stmt = select(Driver).order_by(Driver.name, Driver.id).limit(limit).offset(offset)
     if status: stmt = stmt.where(Driver.status == status)
-    return [driver_out(d) for d in (await session.execute(stmt)).scalars().all()]
+    drivers = (await session.execute(stmt)).scalars().all()
+    return await _attach_verification(session, [(driver_out(d), d) for d in drivers],
+                                      [("licence_verification", "licence_photo_url")])
 
 async def _admin_driver_status(driver_id, status, user, session):
     drv = await session.get(Driver, driver_id)
@@ -1779,7 +1813,11 @@ async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), sessi
 async def admin_orders(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                        limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset))).scalars().all()
-    return await enrich_many(session, rows, viewer="admin")
+    out = await enrich_many(session, rows, viewer="admin")
+    return await _attach_verification(session, list(zip(out, rows)), [
+        ("bill_verification", "bill_photo_url"),
+        ("loading_verification", "loading_photo_url"),
+        ("handover_verification", "handover_photo_url")])
 
 @router.post("/admin/orders/{order_id}/delivery-code", status_code=201)
 async def admin_delivery_code(order_id: str, body: SupportCodeIn, user: User = Depends(ADMIN),
@@ -2018,6 +2056,34 @@ def upload_bytes_match(content_type: str, data: bytes) -> bool:
         return data[:5] == b"%PDF-"
     return False
 
+async def _flag_duplicate(session, up, verification):
+    """Exact (sha256) then near (perceptual hash, hamming <= 5) duplicate
+    check against prior stored uploads, across purposes. The client only
+    ever sees duplicate=true/false; the matched id stays admin-only."""
+    exact = (await session.execute(select(Upload.id).where(
+        Upload.sha256 == verification["sha256"], Upload.id != up.id,
+        Upload.stored_path != None)  # noqa: E711
+        .order_by(Upload.created_at.asc()).limit(1))).scalar_one_or_none()
+    if exact:
+        apply_duplicate(verification, exact, exact=True); return
+    phash = verification["perceptual_hash"]
+    if not phash or "blank" in verification["quality_flags"]:
+        return  # blank frames all hash alike; already manual_review
+    rows = (await session.execute(select(
+        Upload.id, Upload.perceptual_hash, Upload.purpose).where(
+        Upload.perceptual_hash != None, Upload.id != up.id,  # noqa: E711
+        Upload.stored_path != None)  # noqa: E711
+        .order_by(Upload.created_at.desc()).limit(2000))).all()
+    best = None  # (hamming, purpose_mismatch, id)
+    for other_id, other_hash, other_purpose in rows:
+        dist = hamming(phash, other_hash)
+        if dist <= 5:
+            cand = (dist, 0 if other_purpose == verification["purpose"] else 1,
+                    other_id)
+            if best is None or cand < best: best = cand
+    if best:
+        apply_duplicate(verification, best[2], exact=False)
+
 @router.post("/uploads")
 async def create_upload(body: UploadIn, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
     content_type = (body.content_type or "").strip().lower()
@@ -2025,13 +2091,14 @@ async def create_upload(body: UploadIn, user: User = Depends(ANY), session: Asyn
     if content_type not in ALLOWED_UPLOAD_TYPES:
         raise HTTPException(422, "Only photo/PDF uploads are allowed")
     rate_check(f"upload-create:{user.id}", 60, 3600)
-    up = Upload(owner_id=user.id, filename=body.filename, content_type=content_type)
+    up = Upload(owner_id=user.id, filename=body.filename, content_type=content_type,
+                purpose=body.purpose)
     session.add(up); await session.flush()
     upload_url, file_url = upload_urls(up.id)
     await audit(session, user, "upload.create", "upload", up.id, body.filename)
     await session.commit()
     return {"id": up.id, "upload_url": upload_url, "file_url": file_url,
-            "storage": storage_kind()}
+            "storage": storage_kind(), "purpose": up.purpose}
 
 @router.put("/uploads/{upload_id}/content")
 async def upload_content(upload_id: str, request: Request, token: str = "", session: AsyncSession = Depends(get_session)):
@@ -2051,14 +2118,34 @@ async def upload_content(upload_id: str, request: Request, token: str = "", sess
     if not data: raise HTTPException(422, "Empty file")
     if not upload_bytes_match(up.content_type, data):
         raise HTTPException(422, "File content does not match its declared type")
+    # Verify before storing (#656): corrupt decodable images are rejected
+    # outright; low quality only flags for admin review, never blocks.
     try:
-        up.stored_path = await save_upload(upload_id, up.filename, up.content_type, data)
+        # Pillow decode is CPU-bound; keep it off the event loop.
+        verification = await asyncio.to_thread(
+            analyze_image, data, up.content_type, up.purpose or "other")
+    except CorruptImageError:
+        raise HTTPException(422, "Image file is corrupt or unreadable")
+    await _flag_duplicate(session, up, verification)
+    try:
+        stored_path = await save_upload(upload_id, up.filename, up.content_type, data)
     except StorageError as e:
         log.warning("upload %s not stored: %s", upload_id, e)
         raise HTTPException(503, "Could not save the file right now. Please try again.")
+    up.stored_path = stored_path
+    up.byte_size = verification["byte_size"]
+    up.sha256 = verification["sha256"]
+    up.perceptual_hash = verification["perceptual_hash"]
+    up.width = verification["width"]; up.height = verification["height"]
+    up.quality_status = verification["quality_status"]
+    up.quality_score = verification["quality_score"]
+    up.quality_flags = json.dumps(verification["quality_flags"])
+    up.duplicate_of_upload_id = verification["duplicate_of_upload_id"]
+    up.verified_at = now()
     await session.commit()
     _, file_url = upload_urls(upload_id)
-    return {"stored": True, "bytes": len(data), "file_url": file_url}
+    return {"stored": True, "bytes": len(data), "file_url": file_url,
+            "verification": public_verification(verification)}
 
 @router.get("/files/{upload_id}")
 async def download_file(upload_id: str, token: str = "", session: AsyncSession = Depends(get_session)):

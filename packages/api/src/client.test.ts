@@ -1,6 +1,6 @@
 import {
-  ApiError, api, fetchDeliveryFeeQuote, flushQueue, getToken, isQueued, normaliseDriver, normaliseOrder, normaliseShop, onQueuedActionRejected,
-  queueAction, queuedCount, registerOnUnauthorized, setToken,
+  ApiError, api, fetchDeliveryFeeQuote, flushQueue, getToken, isQueued, normaliseDriver, normaliseOrder, normaliseShop, normaliseUploadVerification, onQueuedActionRejected,
+  queueAction, queuedCount, registerOnUnauthorized, setToken, uploadFile, uploadFileWithVerification,
 } from './client';
 import { API_PATHS } from './generated';
 
@@ -317,5 +317,109 @@ describe('fetchDeliveryFeeQuote (#118)', () => {
       JSON.stringify({ distance_km: 1 }), { status: 200, headers: { 'Content-Type': 'application/json' } },
     )) as unknown as typeof fetch;
     await expect(fetchDeliveryFeeQuote('shop-1')).rejects.toThrow('Unexpected fee quote');
+  });
+});
+
+describe('upload purpose + verification (#656)', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  function mockUpload(putBody: string, putStatus = 200) {
+    const calls: Array<{ url: string; method: string; body?: string }> = [];
+    globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      calls.push({ url: String(url), method, body: typeof init?.body === 'string' ? init.body : undefined });
+      if (String(url).endsWith('/uploads') && method === 'POST') {
+        return new Response(JSON.stringify({
+          upload_url: '/api/v1/uploads/u1/content', file_url: '/api/v1/files/u1',
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (method === 'PUT') return new Response(putBody, { status: putStatus });
+      return new Response('jpeg-bytes', { status: 200 }); // local file uri
+    }) as unknown as typeof fetch;
+    return calls;
+  }
+
+  it('sends purpose and parses the PUT verification', async () => {
+    const calls = mockUpload(JSON.stringify({
+      stored: true, bytes: 10, file_url: '/api/v1/files/u1',
+      verification: {
+        status: 'warn', score: 0.42, flags: ['blurry', 7], width: 800, height: 600,
+        duplicate: false, purpose: 'shop_licence',
+      },
+    }));
+    const result = await uploadFileWithVerification(
+      { uri: 'file:///licence.jpg', name: 'licence.jpg', mimeType: 'image/jpeg' }, 'shop_licence',
+    );
+    expect(JSON.parse(calls[0]!.body!)).toEqual({
+      filename: 'licence.jpg', content_type: 'image/jpeg', purpose: 'shop_licence',
+    });
+    expect(result).toEqual({
+      url: '/api/v1/files/u1',
+      verification: {
+        status: 'warn', score: 0.42, flags: ['blurry'], width: 800, height: 600,
+        duplicate: false, purpose: 'shop_licence', duplicateOfUploadId: null, verifiedAt: null,
+      },
+    });
+  });
+
+  it('defaults purpose to other and tolerates a non-JSON PUT body (old backend)', async () => {
+    const calls = mockUpload('OK');
+    await expect(uploadFile({ uri: 'file:///x.jpg', name: 'x.jpg', mimeType: 'image/jpeg' }))
+      .resolves.toBe('/api/v1/files/u1');
+    expect(JSON.parse(calls[0]!.body!).purpose).toBe('other');
+  });
+
+  it('returns null when the PUT fails', async () => {
+    mockUpload('nope', 500);
+    await expect(uploadFileWithVerification(
+      { uri: 'file:///x.jpg', name: 'x.jpg', mimeType: 'image/jpeg' }, 'bill',
+    )).resolves.toBeNull();
+  });
+
+  it('normaliseUploadVerification rejects junk and defaults unknown purpose', () => {
+    expect(normaliseUploadVerification(null)).toBeNull();
+    expect(normaliseUploadVerification({ status: 'great' })).toBeNull();
+    expect(normaliseUploadVerification({
+      status: 'manual_review', score: null, flags: 'x', width: null, height: null,
+      duplicate: true, purpose: 'mystery', duplicate_of_upload_id: 'u0',
+      verified_at: '2026-12-23T10:00:00Z',
+    })).toEqual({
+      status: 'manual_review', score: null, flags: [], width: null, height: null,
+      duplicate: true, purpose: 'other', duplicateOfUploadId: 'u0',
+      verifiedAt: '2026-12-23T10:00:00Z',
+    });
+  });
+
+  it('parses verification on admin shop/driver/order rows (snake + camel + null)', () => {
+    const check = {
+      status: 'pass', score: 91, flags: [], width: 1200, height: 900,
+      duplicate: false, purpose: 'shop_licence', duplicate_of_upload_id: null,
+      verified_at: '2026-12-23T10:00:00Z',
+    };
+    const shop = normaliseShop({
+      id: 's1', name: 'Shop', document_url: '/api/v1/files/d1', document_verification: check,
+    });
+    expect(shop?.documentUrl).toBe('/api/v1/files/d1');
+    expect(shop?.documentVerification?.status).toBe('pass');
+    expect(shop?.documentVerification?.verifiedAt).toBe('2026-12-23T10:00:00Z');
+    expect(normaliseShop({ id: 's2', document_verification: null })?.documentVerification).toBeNull();
+    expect(normaliseShop({ id: 's3' })?.documentVerification).toBeUndefined();
+
+    const driver = normaliseDriver({
+      id: 'd1', licenceVerification: { ...check, purpose: 'driver_licence', status: 'warn' },
+    });
+    expect(driver?.licenceVerification?.status).toBe('warn');
+
+    const order = normaliseOrder({
+      id: 'o1', state: 'delivered', items: [],
+      bill_verification: check, loading_verification: null,
+      handoverVerification: { ...check, purpose: 'handover', duplicate: true },
+      loading_photo_url: '/api/v1/files/l1',
+    });
+    expect(order?.billVerification?.status).toBe('pass');
+    expect(order?.loadingVerification).toBeNull();
+    expect(order?.handoverVerification?.duplicate).toBe(true);
+    expect(order?.loadingPhotoUrl).toBe('/api/v1/files/l1');
   });
 });

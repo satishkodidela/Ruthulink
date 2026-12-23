@@ -1,6 +1,7 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, haversineKm, inferMimeType, queueAction, rupees, uploadFile,
-  type Order, type OrderState, type RejectedAction,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, haversineKm, inferMimeType, queueAction, rupees,
+  uploadFileWithVerification,
+  type Order, type OrderState, type RejectedAction, type UploadPurpose, type UploadVerification,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
@@ -199,16 +200,39 @@ interface ImagePickerModule {
 
 export interface PickedPhoto { uri: string; name: string; mimeType: string; }
 
+export type { UploadPurpose, UploadVerification };
+
 /**
- * Pick a photo and upload it to the backend's private storage. Returns the
- * stored file URL to send to the server, or null if cancelled or failed.
- * Demo mode returns the file name without uploading.
+ * Warning to show after an upload's image check (#656), or null. Advisory
+ * only: retake guidance, submit stays allowed. A duplicate is the most
+ * specific message, so it wins over warn/manual_review.
  */
-export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancelled: boolean }> {
+export type UploadWarningKey =
+  | 'uploadQualityWarn' | 'uploadQualityManualReview' | 'uploadQualityDuplicate';
+export function uploadWarningKey(
+  verification: UploadVerification | null | undefined,
+): UploadWarningKey | null {
+  if (!verification) return null;
+  if (verification.duplicate) return 'uploadQualityDuplicate';
+  if (verification.status === 'warn') return 'uploadQualityWarn';
+  if (verification.status === 'manual_review') return 'uploadQualityManualReview';
+  return null;
+}
+
+/**
+ * Pick a photo and upload it to the backend's private storage (purpose
+ * tells the server what to check, #656). Returns the stored file URL to
+ * send to the server plus the image check, or url null if cancelled or
+ * failed. Demo mode returns the file name without uploading.
+ */
+export async function pickAndUploadPhoto(
+  purpose: UploadPurpose = 'other',
+): Promise<{ url: string | null; cancelled: boolean; verification: UploadVerification | null }> {
   const photo = await pickPhotoAsset();
-  if (!photo) return { url: null, cancelled: true };
-  if (DEMO_MODE) return { url: photo.name, cancelled: false };
-  return { url: await uploadFile(photo), cancelled: false };
+  if (!photo) return { url: null, cancelled: true, verification: null };
+  if (DEMO_MODE) return { url: photo.name, cancelled: false, verification: null };
+  const uploaded = await uploadFileWithVerification(photo, purpose);
+  return { url: uploaded?.url ?? null, cancelled: false, verification: uploaded?.verification ?? null };
 }
 
 /**

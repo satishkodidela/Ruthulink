@@ -200,3 +200,32 @@ export function formatOutboxEventAge(createdAt: string, now: Date = new Date()):
   const days = Math.floor(hours / 24);
   return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
 }
+
+/** Image-check badge for a photo (#656): status + score + flags for the
+ *  admin next to the photo link. Advisory — manual approve is unchanged.
+ *  Score is the server's 0–100 quality score. */
+export function verificationBadge(
+  verification: {
+    status: 'pass' | 'warn' | 'manual_review';
+    score: number | null;
+    flags: string[];
+    duplicate: boolean;
+  } | null | undefined,
+  label: string,
+): { className: string; text: string } | null {
+  if (!verification) return null;
+  const statusText = verification.status === 'pass' ? '✓ photo check passed'
+    : verification.status === 'warn' ? '⚠ photo check: may be blurry/dark'
+      : '⚠ photo check: manual review needed';
+  const parts = [`${label}: ${statusText}`];
+  if (verification.score !== null && Number.isFinite(verification.score)) {
+    parts.push(`score ${Math.round(verification.score)}/100`);
+  }
+  if (verification.duplicate) parts.push('duplicate of an earlier upload');
+  const flags = verification.flags.filter(Boolean);
+  if (flags.length) parts.push(flags.join(', '));
+  return {
+    className: verification.status === 'pass' ? 'badge ok' : 'badge warn',
+    text: parts.join(' · '),
+  };
+}

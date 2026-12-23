@@ -66,7 +66,7 @@ describe('delivery bag-check photo upload wait (#508)', () => {
   });
   it('loading-photo button is disabled while an upload is in flight', () => {
     expect(trip).toContain(
-      "<SecondaryButton label={t('loadingPhoto')} icon=\"camera-outline\"\n            disabled={photoState === 'uploading'} onPress={pickPhoto} />",
+      "<SecondaryButton label={t('loadingPhoto')} icon=\"camera-outline\"\n            disabled={photoState === 'uploading'} onPress={() => pickPhoto('loading')} />",
     );
   });
 });
@@ -122,5 +122,18 @@ describe('delivery trip report cards can be cancelled (#609)', () => {
   });
   it('both cancels use the existing translated cancel label', () => {
     expect(trip.match(/label=\{t\('cancel'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// #656: each trip photo declares its purpose so the server checks it as
+// loading / handover / report, and the warning shows per step.
+describe('delivery trip photo purposes (#656)', () => {
+  it('passes loading/handover/report purposes at the three call sites', () => {
+    expect(trip).toContain("pickPhoto('loading')");
+    expect(trip).toContain("pickPhoto('handover')");
+    expect(trip).toContain("pickPhoto('report')");
+    expect(trip).toContain("photoWarning('loading')");
+    expect(trip).toContain("photoWarning('handover')");
+    expect(trip).toContain("photoWarning('report')");
   });
 });

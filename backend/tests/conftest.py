@@ -1,3 +1,4 @@
+import io
 import pytest, pytest_asyncio
 import httpx
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -51,3 +52,22 @@ async def shop(ctx): return await login(ctx["client"], "9000000000", "shop")
 async def driver(ctx): return await login(ctx["client"], "9000000011", "driver")
 @pytest_asyncio.fixture
 async def admin(ctx): return await login(ctx["client"], "9000000099", "admin")
+
+
+def image_bytes(fmt="JPEG", size=(800, 600), seed=0):
+    """A real decodable image (#656: fake magic bytes no longer store).
+
+    Sharp checkerboard so quality verification passes; ``seed`` shifts the
+    pattern so separate uploads are not exact duplicates of each other.
+    """
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", size, (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    cell = 20
+    for y in range(0, size[1], cell):
+        for x in range(0, size[0], cell):
+            if (x // cell + y // cell + seed) % 2:
+                d.rectangle([x, y, x + cell - 1, y + cell - 1], fill=(0, 0, 0))
+    buf = io.BytesIO()
+    img.save(buf, fmt)
+    return buf.getvalue()

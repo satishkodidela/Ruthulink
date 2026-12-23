@@ -16,7 +16,7 @@ import {
 import type { TranslationKey } from '@rythulink/i18n';
 import {
   isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER,
-  TWO_WHEELER_MAX_KG, VEHICLE_TYPES, type VehicleType,
+  TWO_WHEELER_MAX_KG, uploadWarningKey, VEHICLE_TYPES, type UploadVerification, type VehicleType,
 } from '../src/lib';
 import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
 
@@ -45,6 +45,8 @@ export default function Register() {
   const [vehicleType, setVehicleType] = useState(DEMO_MODE ? MY_DRIVER.vehicleType : VEHICLE_TYPES[0]!);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed'>('');
+  // #656 image check for the licence photo on file; advisory, never blocks submit.
+  const [verification, setVerification] = useState<UploadVerification | null>(null);
   const [villageId, setVillageId] = useState<string>(DEMO_MODE ? MY_DRIVER.villageId : '');
   const [villageSearch, setVillageSearch] = useState('');
   const villagesQuery = useQuery({
@@ -217,17 +219,22 @@ export default function Register() {
         disabled={photoState === 'uploading'}
         onPress={() => {
           setPhotoState('uploading');
-          void pickAndUploadPhoto().then((result) => {
-            // #573: a failed replacement keeps the photo already uploaded.
+          void pickAndUploadPhoto('driver_licence').then((result) => {
+            // #573: a failed replacement keeps the photo already uploaded
+            // (and its image-check warning, which describes that photo).
             const next = nextLicencePhoto(photo, result);
             setPhoto(next.photo);
             setPhotoState(next.state);
+            if (result.url) setVerification(result.verification);
           });
         }}
       />
       {photoState === 'uploading' ? <Caption>{t('photoUploading')}</Caption> : null}
       {photoState === 'failed' ? <Caption>{t('photoUploadFailed')}</Caption> : null}
       {photo ? <Body muted>{`${t('licencePhoto')}: ${t('photoUploaded')}`}</Body> : null}
+      {uploadWarningKey(verification) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t(uploadWarningKey(verification)!)}</Notice>
+      ) : null}
       {extraError ? <Notice tone="warn" icon="alert-circle-outline">{extraError}</Notice> : null}
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
     </Screen>

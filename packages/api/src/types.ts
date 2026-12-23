@@ -8,6 +8,8 @@
 // - Shop authorisationExpiry / phone / openingHours may be null or empty for
 //   the 272 unclaimed directory shops; approved=false means pending.
 // - Order farmerPhone/driverName may be null (Google-only users have no phone).
+import type { UploadVerification } from './client';
+
 export type Role = 'farmer' | 'shop' | 'driver' | 'admin';
 export type OrderState =
   | 'requested' | 'accepted' | 'awaiting_driver' | 'awaiting_payment' | 'paid'
@@ -35,6 +37,9 @@ export interface Shop {
   lat: number; lng: number; distanceKm?: number; rating?: number;
   status?: string; claimed?: boolean; mandal?: string; address?: string;
   locationPrecision?: string;
+  /** Licence document photo (admin list) + its image check (#656). */
+  documentUrl?: string;
+  documentVerification?: UploadVerification | null;
 }
 export interface ShopStock {
   shopId: string; productId: string; qty: number; pricePaise: number;
@@ -92,6 +97,11 @@ export interface Order {
   /** When the driver finished the bag check at the shop. */
   loadedAt?: string;
   feeReceived?: boolean; feeMethod?: 'cash' | 'upi';
+  /** Loading (bag-check) photo + image checks for order photos (#656). */
+  loadingPhotoUrl?: string;
+  billVerification?: UploadVerification | null;
+  loadingVerification?: UploadVerification | null;
+  handoverVerification?: UploadVerification | null;
 }
 export interface Driver {
   id: string; name: string; phone: string; vehicleType: string; capacityKg: number;
@@ -102,6 +112,8 @@ export interface Driver {
   licencePhotoUrl?: string;
   /** Average of real farmer ratings (#48); absent until the first rating. */
   rating?: number; ratingCount?: number;
+  /** Licence photo image check (#656, admin list). */
+  licenceVerification?: UploadVerification | null;
 }
 /** Delivery fees for one local day (or a period total) from the server. */
 export interface EarningsBucket {
