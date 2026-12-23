@@ -16,6 +16,7 @@ import {
 import { useFarmer } from '../../src/store';
 import { orderItemDisplayName } from '../../src/orderItemName';
 import { showStaleOrderNotice } from '../../src/orderHistory';
+import { openDriverMap } from '../../src/driverMap';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES, type CancelStep } from '../../src/orderActions';
 
@@ -42,6 +43,8 @@ export default function OrderPage() {
   const [upiOpened, setUpiOpened] = useState(false);
   const [upiNoApp, setUpiNoApp] = useState(false);
   const [error, setError] = useState('');
+  // #655: driver-map tap failure must be visible, not silent.
+  const [mapFailed, setMapFailed] = useState(false);
   // #424: cancel is two-step; first tap only opens the confirm card.
   const [cancelStep, setCancelStep] = useState<CancelStep>('idle');
   const [busy, setBusy] = useState(false);
@@ -314,9 +317,14 @@ export default function OrderPage() {
         </Card>
       ) : null}
 
+      {mapFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       {tracking ? (
         <DriverTrackingCard index={3} tracking={tracking} viewer="farmer"
-          onOpenMap={() => { Linking.openURL(driverMapsUrl(tracking)).catch(() => undefined); }} />
+          onOpenMap={() => {
+            setMapFailed(false);
+            void openDriverMap(driverMapsUrl(tracking), (u) => Linking.openURL(u))
+              .then((ok) => { if (!ok) setMapFailed(true); });
+          }} />
       ) : null}
 
       {(order.state === 'ready' || order.state === 'paid') && order.fulfilment === 'pickup' && order.pickupCode ? (
