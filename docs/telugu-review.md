@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**796 strings** · **283 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -54,6 +54,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `licenceNo` | Home, search, shops & products | legal/support |
 | `subsidisedPickupOnly` | Home, search, shops & products | legal/support |
 | `ureaAvailabilityOnly` | Home, search, shops & products | legal/support |
+| `ureaCallToCheck` | Other (new strings — please still review) | error; legal/support |
 | `deliveryFee` | Cart, checkout & payment | money |
 | `deliveryFeeNote` | Cart, checkout & payment | money |
 | `driverBeforePay` | Cart, checkout & payment | money |
@@ -942,7 +943,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (224)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -954,6 +955,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `perPack` | per pack | ప్యాకెట్టుకు |  |  |
 | `inStockPack` | {count} packs in stock | {count} ప్యాకెట్లు నిల్వ ఉన్నాయి |  |  |
 | `lowStockPack` | Only {count} packs left | కేవలం {count} ప్యాకెట్లే మిగిలాయి |  |  |
+| `ureaCallToCheck` | Call a nearby shop to check urea availability. Urea cannot be ordered here. | యూరియా నిల్వ ఉందో లేదో తెలుసుకోవడానికి దగ్గరలోని దుకాణానికి కాల్ చేయండి. యూరియాను ఇక్కడ ఆర్డర్ చేయలేరు. | error; legal/support |  |
 | `replaceCartTitle` | Start a new cart? | కొత్త కార్ట్ మొదలుపెట్టాలా? |  |  |
 | `replaceCartBody` | Your cart has items from {current}. One order is from one shop, so adding from {next} will clear those items. | మీ కార్ట్‌లో {current} నుండి వస్తువులు ఉన్నాయి. ఒక ఆర్డర్ ఒకే దుకాణం నుండి కాబట్టి, {next} నుండి వేస్తే ఆ వస్తువులు తొలగిపోతాయి. |  |  |
 | `replaceCartConfirm` | Clear cart and add | కార్ట్ ఖాళీ చేసి వేయండి |  |  |

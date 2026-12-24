@@ -53,6 +53,7 @@ export const en = {
   hours: 'Hours: {hours}', callShop: 'Call shop', viewShop: 'View shop',
   subsidisedPickupOnly: 'Subsidised product: pickup only. Please verify at the shop.',
   ureaAvailabilityOnly: 'Urea: availability only here. Book on the Telangana Fertilizer Booking App or at MeeSeva.',
+  ureaCallToCheck: 'Call a nearby shop to check urea availability. Urea cannot be ordered here.',
   addToCart: 'Add to cart', cart: 'Cart', cartEmpty: 'Your cart is empty.',
   cartEmptyHint: 'Add fertiliser from a shop to start an order.',
   oneShopOnly: 'One shop per order. Adding from another shop clears the cart.',
