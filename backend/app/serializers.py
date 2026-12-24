@@ -57,11 +57,13 @@ def shop_out(s, distance_km=None):
     if distance_km is not None: d["distance_km"] = distance_km; d["distanceKm"] = distance_km
     return d
 
-def stock_out(st):
+def stock_out(st, bag=None):
+    """bag: the live BagPhoto for this shop and product, or None (#798)."""
     return {"id": st.id, "shop_id": st.shop_id, "shopId": st.shop_id, "product_id": st.product_id,
             "productId": st.product_id, "qty": st.qty, "price_paise": st.price_paise, "pricePaise": st.price_paise,
             "out_of_stock": st.out_of_stock, "outOfStock": st.out_of_stock, "updated_at": iso(st.updated_at),
-            "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at)}
+            "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at),
+            "bagPhoto": bag_photo_out(bag) if bag else None}
 
 def bag_photo_out(b):
     """Public shape. Every word here is the shop's own, typed from the bag."""
