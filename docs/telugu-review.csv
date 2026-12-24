@@ -594,6 +594,8 @@ Other (new strings — please still review),cancelConfirmTitle,Cancel this order
 Other (new strings — please still review),cancelConfirmHint,The shop will stop preparing it and you will have to order again.,"దుకాణం దీన్ని సిద్ధం చేయడం ఆపేస్తుంది, మీరు మళ్ళీ ఆర్డర్ చేయాలి.",,
 Other (new strings — please still review),yesCancelOrder,"Yes, cancel order","అవును, ఆర్డర్ రద్దు చేయండి",,
 Other (new strings — please still review),keepOrder,Keep my order,నా ఆర్డర్ ఉంచండి,,
+Other (new strings — please still review),takePhoto,Take photo,ఫోటో తీయండి,,
+Other (new strings — please still review),chooseFromGallery,Choose from gallery,గ్యాలరీ నుండి ఎంచుకోండి,,
 Other (new strings — please still review),shopFreeJoin,"Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours.","ప్రస్తుతం చేరడం ఉచితం — కమిషన్ లేదు. రైతులు UPI ద్వారా నేరుగా మీ దుకాణానికే చెల్లిస్తారు; RythuLink మీ డబ్బును ఎప్పుడూ తన వద్ద ఉంచుకోదు, బిల్లు మీదే.",money,
 Other (new strings — please still review),alreadyClaimedHint,Tap to see what to do,ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి,,
 Other (new strings — please still review),alreadyClaimedHelp,"Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it.","ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము.",legal/support,

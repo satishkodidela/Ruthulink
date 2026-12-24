@@ -111,6 +111,7 @@ export const en = {
   shopRegisterTitle: 'Register your shop', shopName: 'Shop name',
   authorisationNo: 'Authorisation / licence number', authorisationExpiry: 'Expiry date',
   documentPhoto: 'Licence document photo', uploadPhoto: 'Upload photo',
+  takePhoto: 'Take photo', chooseFromGallery: 'Choose from gallery',
   cameraReason: 'Camera is used only to photograph your licence document or bill.',
   upiId: 'Your UPI ID (farmers pay you directly)', openingHours: 'Opening hours',
   submitForApproval: 'Submit for approval',

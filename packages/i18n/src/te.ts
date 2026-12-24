@@ -112,6 +112,7 @@ export const te: Record<TranslationKey, string> = {
   shopRegisterTitle: 'మీ దుకాణాన్ని నమోదు చేయండి', shopName: 'దుకాణం పేరు',
   authorisationNo: 'అధికార / లైసెన్స్ నంబర్', authorisationExpiry: 'గడువు తేదీ',
   documentPhoto: 'లైసెన్స్ పత్రం ఫోటో', uploadPhoto: 'ఫోటో అప్‌లోడ్ చేయండి',
+  takePhoto: 'ఫోటో తీయండి', chooseFromGallery: 'గ్యాలరీ నుండి ఎంచుకోండి',
   cameraReason: 'మీ లైసెన్స్ పత్రం లేదా బిల్లు ఫోటో తీయడానికి మాత్రమే కెమెరా వాడతాము.',
   upiId: 'మీ UPI ID (రైతులు నేరుగా మీకే చెల్లిస్తారు)', openingHours: 'తెరిచే సమయాలు',
   submitForApproval: 'ఆమోదం కోసం పంపండి',
