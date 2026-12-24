@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**799 strings** · **284 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -240,6 +240,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statTotalSales` | Shop app — orders, stock & sales | money |
 | `handBackConfirmHint` | Other (new strings — please still review) | error |
 | `bagCheckTitle` | Other (new strings — please still review) | money |
+| `bagsCountedOf` | Other (new strings — please still review) | money |
+| `bagCountValue` | Other (new strings — please still review) | money |
 | `bagsChecked` | Other (new strings — please still review) | code/OTP |
 | `waitingForShopCode` | Other (new strings — please still review) | code/OTP |
 | `queuedRejectedDeliver` | Other (new strings — please still review) | code/OTP; error |
@@ -942,7 +944,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (227)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1048,7 +1050,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `returningHint` | Take the bags back to {shop}. The shop will confirm they are back. | సంచులను {shop}కు తిరిగి తీసుకెళ్లండి. అవి చేరాయని షాపు నిర్ధారిస్తుంది. |  |  |
 | `spotPhoto` | Add a photo at the spot | అక్కడి ఫోటో జోడించండి |  |  |
 | `bagCheckTitle` | Check bags against the bill | బిల్లుతో సంచులను సరిచూడండి | money |  |
-| `bagCheckHint` | Tick each line once you have counted it. | లెక్కించిన తర్వాత ప్రతి లైన్‌ను టిక్ చేయండి. |  |  |
+| `bagCheckHint` | Tap + once for each bag as you load it. Count every bag, not just each line. | ప్రతి సంచిని లోడ్ చేసినప్పుడు + నొక్కండి. ప్రతి లైన్‌నే కాదు, ప్రతి సంచిని లెక్కించండి. |  |  |
+| `bagsCountedOf` | {counted} of {total} bags counted | {total} సంచుల్లో {counted} లెక్కించారు | money |  |
+| `bagCountAdd` | Count one more bag of {name} | {name} మరో సంచిని లెక్కించండి |  |  |
+| `bagCountRemove` | Remove one counted bag of {name} | {name} లెక్కించిన ఒక సంచిని తీసివేయండి |  |  |
+| `bagCountValue` | {name}: {counted} of {total} bags counted | {name}: {total} సంచుల్లో {counted} లెక్కించారు | money |  |
 | `loadingPhoto` | Add a loading photo | లోడింగ్ ఫోటో జోడించండి |  |  |
 | `bagsMismatch` | Bags don't match the order | సంచులు ఆర్డర్‌తో సరిపోలలేదు |  |  |
 | `bagsChecked` | Bags checked. Show your code at the counter. | సంచులు సరిచూశారు. కౌంటర్ వద్ద మీ కోడ్ చూపించండి. | code/OTP |  |
