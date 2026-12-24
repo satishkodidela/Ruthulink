@@ -158,3 +158,20 @@ describe('delivery accept busy wiring (#679)', () => {
     }
   });
 });
+
+// #799: the offline empty state on Home and Trips used the noTrips title
+// ("No trips right now. Stay online."), telling an offline driver to stay
+// online. Offline gets its own title; the online zero-offers state keeps
+// noTrips, and the go-online hint/action stay.
+describe('delivery offline empty-state title (#799)', () => {
+  const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+  it('Home offline title is noTripsOffline, online keeps noTrips', () => {
+    expect(home).toContain("<EmptyState title={t('noTripsOffline')} hint={t('goOnlineHint')}");
+    expect(home.match(/title=\{t\('noTrips'\)\}/g)).toHaveLength(1);
+  });
+  it('Trips offline title is noTripsOffline, online keeps noTrips, action kept', () => {
+    expect(trips).toContain("<EmptyState title={t('noTripsOffline')} hint={t('goOnlineHint')}");
+    expect(trips.match(/title=\{t\('noTrips'\)\}/g)).toHaveLength(1);
+    expect(trips).toContain("actionLabel={t('goOnline')}");
+  });
+});

@@ -149,6 +149,7 @@ export const en = {
   goOnlineHint: 'Go online to get trip offers from shops near you.',
   online: 'Online — ready for trips', offline: 'Offline', goOnline: 'Go online',
   tripOffers: 'Trip offers', noTrips: 'No trips right now. Stay online.',
+  noTripsOffline: 'You are offline',
   tripFee: 'You earn ₹{fee}', acceptTrip: 'Accept trip', navigate: 'Navigate (Google Maps)',
   atShop: 'I reached the shop', showCodeAtShop: 'Show this code at the shop',
   confirmBagCount: 'Confirm bag count: {count} bags',

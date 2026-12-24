@@ -108,8 +108,10 @@ export default function Home() {
       <StatCard index={3} icon="cash-multiple" pastel={2}
         value={statsKnown.today ? `₹${rupees(earnedPaise)}` : '—'} label={t('statEarnedToday')} />
       <SectionHeader title={t('tripOffers')} />
+      {/* #799: offline title must not say "Stay online" (that is noTrips,
+          kept for the online zero-offers state below). */}
       {!isOnline ? (
-        <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck" />
+        <EmptyState title={t('noTripsOffline')} hint={t('goOnlineHint')} kind="truck" />
       ) : noOffers ? (
         <EmptyState title={t('noTrips')} kind="truck" />
       ) : null}
