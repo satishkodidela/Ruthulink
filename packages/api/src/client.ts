@@ -449,6 +449,7 @@ export function normaliseOrder(raw: unknown): Order | null {
     deliveryFeePaise: Math.max(0, Math.round(num(r.deliveryFeePaise ?? r.delivery_fee_paise))),
     ...(payment === 'upi' || payment === 'cash' ? { paymentMethod: payment } : {}),
     paymentDeclared: Boolean(r.payment_declared ?? r.paymentDeclared),
+    paymentConfirmed: Boolean(r.payment_confirmed ?? r.paymentConfirmed),
     pickupCode: str(r.pickupCode ?? r.pickup_code),
     deliveryOtp: str(r.deliveryOtp ?? r.delivery_otp),
     driverName: str(r.driverName ?? r.driver_name) || undefined,

@@ -180,12 +180,6 @@ async def my_driver(session, user):
     if not d: raise HTTPException(404, "Driver profile not registered")
     return d
 
-def payment_confirmed(o, state=None):
-    """The shop has said the farmer's money came, and the bags are not handed over yet."""
-    s = state or o.state
-    return s in ("paid", "ready", "out_for_delivery", "returning") or (
-        s == "awaiting_driver" and o.previous_state in ("paid", "ready"))
-
 def set_refund(o, status, method=None):
     """RUTHU holds no money: this only records what the shop owes or gave."""
     o.refund_status = status; o.refund_updated_at = now()

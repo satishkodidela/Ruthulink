@@ -19,13 +19,13 @@ const derived: Order[] = [
   },
   {
     ...deliverySeed, id: 'o5', farmerName: 'Demo Farmer 4', farmerPhone: '9000000023',
-    villageId: 'v3', villageName: 'Demo Lingapur', state: 'paid',
+    villageId: 'v3', villageName: 'Demo Lingapur', state: 'paid', paymentDeclared: true, paymentConfirmed: true,
     paymentMethod: 'upi', createdAt: 'today 8:20 AM',
   },
   {
     ...pickupSeed, id: 'o6', shopId: MY_SHOP.id, shopName: MY_SHOP.name,
     farmerName: 'Demo Farmer 5', farmerPhone: '9000000024',
-    state: 'ready', createdAt: 'today 7:45 AM',
+    state: 'ready', paymentDeclared: true, paymentConfirmed: true, createdAt: 'today 7:45 AM',
   },
   {
     ...deliverySeed, id: 'o7', farmerName: 'Demo Farmer 6', farmerPhone: '9000000025',

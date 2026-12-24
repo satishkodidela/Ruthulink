@@ -74,7 +74,7 @@ export const demoOrders: Order[] = [
   {
     id: 'o2', farmerName: 'Demo Farmer 1', farmerPhone: '9000000020', shopId: 's2',
     shopName: 'Demo Kisan Agro Centre', shopPhone: '9000000000', villageId: 'v1', villageName: 'Demo Rampur',
-    fulfilment: 'pickup', state: 'ready',
+    fulfilment: 'pickup', state: 'ready', paymentDeclared: true, paymentConfirmed: true,
     items: [{ productId: 'p2', productName: 'DAP 50kg', qty: 1, pricePaise: 134000, weightKg: 50 }],
     itemTotalPaise: 134000, deliveryFeePaise: 0, pickupCode: '9917', deliveryOtp: '0000',
     paymentMethod: 'upi', createdAt: 'yesterday 4:20 PM',

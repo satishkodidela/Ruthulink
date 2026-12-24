@@ -86,8 +86,13 @@ export const canShopCancel = (o: Pick<Order, 'state'>) => SHOP_CANCELLABLE.inclu
 /** What the shop must know or answer about the money before cancelling
  *  (#710): `owed` it confirmed the payment, `ask` the farmer says they paid,
  *  `none` nothing was paid. */
-export function cancelMoneyStep(o: Pick<Order, 'state' | 'paymentDeclared'>): 'owed' | 'ask' | 'none' {
-  if (o.state === 'paid' || o.state === 'ready') return 'owed';
+export function cancelMoneyStep(
+  o: Pick<Order, 'state' | 'paymentDeclared' | 'paymentConfirmed'>,
+): 'owed' | 'ask' | 'none' {
+  // paymentConfirmed (#763) also covers awaiting_driver after paid/ready —
+  // the shop already said the money came, so never ask again (the server
+  // refuses a "No"). paid/ready stay as the demo/older-server fallback.
+  if (o.paymentConfirmed || o.state === 'paid' || o.state === 'ready') return 'owed';
   return o.paymentDeclared ? 'ask' : 'none';
 }
 

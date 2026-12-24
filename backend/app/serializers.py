@@ -86,6 +86,15 @@ def driver_out(d):
             "licenceExpiry": d.licence_expiry.isoformat() if d.licence_expiry else None,
             "rating": d.rating, "rating_count": d.rating_count or 0, "ratingCount": d.rating_count or 0}
 
+def payment_confirmed(o, state=None):
+    """The shop has said the farmer's money came, and the bags are not handed
+    over yet (#763). Lives here so order_out can expose it to the apps —
+    routes.py imports it via `from .serializers import *` — with the exact
+    same rule the shop-cancel/farmer-cancel guards enforce."""
+    s = state or o.state
+    return s in ("paid", "ready", "out_for_delivery", "returning") or (
+        s == "awaiting_driver" and getattr(o, "previous_state", None) in ("paid", "ready"))
+
 def refund_out(o):
     """What the shop still owes the farmer and how far it is (#710). The
     delivery fee is between farmer and driver, so it is never part of it."""
@@ -149,7 +158,8 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "items": items, "item_total_paise": o.item_total_paise, "itemTotalPaise": o.item_total_paise,
             "delivery_fee_paise": o.delivery_fee_paise, "deliveryFeePaise": o.delivery_fee_paise,
             "payment_method": o.payment_method, "paymentMethod": o.payment_method,
-            "payment_declared": o.payment_declared, "pickup_code": pickup, "pickupCode": pickup,
+            "payment_declared": o.payment_declared,
+            "payment_confirmed": payment_confirmed(o), "paymentConfirmed": payment_confirmed(o), "pickup_code": pickup, "pickupCode": pickup,
             "delivery_otp": delivery_otp, "deliveryOtp": delivery_otp, "address": address,
             "bill_photo_url": bill, "billPhotoUrl": bill,
             "reject_reason": o.reject_reason, "dispute_reason": o.dispute_reason, "rating": o.rating,

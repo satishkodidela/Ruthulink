@@ -63,6 +63,9 @@ export interface Order {
   deliverySlot?: DeliverySlot;
   items: OrderItem[]; itemTotalPaise: number; deliveryFeePaise: number;
   paymentMethod?: 'upi' | 'cash'; paymentDeclared?: boolean;
+  /** Server (#763): the shop already confirmed the farmer's money came
+   *  (incl. awaiting_driver after paid/ready), so a shop cancel owes a
+   *  refund and must not ask whether the money came. */ paymentConfirmed?: boolean;
   // Viewer-aware serializer: farmer sees both codes, driver never receives
   // deliveryOtp, shop never receives pickupCode ('' when stripped). Code
   // entry screens must rely on the server response, not local comparison.
