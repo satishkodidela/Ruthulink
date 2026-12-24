@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**797 strings** · **283 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -109,6 +109,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `salesSummary` | Shop app — orders, stock & sales | money |
 | `todaySales` | Shop app — orders, stock & sales | money |
 | `licencePhoto` | Delivery app | legal/support |
+| `noPastTripsHint` | Other (new strings — please still review) | money |
 | `tripFee` | Delivery app | money |
 | `showCodeAtShop` | Delivery app | code/OTP |
 | `enterFarmerOtp` | Delivery app | code/OTP |
@@ -942,7 +943,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (225)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -976,6 +977,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
+| `noPastTrips` | No completed trips yet. | ఇంకా పూర్తయిన ప్రయాణాలు లేవు. |  |  |
+| `noPastTripsHint` | Trips you complete and the fees you earn will appear here. | మీరు పూర్తి చేసిన ప్రయాణాలు, మీరు సంపాదించిన రుసుములు ఇక్కడ కనిపిస్తాయి. | money |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
 | `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
 | `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |

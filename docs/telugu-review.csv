@@ -601,6 +601,8 @@ Other (new strings — please still review),pricePerPack,Price per pack (₹),�
 Other (new strings — please still review),onlineHint,You get trip offers from shops near you.,మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి.,,
 Other (new strings — please still review),goOnlineHint,Go online to get trip offers from shops near you.,దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి.,,
 Other (new strings — please still review),goOnline,Go online,ఆన్‌లైన్‌కు రండి,,
+Other (new strings — please still review),noPastTrips,No completed trips yet.,ఇంకా పూర్తయిన ప్రయాణాలు లేవు.,,
+Other (new strings — please still review),noPastTripsHint,Trips you complete and the fees you earn will appear here.,"మీరు పూర్తి చేసిన ప్రయాణాలు, మీరు సంపాదించిన రుసుములు ఇక్కడ కనిపిస్తాయి.",money,
 Other (new strings — please still review),landmark,Landmark (optional),గుర్తు (ఐచ్ఛికం),,
 Other (new strings — please still review),landmarkPlaceholder,"Near the temple, school, water tank…","గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర…",,
 Other (new strings — please still review),dropPointUseLocation,Use my location as the drop point,నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి,,
