@@ -609,6 +609,7 @@ Other (new strings — please still review),dropPointSet,Drop point set from you
 Other (new strings — please still review),dropPointClear,Remove drop point,డ్రాప్ పాయింట్ తీసేయండి,,
 Other (new strings — please still review),dropPointDenied,Location permission was not given. The driver will use your village and address.,"లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు.",error,
 Other (new strings — please still review),dropPointFailed,Could not get your location. The driver will use your village and address.,"మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు.",error,
+Other (new strings — please still review),addMoreFromShop,Add more from {shop},{shop} నుండి మరిన్ని వేయండి,,
 Other (new strings — please still review),removedFromCart,{name} removed from cart,{name} కార్ట్ నుంచి తీసేశారు,,
 Other (new strings — please still review),undo,Undo — put it back,మళ్ళీ వేయండి,,
 Other (new strings — please still review),earningsSplit,Received ₹{received} · Pending ₹{pending},అందినది ₹{received} · రావలసినది ₹{pending},money,

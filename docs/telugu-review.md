@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**796 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -942,7 +942,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (224)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -984,6 +984,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
 | `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
 | `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `addMoreFromShop` | Add more from {shop} | {shop} నుండి మరిన్ని వేయండి |  |  |
 | `removedFromCart` | {name} removed from cart | {name} కార్ట్ నుంచి తీసేశారు |  |  |
 | `undo` | Undo — put it back | మళ్ళీ వేయండి |  |  |
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |

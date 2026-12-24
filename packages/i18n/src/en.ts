@@ -195,7 +195,7 @@ export const en = {
   deliveryFeeEstimateNote: 'Estimate only — the exact fee is confirmed when you order. Pay it directly to the driver.',
   billDetails: 'Bill details', deliveryFeeDriver: 'Delivery fee (pay driver)',
   payShopDirect: 'You pay the shop directly. RythuLink never holds your money.',
-  addMore: 'Add more items', cartFrom: 'From {shop}', totalWeight: 'Total weight',
+  addMore: 'Add more items', addMoreFromShop: 'Add more from {shop}', cartFrom: 'From {shop}', totalWeight: 'Total weight',
   chooseShop: 'Choose a shop', selected: 'Selected', comparePrices: 'Compare shop prices',
   trackOrder: 'Track order', todayLabel: 'today', yesterdayLabel: 'yesterday',
   amLabel: 'AM', pmLabel: 'PM', justNow: 'just now',

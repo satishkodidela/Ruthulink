@@ -196,7 +196,7 @@ export const te: Record<TranslationKey, string> = {
   deliveryFeeEstimateNote: 'ఇది అంచనా మాత్రమే — ఆర్డర్ చేసినప్పుడు ఖచ్చితమైన రుసుము నిర్ధారించబడుతుంది. డ్రైవర్‌కు నేరుగా చెల్లించండి.',
   billDetails: 'బిల్లు వివరాలు', deliveryFeeDriver: 'డెలివరీ రుసుము (డ్రైవర్‌కు)',
   payShopDirect: 'దుకాణానికి నేరుగా చెల్లిస్తారు. రైతులింక్ మీ డబ్బును ఉంచుకోదు.',
-  addMore: 'మరిన్ని వస్తువులు వేయండి', cartFrom: '{shop} నుండి', totalWeight: 'మొత్తం బరువు',
+  addMore: 'మరిన్ని వస్తువులు వేయండి', addMoreFromShop: '{shop} నుండి మరిన్ని వేయండి', cartFrom: '{shop} నుండి', totalWeight: 'మొత్తం బరువు',
   chooseShop: 'దుకాణాన్ని ఎంచుకోండి', selected: 'ఎంచుకున్నారు', comparePrices: 'దుకాణాల ధరలు పోల్చండి',
   trackOrder: 'ఆర్డర్ గమనించండి', todayLabel: 'ఈరోజు', yesterdayLabel: 'నిన్న',
   amLabel: 'ఉదయం', pmLabel: 'సాయంత్రం', justNow: 'ఇప్పుడే',
