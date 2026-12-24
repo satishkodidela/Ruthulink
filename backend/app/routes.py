@@ -15,6 +15,7 @@ from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, normalize_vehicle_type, VEHICLE_TYPES, ist_today, driver_licence_expired, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
 from .farmer_alerts import alert_for_change, farmer_note
+from .trade_alerts import driver_alert, shop_alert, status_note, trade_note
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
@@ -227,12 +228,16 @@ async def transition(session, o, state, actor, detail="", event_type=None):
     # never about something the farmer just did.
     alert = None if actor is not None and actor.id == o.farmer_id else alert_for_change(o, old, state, event_type)
     notes = [farmer_note(o, alert, shop)] if alert else []
-    if shop and shop.owner_id and shop.owner_id != o.farmer_id:
-        notes.append(note(shop.owner_id, "Order update", f"Order {state}", o.id))
+    # The shop and the driver get plain words too, and not for their own taps.
+    actor_id = actor.id if actor is not None else None
+    if shop and shop.owner_id and shop.owner_id not in (o.farmer_id, actor_id):
+        key = shop_alert(o, old, state, event_type, by_farmer=actor_id == o.farmer_id)
+        if key: notes.append(trade_note(shop.owner_id, key, o, shop))
     if o.driver_id:
         drv = await session.get(Driver, o.driver_id)
-        if drv and drv.user_id:
-            notes.append(note(drv.user_id, "Order update", f"Order {state}", o.id))
+        key = driver_alert(o, old, state)
+        if key and drv and drv.user_id and drv.user_id != actor_id:
+            notes.append(trade_note(drv.user_id, key, o, shop))
     await emit_order(session, o, event_type or ORDER_EVENTS.get(state, f"order.{state}.v1"),
                      notifications=notes, from_state=old, detail=detail)
 
@@ -828,7 +833,7 @@ async def create_order(body: OrderCreate, response: Response, user: User = Depen
         return await enrich(session, existing, viewer="farmer")
     await audit(session, user, "order.requested", "order", order.id)
     await emit_order(session, order, ORDER_EVENTS["requested"],
-                     notifications=[note(shop.owner_id, "New order", "New order request", order.id)]
+                     notifications=[trade_note(shop.owner_id, f"shop_new_{order.fulfilment}", order, shop)]
                      if shop.owner_id else [])
     await session.commit(); await session.refresh(order)
     return await enrich(session, order, viewer="farmer")
@@ -1057,7 +1062,8 @@ async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), se
     await audit(session, user, "order.payment_declared", "order", o.id, body.method)
     shop = await session.get(Shop, o.shop_id)
     await emit_order(session, o, "order.payment_declared.v1", method=body.method,
-                     notifications=[note(shop.owner_id, "Payment declared", body.method, o.id)]
+                     notifications=[trade_note(
+                         shop.owner_id, "shop_pays_cash" if body.method == "cash" else "shop_paid_upi", o, shop)]
                      if shop and shop.owner_id else [])
     await session.commit(); return await enrich(session, o, viewer="farmer")
 
@@ -1974,7 +1980,7 @@ async def _admin_shop_status(shop_id, status, user, session):
     await audit(session, user, f"admin.shop_{status}", "shop", shop.id)
     await emit(session, f"shop.{status}.v1", "shop", shop.id,
                payload={"shop_id": shop.id, "status": status},
-               notifications=[note(shop.owner_id, "Shop status", status)] if shop.owner_id else [])
+               notifications=[status_note(shop.owner_id, "shop", status)] if shop.owner_id else [])
     await session.commit(); return shop_out(shop)
 
 @router.post("/admin/shops/{shop_id}/approve")
@@ -2008,7 +2014,7 @@ async def _admin_driver_status(driver_id, status, user, session):
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)
     await emit(session, f"driver.{status}.v1", "driver", drv.id,
                payload={"driver_id": drv.id, "status": status},
-               notifications=[note(drv.user_id, "Driver status", status)] if drv.user_id else [])
+               notifications=[status_note(drv.user_id, "driver", status)] if drv.user_id else [])
     await session.commit(); return driver_out(drv)
 
 @router.post("/admin/drivers/{driver_id}/approve")

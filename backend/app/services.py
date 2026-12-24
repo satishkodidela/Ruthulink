@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone, date
 import httpx
 from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
-from . import farmer_alerts
+from . import farmer_alerts, trade_alerts
 from .config import settings
 from .models import AuditLog, Driver, Notification, Order, ShopStock, User, Village
 from .security import norm_phone
@@ -172,12 +172,12 @@ async def notify(session, user_id, title, body="", order_id=None, sound=None, ch
     role (shop alerts ring on "orders"). Pushes are sent only after the
     session commits (see _after_commit), in batches and off the request
     path: a slow Expo call can't hold the caller's transaction open, and a
-    rolled-back change never sends a phantom alert. msg/params name a farmer
-    alert (farmer_alerts.TEXT), shown in the language chosen in the app."""
+    rolled-back change never sends a phantom alert. msg/params name an
+    alert (farmer_alerts.TEXT, trade_alerts.TEXT), shown in the language chosen in the app."""
     if not user_id: return
     user = await session.get(User, user_id)
-    if msg in farmer_alerts.TEXT:
-        title, body = farmer_alerts.render(msg, user.lang if user else None, params)
+    for words in (farmer_alerts, trade_alerts):
+        if msg in words.TEXT: title, body = words.render(msg, user.lang if user else None, params)
     channel = "mock"
     if user and user.push_token:
         channel = "expo"

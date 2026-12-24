@@ -43,7 +43,7 @@ class OtpVerify(BaseModel):
     name: Optional[str] = Field(default=None, max_length=120)
     village_id: Optional[str] = Field(default=None, max_length=80)
 class PushToken(BaseModel):
-    """token registers this phone. lang (farmer app, #711) picks the language
+    """token registers this phone. lang (#711) picks the language
     of the alerts and may come alone, when the phone has no token yet. off
     stops pushes to this account."""
     token: Optional[str] = Field(default=None, min_length=1, max_length=512)
