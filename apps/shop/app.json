@@ -59,7 +59,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "RythuLink Shop uses the camera so you can photograph your shop licence and order bills.",
+          "cameraPermission": "RythuLink Shop uses the camera so you can photograph your shop licence, order bills and the bags you sell.",
           "photosPermission": "RythuLink Shop uses your photos so you can upload your shop licence and order bills.",
           "microphonePermission": false
         }

@@ -8,7 +8,7 @@
 // timeout (default 75s) instead of hanging forever on a spinner; callers
 // show skeletons meanwhile and an error+retry when this fires.
 import type {
-  Driver, DriverEarnings, EarningsBucket, Order, OrderState, Product, ProductShopOffer, SalesBucket, Shop, ShopSales, ShopStock, ShopStockRow,
+  BagPhoto, BagPhotoState, Driver, DriverEarnings, EarningsBucket, MyBagPhoto, Order, OrderState, Product, ProductShopOffer, SalesBucket, Shop, ShopSales, ShopStock, ShopStockRow,
 } from './types';
 
 declare const process: { env?: Record<string, string | undefined> } | undefined;
@@ -268,8 +268,15 @@ export function inferMimeType(name: string, reported?: string | null): string {
  * stored file URL to send with a form, or null if any step failed.
  */
 export async function uploadFile(file: { uri: string; name: string; mimeType: string }): Promise<string | null> {
+  return (await uploadFileWithId(file))?.url ?? null;
+}
+
+/** uploadFile for callers that name the upload instead of its URL (#803). */
+export async function uploadFileWithId(
+  file: { uri: string; name: string; mimeType: string },
+): Promise<{ id: string; url: string } | null> {
   try {
-    const created = await api<{ upload_url: string; file_url: string }>('/uploads', {
+    const created = await api<{ id: string; upload_url: string; file_url: string }>('/uploads', {
       method: 'POST',
       body: JSON.stringify({ filename: file.name.slice(0, 200), content_type: file.mimeType }),
     });
@@ -278,7 +285,7 @@ export async function uploadFile(file: { uri: string; name: string; mimeType: st
       method: 'PUT', body: blob, headers: { 'Content-Type': file.mimeType },
     });
     if (!res.ok) return null;
-    return created.file_url;
+    return { id: created.id, url: created.file_url };
   } catch {
     return null;
   }
@@ -391,7 +398,38 @@ export function normaliseStock(raw: unknown): ShopStock {
     pricePaise: Math.max(0, Math.round(num(r.pricePaise ?? r.price_paise))),
     outOfStock: Boolean(r.outOfStock ?? r.out_of_stock),
     updatedAt: str(r.updatedAt ?? r.updated_at ?? r.stock_updated_at),
+    bagPhoto: normaliseBagPhoto(r.bagPhoto),
   };
+}
+
+/** null unless everything a farmer compares is there: a photo without its
+ *  company or price would say less than no photo. */
+export function normaliseBagPhoto(raw: unknown): BagPhoto | null {
+  const r = asRow(raw);
+  const id = str(r.id);
+  const company = str(r.company);
+  const frontUrl = str(r.frontUrl);
+  const printedPricePaise = Math.round(num(r.printedPricePaise));
+  if (!id || !company || !frontUrl || printedPricePaise <= 0) return null;
+  const labelUrl = str(r.labelUrl);
+  return {
+    id, company, printedPricePaise,
+    shopId: str(r.shopId), productId: str(r.productId),
+    batchNo: str(r.batchNo) || null, takenAt: str(r.takenAt),
+    frontUrl: serverUrl(frontUrl), thumbUrl: serverUrl(str(r.thumbUrl) || frontUrl),
+    labelUrl: labelUrl ? serverUrl(labelUrl) : null,
+  };
+}
+
+const BAG_PHOTO_STATES: BagPhotoState[] = ['live', 'replaced', 'held', 'hidden'];
+export function normaliseMyBagPhoto(raw: unknown): MyBagPhoto | null {
+  const photo = normaliseBagPhoto(raw);
+  if (!photo) return null;
+  const r = asRow(raw);
+  // An unknown state is one this app can't explain: say it is being checked
+  // rather than claim that farmers see it.
+  const state = BAG_PHOTO_STATES.find((x) => x === r.state) ?? 'held';
+  return { ...photo, state, hideReason: str(r.hideReason) || null, unclear: Boolean(r.unclear) };
 }
 
 const ORDER_STATES: OrderState[] = [
@@ -718,6 +756,31 @@ export async function fetchMyStock(): Promise<ShopStock[]> {
   const rows = await api<unknown>('/shops/me/stock');
   if (!Array.isArray(rows)) return [];
   return rows.map(normaliseStock).filter((s) => s.productId);
+}
+
+/** The newest bag photo per product, whatever its state (#803). */
+export async function fetchMyBagPhotos(): Promise<MyBagPhoto[]> {
+  const rows = await api<unknown>('/shops/me/bag-photos');
+  if (!Array.isArray(rows)) return [];
+  return rows.map(normaliseMyBagPhoto).filter((b): b is MyBagPhoto => b !== null);
+}
+
+export async function saveBagPhoto(productId: string, input: {
+  uploadId: string; labelUploadId: string | null; company: string;
+  batchNo: string | null; printedPricePaise: number;
+}): Promise<MyBagPhoto> {
+  const photo = normaliseMyBagPhoto(await api<unknown>(`/shops/me/stock/${productId}/bag-photo`, {
+    method: 'POST',
+    body: JSON.stringify({
+      upload_id: input.uploadId,
+      ...(input.labelUploadId ? { label_upload_id: input.labelUploadId } : {}),
+      company: input.company,
+      ...(input.batchNo ? { batch_no: input.batchNo } : { no_batch: true }),
+      printed_price_paise: input.printedPricePaise,
+    }),
+  }));
+  if (!photo) throw new ApiError(500, 'Unexpected bag photo response');
+  return photo;
 }
 
 export async function fetchMyDriver(): Promise<Driver> {
