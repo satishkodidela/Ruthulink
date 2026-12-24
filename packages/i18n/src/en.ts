@@ -628,6 +628,13 @@ export const en = {
   bagNoPhotoAsk: 'No bag photo yet. Call the shop and ask which company it is.',
   bagNoPhotoAskPack: 'No pack photo yet. Call the shop and ask which company it is.',
   bagPhotoOld: 'This photo is more than 14 days old. Ask the shop if it is the same batch.',
+  bagShownFarmer: 'The bag you were shown', bagShownFarmerPack: 'The pack you were shown',
+  bagCheckPickup: 'Before you take the bag, check: same company, same batch, stitching not opened. If something is different, don\'t take it. Call the shop.',
+  bagCheckPickupPack: 'Before you take the pack, check: same company, same batch, seal not opened. If something is different, don\'t take it. Call the shop.',
+  bagCheckDelivery: 'Before you tell the code, check: same company, same batch, stitching not opened. If something is different, don\'t take the bag. Call the shop.',
+  bagCheckDeliveryPack: 'Before you tell the code, check: same company, same batch, seal not opened. If something is different, don\'t take the pack. Call the shop.',
+  bagShownShop: 'The bag the farmer was shown', bagShownShopPack: 'The pack the farmer was shown',
+  bagGiveSame: 'Give the same company and batch. If it is finished, call the farmer first.',
   photoNotLoaded: 'The photo didn\'t load. Tap to try again.',
 } as const;
 export type TranslationKey = keyof typeof en;

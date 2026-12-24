@@ -78,4 +78,36 @@ describe('farmer order screen: stuck payments (#710)', () => {
     expect(screen.getByText(/ఈ ఆర్డర్ ఆపాలనుకుంటున్నారా/)).toBeTruthy();
     expect(screen.queryByText(/Call the shop/)).toBeNull();
   });
+
+  const bagItem = (over: Record<string, unknown> = {}) => ({
+    product_id: 'p', product_name: 'Neem cake', qty: 1, price_paise: 90000, weight_kg: 25,
+    bagPhoto: { id: 'b1', company: 'Godavari', batchNo: 'B-1042', printedPricePaise: 95000, takenAt: '2026-11-01T10:00:00Z', unit: 'bag',
+      thumbUrl: '/api/v1/bag-photos/b1/thumb?token=1.a', frontUrl: '/api/v1/bag-photos/b1/front?token=1.a', labelUrl: null, ...over },
+  });
+
+  it('keeps the bag the farmer was shown, with what to compare before taking it (#810)', async () => {
+    await open({ state: 'ready', items: [bagItem()] });
+    expect(screen.getByText('The bag you were shown')).toBeTruthy();
+    expect(screen.getByText('Company: Godavari')).toBeTruthy();
+    expect(screen.getByText('Batch no.: B-1042')).toBeTruthy();
+    expect(screen.getByText(/^Before you take the bag, check: same company, same batch, stitching not opened/)).toBeTruthy();
+    // It is this order's bag, however old: no "ask if it is the same batch".
+    expect(screen.queryByText(/more than 14 days old/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Show me this bag'));
+    expect(screen.getByText(/can't prove what is inside/)).toBeTruthy();
+  });
+
+  it('a delivery is checked before telling the code, and a finished order asks nothing (#810)', async () => {
+    await open({ state: 'out_for_delivery', fulfilment: 'delivery', delivery_otp: '4321', items: [bagItem({ unit: 'pack' })] });
+    expect(screen.getByText(/^Before you tell the code, check: .* seal not opened/)).toBeTruthy();
+    await screen.unmount(); client.clear(); useFarmer.getState().setOrders([]);
+    await open({ state: 'collected', items: [bagItem()] });
+    expect(screen.getByText('The bag you were shown')).toBeTruthy();
+    expect(screen.queryByText(/^Before you/)).toBeNull();
+  });
+
+  it('an order without a photo shows no empty bag card (#810)', async () => {
+    await open({ state: 'ready' });
+    expect(screen.queryByText('The bag you were shown')).toBeNull();
+  });
 });

@@ -418,6 +418,7 @@ export function normaliseBagPhoto(raw: unknown): BagPhoto | null {
     batchNo: str(r.batchNo) || null, takenAt: str(r.takenAt),
     frontUrl: serverUrl(frontUrl), thumbUrl: serverUrl(str(r.thumbUrl) || frontUrl),
     labelUrl: labelUrl ? serverUrl(labelUrl) : null,
+    ...(str(r.unit) ? { unit: str(r.unit) } : {}),
   };
 }
 
@@ -475,12 +476,14 @@ export function normaliseOrder(raw: unknown): Order | null {
     state: ORDER_STATES.includes(r.state as OrderState) ? r.state as OrderState : 'requested',
     items: itemsRaw.map((it) => {
       const i = asRow(it);
+      const bagPhoto = normaliseBagPhoto(i.bagPhoto);
       return {
         productId: str(i.productId ?? i.product_id),
         productName: str(i.productName ?? i.product_name),
         qty: Math.max(0, Math.floor(num(i.qty))),
         pricePaise: Math.max(0, Math.round(num(i.pricePaise ?? i.price_paise))),
         weightKg: Math.max(0, num(i.weightKg ?? i.weight_kg)),
+        ...(bagPhoto ? { bagPhoto } : {}),
       };
     }).filter((i) => i.productId || i.productName),
     itemTotalPaise: Math.max(0, Math.round(num(r.itemTotalPaise ?? r.item_total_paise))),

@@ -59,6 +59,8 @@ export interface BagPhoto {
   batchNo: string | null;
   printedPricePaise: number; takenAt: string;
   thumbUrl: string; frontUrl: string; labelUrl: string | null;
+  /** 'bag' or 'pack'; only on an order's photo. */
+  unit?: string;
 }
 export type BagPhotoState = 'live' | 'replaced' | 'held' | 'hidden';
 /** The shop's own view: also photos farmers can't see, and why. */
@@ -72,7 +74,11 @@ export interface ProductShopOffer {
 export interface ShopStockRow {
   product: Product; stock: ShopStock;
 }
-export interface OrderItem { productId: string; productName: string; qty: number; pricePaise: number; weightKg: number; }
+export interface OrderItem {
+  productId: string; productName: string; qty: number; pricePaise: number; weightKg: number;
+  /** The bag photo that was live when the farmer ordered (#810). */
+  bagPhoto?: BagPhoto;
+}
 export type RefundStatus = 'due' | 'given' | 'received' | 'not_received';
 export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;

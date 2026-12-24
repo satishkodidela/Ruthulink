@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**847 strings** · **297 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**856 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -334,6 +334,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagPrintedLinePack` | Other (new strings — please still review) | money |
 | `bagOnlyOutside` | Other (new strings — please still review) | error |
 | `bagOnlyOutsidePack` | Other (new strings — please still review) | error |
+| `bagCheckDelivery` | Other (new strings — please still review) | code/OTP |
+| `bagCheckDeliveryPack` | Other (new strings — please still review) | code/OTP |
 
 ## App, language & common actions (45)
 
@@ -958,7 +960,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (274)
+## Other (new strings — please still review) (283)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1235,4 +1237,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagNoPhotoAsk` | No bag photo yet. Call the shop and ask which company it is. | ఇంకా బస్తా ఫోటో లేదు. దుకాణానికి కాల్ చేసి ఏ కంపెనీదో అడగండి. |  |  |
 | `bagNoPhotoAskPack` | No pack photo yet. Call the shop and ask which company it is. | ఇంకా ప్యాక్ ఫోటో లేదు. దుకాణానికి కాల్ చేసి ఏ కంపెనీదో అడగండి. |  |  |
 | `bagPhotoOld` | This photo is more than 14 days old. Ask the shop if it is the same batch. | ఈ ఫోటో తీసి 14 రోజులు దాటింది. ఇదే బ్యాచ్ ఉందా అని దుకాణాన్ని అడగండి. |  |  |
+| `bagShownFarmer` | The bag you were shown | మీకు చూపించిన బస్తా |  |  |
+| `bagShownFarmerPack` | The pack you were shown | మీకు చూపించిన ప్యాక్ |  |  |
+| `bagCheckPickup` | Before you take the bag, check: same company, same batch, stitching not opened. If something is different, don't take it. Call the shop. | బస్తా తీసుకునే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, కుట్టు విప్పలేదు. తేడా ఉంటే తీసుకోకండి. దుకాణానికి కాల్ చేయండి. |  |  |
+| `bagCheckPickupPack` | Before you take the pack, check: same company, same batch, seal not opened. If something is different, don't take it. Call the shop. | ప్యాక్ తీసుకునే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, సీల్ విప్పలేదు. తేడా ఉంటే తీసుకోకండి. దుకాణానికి కాల్ చేయండి. |  |  |
+| `bagCheckDelivery` | Before you tell the code, check: same company, same batch, stitching not opened. If something is different, don't take the bag. Call the shop. | కోడ్ చెప్పే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, కుట్టు విప్పలేదు. తేడా ఉంటే బస్తా తీసుకోకండి. దుకాణానికి కాల్ చేయండి. | code/OTP |  |
+| `bagCheckDeliveryPack` | Before you tell the code, check: same company, same batch, seal not opened. If something is different, don't take the pack. Call the shop. | కోడ్ చెప్పే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, సీల్ విప్పలేదు. తేడా ఉంటే ప్యాక్ తీసుకోకండి. దుకాణానికి కాల్ చేయండి. | code/OTP |  |
+| `bagShownShop` | The bag the farmer was shown | రైతుకు చూపించిన బస్తా |  |  |
+| `bagShownShopPack` | The pack the farmer was shown | రైతుకు చూపించిన ప్యాక్ |  |  |
+| `bagGiveSame` | Give the same company and batch. If it is finished, call the farmer first. | అదే కంపెనీ, అదే బ్యాచ్ ఇవ్వండి. అది అయిపోతే ముందు రైతుకు కాల్ చేయండి. |  |  |
 | `photoNotLoaded` | The photo didn't load. Tap to try again. | ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి. |  |  |

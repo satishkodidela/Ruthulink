@@ -20,6 +20,7 @@ import { openDriverMap } from '../../src/driverMap';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canCancelNotPaid, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, stopPolling, type CancelStep } from '../../src/orderActions';
 import { RefundCard } from '../../src/RefundCard';
+import { OrderBags } from '../../src/OrderBags';
 import { AlertPrompt } from '../../src/AlertPrompt';
 import { openCallShop } from '../../src/callShop';
 
@@ -295,6 +296,9 @@ export default function OrderPage() {
         ) : null}
         {order.driverName ? <Caption>{`${t('driver')}: ${order.driverName}`}</Caption> : null}
       </Card>
+
+      <OrderBags order={order}
+        nameOf={(i) => orderItemDisplayName(i, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} />
 
       {order.state === 'awaiting_driver' ? (
         <Card index={3}>

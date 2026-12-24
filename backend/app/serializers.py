@@ -1,6 +1,7 @@
 from datetime import timedelta as _timedelta
 from .config import settings as _settings
 from .services import haversine_km, aware as _aware
+from .security import sign_day_link as _sign_day_link
 
 def iso(dt): return dt.isoformat() if dt else None
 
@@ -65,13 +66,16 @@ def stock_out(st, bag=None):
             "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at),
             "bagPhoto": bag_photo_out(bag) if bag else None}
 
-def bag_photo_out(b):
-    """Public shape. Every word here is the shop's own, typed from the bag."""
+def bag_photo_out(b, signed=False):
+    """Every word here is the shop's own, typed from the bag. Plain links open
+    only while the photo is live; signed ones are for people it was shown to
+    or who own it, and open whatever its state (#810)."""
     base = f"/api/v1/bag-photos/{b.id}"
+    key = f"?token={_sign_day_link(b.id, 'bag')}" if signed else ""
     return {"id": b.id, "shopId": b.shop_id, "productId": b.product_id, "company": b.company,
             "batchNo": b.batch_no, "printedPricePaise": b.printed_price_paise,
-            "takenAt": iso(b.created_at), "thumbUrl": f"{base}/thumb", "frontUrl": f"{base}/front",
-            "labelUrl": f"{base}/label" if b.label_upload_id else None}
+            "takenAt": iso(b.created_at), "thumbUrl": f"{base}/thumb{key}", "frontUrl": f"{base}/front{key}",
+            "labelUrl": f"{base}/label{key}" if b.label_upload_id else None}
 
 # Trip states in which the assigned driver shares a live position (#39).
 LIVE_LOCATION_STATES = ("paid", "ready", "out_for_delivery", "returning")
@@ -106,15 +110,21 @@ def refund_out(o):
             "cancel_reason": o.cancel_reason, "cancelled_by": o.cancelled_by,
             "payment_refused": o.payment_refused_at is not None}
 
-def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
+def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None, bags=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
     *other* party must present, so they are never serialised to the verifier:
     pickup_code -> farmer (+assigned driver once paid, to show at shop);
     delivery_otp -> farmer only. Unassigned drivers browsing offers get no
-    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted."""
+    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted.
+    bags: {bag_photo_id: (BagPhoto, unit)} for the items' photos (#810)."""
+    shown = (bags or {}) if viewer in ("farmer", "shop", "admin") else {}
+    def bag(i):
+        if i.bag_photo_id not in shown: return None
+        photo, unit = shown[i.bag_photo_id]
+        return {**bag_photo_out(photo, signed=True), "unit": unit}
     items = [{"product_id": i.product_id, "productId": i.product_id, "product_name": i.product_name,
               "productName": i.product_name, "qty": i.qty, "price_paise": i.price_paise, "pricePaise": i.price_paise,
-              "weight_kg": i.weight_kg, "weightKg": i.weight_kg} for i in o.items]
+              "weight_kg": i.weight_kg, "weightKg": i.weight_kg, "bagPhoto": bag(i)} for i in o.items]
     full = viewer in ("farmer", "admin")
     offer = viewer == "driver_offer"
     pickup = o.pickup_code if (full or (viewer == "driver" and o.state in

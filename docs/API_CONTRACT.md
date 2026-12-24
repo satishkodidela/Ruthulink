@@ -164,5 +164,8 @@ update: stock never goes negative, two orders never take the same stock.
   Company, batch and price are the shop's words: never show them as verified
 - Every `stock` object (shop offers, public shop stock, own stock) carries
   `bagPhoto`: the live photo, or null (#801)
+- Every order item carries `bagPhoto` for the farmer, the shop and admin: the
+  photo that was live when the farmer ordered, or null, plus `unit`. Its links
+  are signed, made fresh on each read, and open in any photo state (#810)
 - POST /uploads {filename, content_type} -> {upload_url, file_url}
   (private storage; mock returns local URL when no keys)

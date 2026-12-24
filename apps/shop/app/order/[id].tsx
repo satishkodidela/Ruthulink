@@ -22,6 +22,7 @@ import { nextDocumentPhoto, type DocumentPhoto } from '../../src/document-photo'
 import { useShop } from '../../src/store';
 import { CancelOrderCard } from '../../src/CancelOrder';
 import { ShopRefundCard } from '../../src/ShopRefundCard';
+import { OrderBags } from '../../src/order-bags';
 
 const REJECT_REASONS: TranslationKey[] = [
   'rejectReasonOutOfStock', 'rejectReasonClosed', 'rejectReasonNotInTime',
@@ -375,6 +376,7 @@ export default function OrderDetail() {
         {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${rejectReasonText(lang, order.rejectReason)}`}</Caption> : null}
         {order.disputeReason ? <Caption>{`${t('problemReported')}: ${disputeReasonText(lang, order.disputeReason)}`}</Caption> : null}
       </Card>
+      <OrderBags order={order} />
       {order.reportKind && REPORT_LABELS[order.reportKind] ? (
         <Notice tone="warn" icon="alert-circle-outline">
           {[t(REPORT_LABELS[order.reportKind]!), order.reportNote].filter(Boolean).join(' · ')}
