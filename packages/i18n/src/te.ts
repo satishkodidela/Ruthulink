@@ -208,6 +208,9 @@ export const te: Record<TranslationKey, string> = {
   activeTrip: 'మీ నడుస్తున్న ప్రయాణం', newTripOffer: 'కొత్త ప్రయాణ ఆఫర్',
   shopHomeSub: 'ఆర్డర్లు, నిల్వ, అమ్మకాలు ఒకే చోట',
   deliveryHomeSub: 'మీ ఊరి దగ్గర ప్రయాణాలు, రుసుము నేరుగా మీకే',
+  // #792: Telugu draft, needs native review.
+  driverPromoTitle: 'మీ దగ్గరి దుకాణాల కోసం డెలివరీ చేయండి',
+  driverAcceptBeforePay: 'ముందు మీరు అంగీకరిస్తారు. తర్వాత రైతు దుకాణానికి చెల్లిస్తాడు. మీ డెలివరీ రుసుము నేరుగా మీకే చెల్లిస్తారు.',
   pickupOnlyShort: 'పికప్ మాత్రమే', availabilityShort: 'నిల్వ సమాచారం',
   reservedNote: 'దుకాణం అంగీకరించిన తర్వాత నిల్వ మీ కోసం కేటాయిస్తారు.',
 

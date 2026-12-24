@@ -128,7 +128,9 @@ export default function Home() {
           onAccept={() => accept(order)}
         />
       )) : null}
-      <Banner index={4} icon="truck-check-outline" title={t('driverBeforePay')} />
+      {/* Accept-first from the driver's side (#792): driverBeforePay
+          ("before you pay") is farmer copy; the driver does not pay. */}
+      <Banner index={4} icon="truck-check-outline" title={t('driverAcceptBeforePay')} />
     </Screen>
   );
 }

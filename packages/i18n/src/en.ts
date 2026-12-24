@@ -207,6 +207,10 @@ export const en = {
   activeTrip: 'Your active trip', newTripOffer: 'New trip offer',
   shopHomeSub: 'Orders, stock and sales in one place',
   deliveryHomeSub: 'Nearby trips, fee paid directly to you',
+  // #792: driver-facing banner copy; promoTitle/driverBeforePay talk to
+  // the farmer ("before you pay") and must not render in the delivery app.
+  driverPromoTitle: 'Deliver for shops near you',
+  driverAcceptBeforePay: 'You accept first. Then the farmer pays the shop. Your delivery fee is paid directly to you.',
   pickupOnlyShort: 'Pickup only', availabilityShort: 'Availability only',
   reservedNote: 'Stock is reserved for you once the shop accepts.',
   // v3 polish

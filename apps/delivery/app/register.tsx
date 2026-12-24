@@ -117,7 +117,8 @@ export default function Register() {
   return (
     <Screen bottom={<PrimaryButton label={busy ? t('loading') : photoState === 'uploading' ? t('photoUploading') : t('submitForApproval')} icon="send-outline" disabled={busy || photoState === 'uploading'} onPress={handleSubmit(submit)} />}>
       <AppHeader eyebrow={t('welcome')} title={t('driverRegisterTitle')} subtitle={t('deliveryHomeSub')} />
-      <Banner index={1} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />
+      {/* Driver pitch, not farmer promo copy (#792, cf. #784). */}
+      <Banner index={1} icon="truck-delivery-outline" title={t('driverPromoTitle')} subtitle={t('deliveryHomeSub')} />
       <Controller control={control} name="name" render={({ field }) => (
         <TextField
           label={t('yourName')} icon="account-outline"

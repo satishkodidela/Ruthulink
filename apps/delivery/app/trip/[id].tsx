@@ -431,8 +431,9 @@ export default function Trip() {
         />
       ) : null}
 
+      {/* Accept-first from the driver's side (#792), as on Home. */}
       {stage === 'offer' ? (
-        <Banner index={3} icon="truck-check-outline" title={t('driverBeforePay')} />
+        <Banner index={3} icon="truck-check-outline" title={t('driverAcceptBeforePay')} />
       ) : null}
       {stage === 'offer' && offerLeftMin !== null ? (
         <Notice tone={offerLeftMin <= 5 ? 'warn' : 'info'} icon="timer-sand">
