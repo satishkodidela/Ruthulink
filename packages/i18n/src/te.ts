@@ -48,6 +48,8 @@ export const te: Record<TranslationKey, string> = {
   allProducts: 'అన్ని ఉత్పత్తులు', catFertiliser: 'ఎరువులు', catPesticide: 'పురుగుమందులు',
   catStraight: 'స్ట్రెయిట్ ఎరువులు', catComplex: 'కాంప్లెక్స్ NPK', catWaterSoluble: 'నీటిలో కరిగేవి', catMicronutrient: 'సూక్ష్మ పోషకాలు', catBiofertiliser: 'జీవ ఎరువులు', catSeed: 'విత్తనాలు', catOrganic: 'సేంద్రీయం', catTools: 'పనిముట్లు',
   perBag: 'బస్తాకు', inStock: '{count} బస్తాలు నిల్వ ఉన్నాయి', packsInStock: '{count} ప్యాక్‌లు నిల్వ ఉన్నాయి', outOfStock: 'నిల్వ లేదు',
+  orderStockOnHand: 'మీ నిల్వ: {count}', orderStockShort: 'మీ నిల్వలో {have} మాత్రమే ఉన్నాయి — ఆర్డర్ {need}',
+  orderStockMarkedOut: 'దీన్ని నిల్వ లేదని మీరు గుర్తించారు', orderStockUnknown: 'దీనికి మీ నిల్వ నమోదు కాలేదు',
   lowStock: 'కేవలం {count} బస్తాలే మిగిలాయి', updatedAt: '{time} నవీకరించారు', kmAway: '{km} కి.మీ దూరం', shopToVillageKm: 'దుకాణం నుండి గ్రామానికి: {km} కి.మీ',
   perPack: 'ప్యాకెట్టుకు', inStockPack: '{count} ప్యాకెట్లు నిల్వ ఉన్నాయి', lowStockPack: 'కేవలం {count} ప్యాకెట్లే మిగిలాయి',
   mrp: 'MRP ₹{price}', licenceNo: 'లైసెన్స్ నం. {no}', openNow: 'ఇప్పుడు తెరిచి ఉంది', closedNow: 'మూసి ఉంది',

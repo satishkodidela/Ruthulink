@@ -64,12 +64,30 @@ def with_address_flags(d, o, prior, viewer):
     d["prior_address_flag"] = d["priorAddressFlag"] = prior.get(o.id)
     return d
 
+async def shop_stock_map(session, orders, viewer):
+    """#773: {(shop_id, product_id): ShopStock} for the shop viewer only,
+    so requested orders can show stock on hand vs ordered qty before
+    Accept. One batched query; other viewers get {} (fields stay null)."""
+    if viewer != "shop" or not orders: return {}
+    shop_ids = {o.shop_id for o in orders}
+    product_ids = {i.product_id for o in orders for i in o.items}
+    if not product_ids: return {}
+    rows = (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id.in_(shop_ids),
+        ShopStock.product_id.in_(product_ids)))).scalars().all()
+    return {(r.shop_id, r.product_id): r for r in rows}
+
+def stock_for(stock_map, o):
+    return {pid: row for (sid, pid), row in stock_map.items() if sid == o.shop_id}
+
 async def enrich(session, o, viewer=None):
     farmer = await session.get(User, o.farmer_id); shop = await session.get(Shop, o.shop_id)
     village = await session.get(Village, o.village_id) if o.village_id else None
     driver = await session.get(Driver, o.driver_id) if o.driver_id else None
     prior = await prior_address_flags(session, [o], viewer)
-    return with_address_flags(order_out(o, farmer, shop, village, driver, viewer=viewer), o, prior, viewer)
+    stock = stock_for(await shop_stock_map(session, [o], viewer), o)
+    return with_address_flags(order_out(o, farmer, shop, village, driver, viewer=viewer,
+                                        stock_by_product=stock), o, prior, viewer)
 
 async def enrich_many(session, orders, viewer=None):
     """Batched enrich: 4 IN queries total instead of 4 per order."""
@@ -84,8 +102,10 @@ async def enrich_many(session, orders, viewer=None):
     villages = await by_id(Village, [o.village_id for o in orders])
     drivers = await by_id(Driver, [o.driver_id for o in orders])
     prior = await prior_address_flags(session, orders, viewer)
+    stock_map = await shop_stock_map(session, orders, viewer)
     return [with_address_flags(order_out(o, farmers.get(o.farmer_id), shops.get(o.shop_id),
-                                         villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer),
+                                         villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer,
+                                         stock_by_product=stock_for(stock_map, o)),
                                o, prior, viewer)
             for o in orders]
 

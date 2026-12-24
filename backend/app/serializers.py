@@ -96,15 +96,27 @@ def refund_out(o):
             "cancel_reason": o.cancel_reason, "cancelled_by": o.cancelled_by,
             "payment_refused": o.payment_refused_at is not None}
 
-def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
+def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None,
+              stock_by_product=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
     *other* party must present, so they are never serialised to the verifier:
     pickup_code -> farmer (+assigned driver once paid, to show at shop);
     delivery_otp -> farmer only. Unassigned drivers browsing offers get no
-    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted."""
+    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted.
+
+    stock_by_product (#773): {product_id: ShopStock} for the order's own
+    shop, passed only for the shop viewer so a requested order can show
+    stock on hand vs ordered qty before Accept. Read-only display data;
+    absent row / other viewers -> null, never an invented number."""
+    def stock_fields(i):
+        row = (stock_by_product or {}).get(i.product_id) if viewer == "shop" else None
+        qty = row.qty if row else None
+        out = bool(row.out_of_stock) if row else None
+        return {"stock_qty": qty, "stockQty": qty,
+                "stock_out_of_stock": out, "stockOutOfStock": out}
     items = [{"product_id": i.product_id, "productId": i.product_id, "product_name": i.product_name,
               "productName": i.product_name, "qty": i.qty, "price_paise": i.price_paise, "pricePaise": i.price_paise,
-              "weight_kg": i.weight_kg, "weightKg": i.weight_kg} for i in o.items]
+              "weight_kg": i.weight_kg, "weightKg": i.weight_kg, **stock_fields(i)} for i in o.items]
     full = viewer in ("farmer", "admin")
     offer = viewer == "driver_offer"
     pickup = o.pickup_code if (full or (viewer == "driver" and o.state in

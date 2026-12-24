@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**799 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -614,11 +614,15 @@ at a fertiliser shop matter more than textbook Telugu.
 | `payTimeUpFarmer` | The time to pay is up. This order will close soon if the shop doesn’t get your payment. | చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది. | money |  |
 | `paymentRefusedFarmer` | The shop says your money has not come. Check your UPI app. If you sent it, call the shop or report it below. If not, pay now or cancel. | మీ డబ్బు రాలేదని దుకాణం చెబుతోంది. మీ UPI యాప్‌లో చూడండి. పంపి ఉంటే దుకాణానికి కాల్ చేయండి లేదా కింద సమస్య తెలపండి. పంపకపోతే ఇప్పుడు చెల్లించండి లేదా రద్దు చేయండి. | money |  |
 
-## Orders, tracking, codes & ratings (63)
+## Orders, tracking, codes & ratings (67)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
 | `reorder` | Order again | మళ్ళీ ఆర్డర్ చేయండి |  |  |
+| `orderStockOnHand` | Your stock: {count} | మీ నిల్వ: {count} |  |  |
+| `orderStockShort` | Only {have} in your stock — ordered {need} | మీ నిల్వలో {have} మాత్రమే ఉన్నాయి — ఆర్డర్ {need} |  |  |
+| `orderStockMarkedOut` | You marked this out of stock | దీన్ని నిల్వ లేదని మీరు గుర్తించారు |  |  |
+| `orderStockUnknown` | Your stock for this is not listed | దీనికి మీ నిల్వ నమోదు కాలేదు |  |  |
 | `orderSent` | Order request sent | ఆర్డర్ అభ్యర్థన పంపాము |  |  |
 | `orderTracking` | Order status | ఆర్డర్ స్థితి |  |  |
 | `pickupCodeTitle` | Your pickup code | మీ పికప్ కోడ్ | code/OTP |  |
