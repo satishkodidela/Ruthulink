@@ -16,6 +16,7 @@ import {
   daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
 import { shopPhoneDraft } from '../src/profile-phone';
+import { shopUpiDraft } from '../src/profile-upi';
 import { profileDraftChangedDuringSave, type ProfileDraft } from '../src/profile-save';
 
 export default function Profile() {
@@ -45,6 +46,7 @@ export default function Profile() {
     isError: profileQuery.isError,
   });
   const [upi, setUpi] = useState(shop?.upiId ?? '');
+  const [upiConfirm, setUpiConfirm] = useState('');
   const [phone, setPhone] = useState(shop?.phone ?? '');
   const [openHour, setOpenHour] = useState(() => parseOpeningHours(shop?.openingHours)[0]);
   const [closeHour, setCloseHour] = useState(() => parseOpeningHours(shop?.openingHours)[1]);
@@ -71,10 +73,13 @@ export default function Profile() {
   const dirty = !!shop && (upi.trim() !== shop.upiId || hoursText !== shop.openingHours
     || phoneDraft.dirty);
   const upiBad = upi.trim().length > 0 && !UPI_PATTERN.test(upi.trim());
+  // #755: a changed UPI ID must be typed twice — one typo sends farmer
+  // payments to a wrong ID and the platform never holds money to recover it.
+  const upiDraft = shopUpiDraft(shop?.upiId, upi, upiConfirm);
   const expiryDays = shop?.authorisationExpiry ? daysUntil(shop.authorisationExpiry) : null;
 
   const saveDetails = async () => {
-    if (!shop || upiBad || !upi.trim() || phoneDraft.blocksSave) return;
+    if (!shop || upiBad || !upi.trim() || phoneDraft.blocksSave || upiDraft.blocksSave) return;
     setSaving(true); setSaveMsg(null);
     const submitted: ProfileDraft = { phone, upi, openHour, closeHour };
     const body = {
@@ -103,6 +108,7 @@ export default function Profile() {
       return;
     }
     setTouched(false);
+    setUpiConfirm('');
     setSaveMsg(out.result === 'queued'
       ? { text: t('queuedAction'), tone: 'info' }
       : { text: t('saved'), tone: 'ok' });
@@ -207,6 +213,20 @@ export default function Profile() {
             placeholder="shop@okbank"
             error={upiBad || (touched && !upi.trim()) ? t('upiInvalid') : undefined}
           />
+          {upiDraft.needsConfirm ? (
+            <>
+              <Body>{t('upiPayPreview', { upi: upi.trim() })}</Body>
+              <TextField
+                label={t('upiConfirmLabel')}
+                value={upiConfirm}
+                onChangeText={(v) => { setUpiConfirm(v); setTouched(true); setSaveMsg(null); }}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                placeholder="shop@okbank"
+                error={upiDraft.showMismatch ? t('upiConfirmMismatch') : undefined}
+              />
+            </>
+          ) : null}
 
           <Body bold>{t('openingHours')}</Body>
           <Row>
@@ -240,7 +260,7 @@ export default function Profile() {
           <PrimaryButton
             label={saving ? t('loading') : dirty ? t('saveShopDetails') : t('noChanges')}
             icon="content-save-outline"
-            disabled={!dirty || saving || upiBad || !upi.trim() || phoneDraft.blocksSave}
+            disabled={!dirty || saving || upiBad || !upi.trim() || phoneDraft.blocksSave || upiDraft.blocksSave}
             onPress={() => { void saveDetails(); }}
           />
         </Card>
