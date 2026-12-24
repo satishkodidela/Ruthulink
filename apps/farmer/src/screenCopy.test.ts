@@ -51,6 +51,17 @@ describe('farmer screen copy (audit defect 12)', () => {
       checkout.indexOf("t('reservedNote')"),
     );
   });
+
+  // #794: empty-cart Checkout's one action said "All products" but routed
+  // to /home (same label/destination mismatch fixed on the shop page in
+  // #386). It must land on /products like Cart/Orders, via replace so Back
+  // does not return to the empty checkout.
+  it('empty-cart Checkout All products goes to /products, not Home', () => {
+    expect(checkout).toContain(
+      "<PrimaryButton label={t('allProducts')} icon=\"apps\" onPress={() => router.replace('/products')} />",
+    );
+    expect(checkout).not.toContain("router.replace('/home')");
+  });
 });
 
 const productPage = readFileSync(join(__dirname, '..', 'app', 'product', '[id].tsx'), 'utf8');
