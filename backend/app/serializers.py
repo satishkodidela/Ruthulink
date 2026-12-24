@@ -63,6 +63,14 @@ def stock_out(st):
             "out_of_stock": st.out_of_stock, "outOfStock": st.out_of_stock, "updated_at": iso(st.updated_at),
             "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at)}
 
+def bag_photo_out(b):
+    """Public shape. Every word here is the shop's own, typed from the bag."""
+    base = f"/api/v1/bag-photos/{b.id}"
+    return {"id": b.id, "shopId": b.shop_id, "productId": b.product_id, "company": b.company,
+            "batchNo": b.batch_no, "printedPricePaise": b.printed_price_paise,
+            "takenAt": iso(b.created_at), "thumbUrl": f"{base}/thumb", "frontUrl": f"{base}/front",
+            "labelUrl": f"{base}/label" if b.label_upload_id else None}
+
 # Trip states in which the assigned driver shares a live position (#39).
 LIVE_LOCATION_STATES = ("paid", "ready", "out_for_delivery", "returning")
 
