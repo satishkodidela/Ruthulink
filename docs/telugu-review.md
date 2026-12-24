@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**803 strings** · **284 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -319,6 +319,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerAlertDenied` | Other (new strings — please still review) | error |
 | `farmerAlertSwitchOn` | Other (new strings — please still review) | money |
 | `farmerAlertSwitchOff` | Other (new strings — please still review) | money |
+| `canOrderCheckFailedTitle` | Other (new strings — please still review) | error |
+| `canOrderCheckFailedHint` | Other (new strings — please still review) | error |
 
 ## App, language & common actions (45)
 
@@ -942,7 +944,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (231)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1169,3 +1171,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerAlertSwitch` | Order alerts | ఆర్డర్ అలర్ట్‌లు |  |  |
 | `farmerAlertSwitchOn` | Your phone rings when the shop accepts, when it is time to pay and when your order is ready. | దుకాణం అంగీకరించినప్పుడు, చెల్లించే సమయంలో, ఆర్డర్ సిద్ధమైనప్పుడు మీ ఫోన్ మోగుతుంది. | money |  |
 | `farmerAlertSwitchOff` | Turn on so you do not miss the time to pay. | చెల్లించే సమయం దాటిపోకుండా ఆన్ చేయండి. | money |  |
+| `shopsFilterAll` | All shops | అన్ని దుకాణాలు |  |  |
+| `shopsFilterCanOrder` | Can order | ఆర్డర్ చేయవచ్చు |  |  |
+| `noOrderableShopsTitle` | No shop can take an online order yet | ఇంకా ఏ దుకాణం ఆన్‌లైన్ ఆర్డర్ తీసుకోలేదు |  |  |
+| `noOrderableShopsHint` | Shops are joining RythuLink. You can still see every shop near you and call them to ask. | దుకాణాలు RythuLink లో చేరుతున్నాయి. మీ దగ్గరలోని అన్ని దుకాణాలను చూసి, కాల్ చేసి అడగవచ్చు. |  |  |
+| `canOrderCheckingTitle` | Checking which shops can take orders… | ఏ దుకాణాలు ఆర్డర్ తీసుకుంటాయో చూస్తున్నాము… |  |  |
+| `canOrderCheckingHint` | One moment — or see all shops meanwhile. | కాసేపు ఆగండి — లేదా ఈలోగా అన్ని దుకాణాలు చూడండి. |  |  |
+| `canOrderCheckFailedTitle` | We could not check which shops can take orders | ఏ దుకాణాలు ఆర్డర్ తీసుకుంటాయో చూడలేకపోయాము | error |  |
+| `canOrderCheckFailedHint` | Check your connection and tap Try again above, or see all shops and call them. | మీ ఇంటర్నెట్ చూసి పైన ‘మళ్ళీ ప్రయత్నించండి’ నొక్కండి, లేదా అన్ని దుకాణాలు చూసి కాల్ చేయండి. | error |  |

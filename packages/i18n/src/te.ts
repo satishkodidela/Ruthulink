@@ -587,4 +587,12 @@ export const te: Record<TranslationKey, string> = {
   farmerAlertSwitch: 'ఆర్డర్ అలర్ట్‌లు',
   farmerAlertSwitchOn: 'దుకాణం అంగీకరించినప్పుడు, చెల్లించే సమయంలో, ఆర్డర్ సిద్ధమైనప్పుడు మీ ఫోన్ మోగుతుంది.',
   farmerAlertSwitchOff: 'చెల్లించే సమయం దాటిపోకుండా ఆన్ చేయండి.',
+  // Shops list "Can order" filter (#767). Telugu needs native-speaker review.
+  shopsFilterAll: 'అన్ని దుకాణాలు', shopsFilterCanOrder: 'ఆర్డర్ చేయవచ్చు',
+  noOrderableShopsTitle: 'ఇంకా ఏ దుకాణం ఆన్‌లైన్ ఆర్డర్ తీసుకోలేదు',
+  noOrderableShopsHint: 'దుకాణాలు RythuLink లో చేరుతున్నాయి. మీ దగ్గరలోని అన్ని దుకాణాలను చూసి, కాల్ చేసి అడగవచ్చు.',
+  canOrderCheckingTitle: 'ఏ దుకాణాలు ఆర్డర్ తీసుకుంటాయో చూస్తున్నాము…',
+  canOrderCheckingHint: 'కాసేపు ఆగండి — లేదా ఈలోగా అన్ని దుకాణాలు చూడండి.',
+  canOrderCheckFailedTitle: 'ఏ దుకాణాలు ఆర్డర్ తీసుకుంటాయో చూడలేకపోయాము',
+  canOrderCheckFailedHint: 'మీ ఇంటర్నెట్ చూసి పైన ‘మళ్ళీ ప్రయత్నించండి’ నొక్కండి, లేదా అన్ని దుకాణాలు చూసి కాల్ చేయండి.',
 };

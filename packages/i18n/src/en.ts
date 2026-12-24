@@ -587,5 +587,13 @@ export const en = {
   farmerAlertSwitch: 'Order alerts',
   farmerAlertSwitchOn: 'Your phone rings when the shop accepts, when it is time to pay and when your order is ready.',
   farmerAlertSwitchOff: 'Turn on so you do not miss the time to pay.',
+  // Shops list "Can order" filter (#767).
+  shopsFilterAll: 'All shops', shopsFilterCanOrder: 'Can order',
+  noOrderableShopsTitle: 'No shop can take an online order yet',
+  noOrderableShopsHint: 'Shops are joining RythuLink. You can still see every shop near you and call them to ask.',
+  canOrderCheckingTitle: 'Checking which shops can take orders…',
+  canOrderCheckingHint: 'One moment — or see all shops meanwhile.',
+  canOrderCheckFailedTitle: 'We could not check which shops can take orders',
+  canOrderCheckFailedHint: 'Check your connection and tap Try again above, or see all shops and call them.',
 } as const;
 export type TranslationKey = keyof typeof en;
