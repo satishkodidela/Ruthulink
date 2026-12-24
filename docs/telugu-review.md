@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**799 strings** · **284 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -196,6 +196,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `driverSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
+| `vehicleTypeRequired` | Delivery app | error |
+| `errVehicleCapacityTooHigh` | Shop app — orders, stock & sales | error |
 | `productNotFound` | Home, search, shops & products | error |
 | `shopNotFound` | Home, search, shops & products | error |
 | `orderNotFound` | Orders, tracking, codes & ratings | error |
@@ -762,7 +764,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (124)
+## Shop app — orders, stock & sales (125)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -797,6 +799,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopHomeSub` | Orders, stock and sales in one place | ఆర్డర్లు, నిల్వ, అమ్మకాలు ఒకే చోట | money |  |
 | `last7DaysSales` | Sales · last 7 days | అమ్మకాలు · గత 7 రోజులు | money |  |
 | `statSales7Days` | Sales \· last 7 days | అమ్మకాలు \· గత 7 రోజులు | money |  |
+| `errVehicleCapacityTooHigh` | That capacity is too high for this vehicle type. Check the number and try again. | ఈ వాహన రకానికి ఆ సామర్థ్యం చాలా ఎక్కువ. సంఖ్యను సరిచూసి మళ్లీ ప్రయత్నించండి. | error |  |
 | `filterAll` | All | అన్నీ |  |  |
 | `filterNew` | New | కొత్తవి |  |  |
 | `filterPayment` | Payment | చెల్లింపు | money |  |
@@ -891,7 +894,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `rejectReasonNoPayment` | Money did not come | డబ్బు రాలేదు | money |  |
 | `stepGiveRefund` | Next: give the farmer's money back | తర్వాత: రైతు డబ్బు తిరిగి ఇవ్వండి | money |  |
 
-## Delivery app (46)
+## Delivery app (49)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -935,6 +938,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
 | `vehicleTwoWheeler` | Two-wheeler (bike) | ద్విచక్ర వాహనం (బైక్) |  |  |
 | `vehicleTwoWheelerHint` | Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers. | ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు. |  |  |
+| `vehicleTypeRequired` | Choose the vehicle you will deliver with. | మీరు డెలివరీ చేసే వాహనాన్ని ఎంచుకోండి. | error |  |
+| `vehicleCapacityHint` | Enter the load your vehicle can safely carry. For this vehicle type you can enter up to {kg} kg. | మీ వాహనం సురక్షితంగా మోయగల బరువును ఇవ్వండి. ఈ వాహన రకానికి {kg} కిలోల వరకు ఇవ్వవచ్చు. |  |  |
+| `vehicleCapacityTooHigh` | That capacity is too high for this vehicle type — up to {kg} kg can be entered. Check the number and try again. | ఈ వాహన రకానికి ఆ సామర్థ్యం చాలా ఎక్కువ — {kg} కిలోల వరకే ఇవ్వవచ్చు. సంఖ్యను సరిచూసి మళ్లీ ప్రయత్నించండి. |  |  |
 | `tripAlerts` | Sound alert for new trips | కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక |  |  |
 | `tripAlertsHint` | Turn on so you don't miss a trip | ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి |  |  |
 | `tripHandedBack` | Trip handed back. Another driver will be found. | ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము. |  |  |

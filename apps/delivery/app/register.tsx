@@ -15,8 +15,8 @@ import {
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import {
-  isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER,
-  TWO_WHEELER_MAX_KG, VEHICLE_TYPES, type VehicleType,
+  capacityWithinCap, isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto,
+  syncActionDetailed, TWO_WHEELER, VEHICLE_CAPACITY_CAPS_KG, VEHICLE_TYPES, type VehicleType,
 } from '../src/lib';
 import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
 
@@ -42,7 +42,10 @@ export default function Register() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [vehicleType, setVehicleType] = useState(DEMO_MODE ? MY_DRIVER.vehicleType : VEHICLE_TYPES[0]!);
+  // #775: no preselected vehicle in live mode — a defaulted tractor
+  // silently misdeclares bike/auto drivers. Demo keeps its driver's.
+  const [vehicleType, setVehicleType] = useState<VehicleType | null>(
+    DEMO_MODE ? (MY_DRIVER.vehicleType as VehicleType) : null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed'>('');
   const [villageId, setVillageId] = useState<string>(DEMO_MODE ? MY_DRIVER.villageId : '');
@@ -85,8 +88,12 @@ export default function Register() {
     if (busy || photoState === 'uploading') return;
     setExtraError('');
     if (!villageId) { setExtraError(t('homeVillage')); return; }
-    if (vehicleType === TWO_WHEELER && Number(values.capacityKg) > TWO_WHEELER_MAX_KG) {
-      setExtraError(t('vehicleTwoWheelerHint')); return;
+    if (!vehicleType) { setExtraError(t('vehicleTypeRequired')); return; }
+    if (!capacityWithinCap(vehicleType, Number(values.capacityKg))) {
+      setExtraError(vehicleType === TWO_WHEELER
+        ? t('vehicleTwoWheelerHint')
+        : t('vehicleCapacityTooHigh', { kg: VEHICLE_CAPACITY_CAPS_KG[vehicleType] }));
+      return;
     }
     if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
     if (needsContactPhone && !isValidIndianPhone(contactPhone)) { setExtraError(t('invalidPhone')); return; }
@@ -144,7 +151,13 @@ export default function Register() {
           />
         ))}
       </View>
+      {!vehicleType ? <Caption>{t('vehicleTypeRequired')}</Caption> : null}
       {vehicleType === TWO_WHEELER ? <Notice tone="info" icon="motorbike">{t('vehicleTwoWheelerHint')}</Notice> : null}
+      {vehicleType && vehicleType !== TWO_WHEELER ? (
+        <Notice tone="info" icon="weight-kilogram">
+          {t('vehicleCapacityHint', { kg: VEHICLE_CAPACITY_CAPS_KG[vehicleType] })}
+        </Notice>
+      ) : null}
       <Controller control={control} name="capacityKg" render={({ field }) => (
         <TextField
           label={t('capacityKg')} icon="weight-kilogram"

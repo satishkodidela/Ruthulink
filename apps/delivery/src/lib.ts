@@ -16,6 +16,25 @@ export type VehicleType = (typeof VEHICLE_TYPES)[number];
 export const TWO_WHEELER: VehicleType = 'Two-wheeler';
 /** Server-enforced cap (#53): a two-wheeler takes small orders only. */
 export const TWO_WHEELER_MAX_KG = 40;
+/**
+ * Generous per-type sanity caps (#775), mirrored server-side in
+ * VEHICLE_CAPACITY_CAPS_KG. These are product bounds that stop a typo
+ * (extra zero) declaring capacity trip matching would trust — they are
+ * NOT legal load limits, and sit well above what these vehicles carry
+ * in practice so real drivers are not blocked.
+ */
+export const VEHICLE_CAPACITY_CAPS_KG: Record<VehicleType, number> = {
+  'Tractor trolley': 10000,
+  'Mini truck': 5000,
+  'Auto rickshaw': 1000,
+  'Pickup van': 2500,
+  'Two-wheeler': TWO_WHEELER_MAX_KG,
+};
+/** True when a declared capacity is positive and within the type's cap. */
+export function capacityWithinCap(vehicleType: VehicleType | null, capacityKg: number): boolean {
+  return vehicleType !== null && Number.isFinite(capacityKg)
+    && capacityKg > 0 && capacityKg <= VEHICLE_CAPACITY_CAPS_KG[vehicleType];
+}
 
 export const money = (paise: number) => `₹${rupees(paise)}`;
 
@@ -129,6 +148,7 @@ export function errorKey(status: number | undefined, message = ''): TranslationK
   if (status === undefined) return 'errNoNetwork';
   if (status === 429) return 'errTooManyAttempts';
   if (m.includes('wrong code')) return 'wrongOtp';
+  if (m.includes('capacity cannot exceed')) return 'errVehicleCapacityTooHigh';
   if (m.includes('capacity')) return 'errVehicleTooSmall';
   if (m.includes('not approved')) return 'errNotApproved';
   if (m.includes('go online')) return 'errGoOnline';
