@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**799 strings** · **283 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -251,6 +251,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerPayTimeUp` | Other (new strings — please still review) | money |
 | `tripExpiredUnpaid` | Delivery app | money |
 | `errTripTaken` | Shop app — orders, stock & sales | error |
+| `errOfferedToOther` | Shop app — orders, stock & sales | error |
 | `errVehicleTooSmall` | Shop app — orders, stock & sales | error |
 | `errNotApproved` | Shop app — orders, stock & sales | error |
 | `errGoOnline` | Shop app — orders, stock & sales | error |
@@ -762,7 +763,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (124)
+## Shop app — orders, stock & sales (125)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -872,6 +873,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderAlerts` | Sound alert for new orders | కొత్త ఆర్డర్లకు శబ్ద హెచ్చరిక |  |  |
 | `orderAlertsOffHint` | Turn on so you don't miss an order | ఏ ఆర్డర్ మిస్ కాకుండా ఆన్ చేయండి |  |  |
 | `errTripTaken` | Another driver already took this trip. | ఈ ప్రయాణాన్ని మరో డ్రైవర్ ఇప్పటికే తీసుకున్నారు. | error |  |
+| `errOfferedToOther` | This trip is offered to another driver right now. It may come to you if they pass. | ఈ ప్రయాణం ఇప్పుడు మరో డ్రైవర్‌కు ఇవ్వబడింది. వారు వద్దంటే మీకు రావచ్చు. | error |  |
 | `errVehicleTooSmall` | Your vehicle cannot carry this load. | మీ వాహనం ఈ బరువును మోయలేదు. | error |  |
 | `errNotApproved` | Your account is not approved yet. | మీ ఖాతా ఇంకా ఆమోదించబడలేదు. | error |  |
 | `errGoOnline` | Go online to accept trips. | ప్రయాణాలు అంగీకరించడానికి ఆన్‌లైన్‌కి రండి. | error |  |
@@ -942,7 +944,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (226)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1081,6 +1083,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shareLocationHint` | While this trip is on, the farmer and the shop can see where you are. It only works while the app is open and stops when the trip ends. | ఈ ట్రిప్ జరుగుతున్నంత సేపు రైతు మరియు షాపు మీరు ఎక్కడ ఉన్నారో చూడగలరు. యాప్ తెరిచి ఉన్నప్పుడే ఇది పనిచేస్తుంది, ట్రిప్ ముగియగానే ఆగిపోతుంది. |  |  |
 | `shareLocationButton` | Share my location | నా లొకేషన్ పంచుకోండి |  |  |
 | `sharingLocation` | Sharing your location while this trip is on | ఈ ట్రిప్ జరుగుతున్నంత సేపు మీ లొకేషన్ పంచుకుంటున్నాం |  |  |
+| `offerForYou` | Only for you · {sec} s | మీకు మాత్రమే · {sec} సె |  |  |
+| `offerForYouA11y` | Offered only to you for {sec} more seconds | ఇంకా {sec} సెకన్లు ఈ ప్రయాణం మీకు మాత్రమే |  |  |
+| `passTrip` | Pass to next driver | తర్వాతి డ్రైవర్‌కు ఇవ్వండి |  |  |
 | `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
 | `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
 | `licenceValidUntil` | Licence valid until | లైసెన్స్ చెల్లుబాటు తేదీ | legal/support |  |
