@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -8,10 +8,11 @@ import {
 import { useT } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, fetchMyShop, isNetworkError, isValidIndianPhone,
-  normaliseIndianPhone, useSession, googleErrorKey, loginWithGoogle, type AuthResult,
+  normaliseIndianPhone, useSession, googleErrorKey, loginWithGoogle, savedLoginRoute, type AuthResult,
   loginWithPassword, registerWithPassword, resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
 import { DEMO_PHONE, MY_SHOP } from '../src/lib';
+import { initAppPersistence } from '../src/persist';
 
 export default function Index() {
   const { t } = useT();
@@ -28,6 +29,21 @@ export default function Index() {
   const [linkFailed, setLinkFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // The phone keeps the login, so an opening app goes straight in. Until
+  // that is known the form stays hidden: nobody retypes a password for nothing.
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    let shown = true;
+    void savedLoginRoute({
+      hydrated: initAppPersistence(), demo: DEMO_MODE, fetchProfile: fetchMyShop, noProfileRoute: '/claim',
+    }).then((route) => {
+      if (!shown) return;
+      if (route) router.replace(route);
+      else setChecking(false);
+    });
+    return () => { shown = false; };
+    // Once per opening of this screen.
+  }, []);
 
   // Existing account (password or Google): route by shop profile status
   // instead of dropping a pending/unregistered user into an empty home.
@@ -95,6 +111,15 @@ export default function Index() {
       }
     } finally { busyRef.current = false; setBusy(false); }
   };
+
+  if (checking) {
+    return (
+      <Screen>
+        <AppHeader eyebrow={t('greeting')} title={t('appShop')} />
+        <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+      </Screen>
+    );
+  }
 
   return (
     <Screen bottom={
