@@ -2400,6 +2400,74 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     await session.commit()
     return {"id": d.id, "order_id": d.order_id, "status": d.status, "resolution": d.resolution}
 
+# ---- Bag photos (#812): shops publish them, so the team can see and hide them ----
+async def admin_bag_out(session, rows):
+    """Rows for the admin page, with what helps to judge them. Fixed queries."""
+    if not rows: return []
+    shas = {b.source_sha256 for b in rows}
+    twins = (await session.execute(select(BagPhoto.source_sha256, BagPhoto.shop_id, Shop.name)
+             .join(Shop, Shop.id == BagPhoto.shop_id).where(BagPhoto.source_sha256.in_(shas)).distinct())).all()
+    shops = {s.id: s for s in (await session.execute(select(Shop).where(
+        Shop.id.in_({b.shop_id for b in rows})))).scalars()}
+    products = {p.id: p for p in (await session.execute(select(Product).where(
+        Product.id.in_({b.product_id for b in rows})))).scalars()}
+    prices = {(s.shop_id, s.product_id): s.price_paise for s in (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id.in_({b.shop_id for b in rows}), ShopStock.product_id.in_({b.product_id for b in rows})))).scalars()}
+    return [{**bag_photo_out(b, signed=True), "state": b.state, "hideReason": b.hide_reason, "unclear": b.unclear,
+             "shopName": shops[b.shop_id].name, "productName": products[b.product_id].name,
+             "shopPricePaise": prices.get((b.shop_id, b.product_id)),
+             "sameAsShops": sorted({name for sha, shop_id, name in twins
+                                    if sha == b.source_sha256 and shop_id != b.shop_id})} for b in rows]
+
+@router.get("/admin/bag-photos")
+async def admin_bag_photos(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                           check: bool = False,
+                           limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
+    """Newest first. check=true: only photos worth a look: held back, or live and unclear."""
+    stmt = select(BagPhoto).order_by(BagPhoto.created_at.desc(), BagPhoto.id)
+    if check:
+        stmt = stmt.where((BagPhoto.state == "held") | ((BagPhoto.state == "live") & (BagPhoto.unclear == True)))  # noqa: E712
+    return await admin_bag_out(session, (await session.execute(stmt.limit(limit).offset(offset))).scalars().all())
+
+@router.post("/admin/bag-photos/{photo_id}/hide")
+async def admin_bag_photo_hide(photo_id: str, body: BagPhotoHideIn, user: User = Depends(ADMIN),
+                               session: AsyncSession = Depends(get_session)):
+    b = (await session.execute(select(BagPhoto).where(BagPhoto.id == photo_id).with_for_update())).scalars().first()
+    if not b: raise HTTPException(404, "Photo not found")
+    if b.state not in ("live", "held"): raise HTTPException(409, f"This photo is already {b.state}")
+    b.state = "hidden"; b.hide_reason = body.note if body.reason == "other" else body.reason
+    shop = await session.get(Shop, b.shop_id); product = await session.get(Product, b.product_id)
+    await audit(session, user, "admin.bag_photo_hide", "bag_photo", b.id, f"{b.shop_id}:{b.product_id} {b.hide_reason}")
+    if shop.owner_id:
+        await emit(session, "bag_photo.hidden.v1", "bag_photo", b.id, payload={"shop_id": b.shop_id},
+                   notifications=[note(shop.owner_id, "Bag photo hidden",
+                                       f"Farmers can't see your photo of {product.name}. Open Stock to see why.")])
+    await session.commit()
+    return (await admin_bag_out(session, [b]))[0]
+
+@router.post("/admin/bag-photos/{photo_id}/show")
+async def admin_bag_photo_show(photo_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+    """Let farmers see a held photo, or one hidden by mistake. Says nothing about the product."""
+    b = (await session.execute(select(BagPhoto).where(BagPhoto.id == photo_id).with_for_update())).scalars().first()
+    if not b: raise HTTPException(404, "Photo not found")
+    if b.state not in ("held", "hidden"): raise HTTPException(409, f"This photo is already {b.state}")
+    same = (BagPhoto.shop_id == b.shop_id, BagPhoto.product_id == b.product_id)
+    if (await session.execute(select(BagPhoto.id).where(*same, BagPhoto.created_at > b.created_at).limit(1))).first():
+        raise HTTPException(409, "The shop has a newer photo of this product")
+    stock = (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id == b.shop_id, ShopStock.product_id == b.product_id))).scalars().first()
+    if stock and stock.price_paise > b.printed_price_paise:
+        raise HTTPException(409, "The shop's price is above the price printed on this bag")
+    await session.execute(update(BagPhoto).where(*same, BagPhoto.state == "live").values(state="replaced"))
+    b.state = "live"; b.hide_reason = None
+    try: await session.flush()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(409, "The shop saved a new photo at the same moment. Refresh and look again")
+    await audit(session, user, "admin.bag_photo_show", "bag_photo", b.id, f"{b.shop_id}:{b.product_id}")
+    await session.commit()
+    return (await admin_bag_out(session, [b]))[0]
+
 @router.get("/admin/audit-log")
 async def admin_audit(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                       limit: int = Query(200, ge=1, le=500), offset: int = Query(0, ge=0, le=10_000_000)):

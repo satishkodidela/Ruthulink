@@ -213,7 +213,7 @@ describe('shop bag photo screens (#803)', () => {
   });
 
   it('Stock says what farmers see, why a photo is hidden, and offers the rest', async () => {
-    mine = [photoRow(), photoRow({ id: 'b2', productId: 'hidden-one', state: 'hidden', hideReason: "Can't read it" })];
+    mine = [photoRow(), photoRow({ id: 'b2', productId: 'hidden-one', state: 'hidden', hideReason: 'unreadable' })];
     await open(<Stock />);
     await waitFor(() => expect(screen.getByText('NPK plain')).toBeTruthy());
     const toggle = async (name: string) => fireEvent.press(screen.getByText(name));

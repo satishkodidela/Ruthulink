@@ -69,6 +69,16 @@ export function rejectReasonText(lang: Lang, reason: string | null | undefined):
   return code ? translate(lang, REJECT_REASON_KEYS[code]) : reason.trim();
 }
 
+/** Why a bag photo is hidden (#812): a code from the admin page, or the
+ *  admin's own words. */
+export function bagHideReasonText(lang: Lang, reason: string | null | undefined): string {
+  const keys: Record<string, TranslationKey> = {
+    unreadable: 'bagHideUnreadable', wrong_product: 'bagHideWrongProduct', copied: 'bagHideCopied',
+  };
+  const key = keys[reason ?? ''];
+  return key ? translate(lang, key) : (reason ?? '').trim().replace(/\.+$/, '');
+}
+
 /** A complaint as the reader should see it: the one the server opens by
  *  itself is a code (#710), anything else is the farmer's own words. */
 export function disputeReasonText(lang: Lang, reason: string | null | undefined): string {

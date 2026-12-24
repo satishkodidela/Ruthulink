@@ -854,4 +854,7 @@ Other (new strings — please still review),bagCheckDeliveryPack,"Before you tel
 Other (new strings — please still review),bagShownShop,The bag the farmer was shown,రైతుకు చూపించిన బస్తా,,
 Other (new strings — please still review),bagShownShopPack,The pack the farmer was shown,రైతుకు చూపించిన ప్యాక్,,
 Other (new strings — please still review),bagGiveSame,"Give the same company and batch. If it is finished, call the farmer first.","అదే కంపెనీ, అదే బ్యాచ్ ఇవ్వండి. అది అయిపోతే ముందు రైతుకు కాల్ చేయండి.",,
+Other (new strings — please still review),bagHideUnreadable,Can't read it,చదవలేకపోతున్నాం,error,
+Other (new strings — please still review),bagHideWrongProduct,It is not this product,ఇది ఈ ఉత్పత్తి కాదు,error,
+Other (new strings — please still review),bagHideCopied,Another shop has the same photo,ఇదే ఫోటో వేరే దుకాణంలో ఉంది,,
 Other (new strings — please still review),photoNotLoaded,The photo didn't load. Tap to try again.,ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి.,,

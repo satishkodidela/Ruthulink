@@ -236,6 +236,18 @@ class BagPhotoIn(BaseModel):
     @field_validator("company", "batch_no")
     @classmethod
     def _trim(cls, v): return " ".join(v.split()) if isinstance(v, str) else v
+# The shop app shows these codes in the shop's language (#812).
+BAG_HIDE_REASONS = ("unreadable", "wrong_product", "copied", "other")
+class BagPhotoHideIn(BaseModel):
+    """Why a photo is taken away from farmers; the shop reads it."""
+    reason: str = Field(max_length=20)
+    note: str = Field(default="", max_length=200)
+    @model_validator(mode="after")
+    def _reason(self):
+        self.note = " ".join(self.note.split())
+        if self.reason not in BAG_HIDE_REASONS: raise ValueError(f"reason must be one of {', '.join(BAG_HIDE_REASONS)}")
+        if self.reason == "other" and len(self.note) < 3: raise ValueError("Write the reason for the shop")
+        return self
 class DriverRegister(BaseModel):
     name: str = Field(default="", max_length=120); vehicle_type: str = Field(default="", max_length=60)
     # Required and > 0: admin approval refuses capacity <= 0, so accepting

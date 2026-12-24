@@ -634,5 +634,7 @@ export const te: Record<TranslationKey, string> = {
   bagCheckDeliveryPack: 'కోడ్ చెప్పే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, సీల్ విప్పలేదు. తేడా ఉంటే ప్యాక్ తీసుకోకండి. దుకాణానికి కాల్ చేయండి.',
   bagShownShop: 'రైతుకు చూపించిన బస్తా', bagShownShopPack: 'రైతుకు చూపించిన ప్యాక్',
   bagGiveSame: 'అదే కంపెనీ, అదే బ్యాచ్ ఇవ్వండి. అది అయిపోతే ముందు రైతుకు కాల్ చేయండి.',
+  bagHideUnreadable: 'చదవలేకపోతున్నాం', bagHideWrongProduct: 'ఇది ఈ ఉత్పత్తి కాదు',
+  bagHideCopied: 'ఇదే ఫోటో వేరే దుకాణంలో ఉంది',
   photoNotLoaded: 'ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి.',
 };

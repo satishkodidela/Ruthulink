@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**856 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**859 strings** · **301 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -336,6 +336,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagOnlyOutsidePack` | Other (new strings — please still review) | error |
 | `bagCheckDelivery` | Other (new strings — please still review) | code/OTP |
 | `bagCheckDeliveryPack` | Other (new strings — please still review) | code/OTP |
+| `bagHideUnreadable` | Other (new strings — please still review) | error |
+| `bagHideWrongProduct` | Other (new strings — please still review) | error |
 
 ## App, language & common actions (45)
 
@@ -960,7 +962,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (283)
+## Other (new strings — please still review) (286)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1246,4 +1248,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagShownShop` | The bag the farmer was shown | రైతుకు చూపించిన బస్తా |  |  |
 | `bagShownShopPack` | The pack the farmer was shown | రైతుకు చూపించిన ప్యాక్ |  |  |
 | `bagGiveSame` | Give the same company and batch. If it is finished, call the farmer first. | అదే కంపెనీ, అదే బ్యాచ్ ఇవ్వండి. అది అయిపోతే ముందు రైతుకు కాల్ చేయండి. |  |  |
+| `bagHideUnreadable` | Can't read it | చదవలేకపోతున్నాం | error |  |
+| `bagHideWrongProduct` | It is not this product | ఇది ఈ ఉత్పత్తి కాదు | error |  |
+| `bagHideCopied` | Another shop has the same photo | ఇదే ఫోటో వేరే దుకాణంలో ఉంది |  |  |
 | `photoNotLoaded` | The photo didn't load. Tap to try again. | ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి. |  |  |

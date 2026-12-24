@@ -635,6 +635,8 @@ export const en = {
   bagCheckDeliveryPack: 'Before you tell the code, check: same company, same batch, seal not opened. If something is different, don\'t take the pack. Call the shop.',
   bagShownShop: 'The bag the farmer was shown', bagShownShopPack: 'The pack the farmer was shown',
   bagGiveSame: 'Give the same company and batch. If it is finished, call the farmer first.',
+  bagHideUnreadable: 'Can\'t read it', bagHideWrongProduct: 'It is not this product',
+  bagHideCopied: 'Another shop has the same photo',
   photoNotLoaded: 'The photo didn\'t load. Tap to try again.',
 } as const;
 export type TranslationKey = keyof typeof en;

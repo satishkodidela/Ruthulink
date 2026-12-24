@@ -3,7 +3,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Body, Notice, PhotoFrame, SecondaryButton } from '@rythulink/ui';
-import { localiseDay, useT } from '@rythulink/i18n';
+import { bagHideReasonText, localiseDay, useT } from '@rythulink/i18n';
 import type { MyBagPhoto, Product } from '@rythulink/api';
 import { bagKey, bagPhotoLine } from './bag-photo';
 
@@ -13,7 +13,7 @@ export function BagPhotoRow({ product, listed, photo, onOpen }: {
   const { t, lang } = useT();
   if (!listed) return null;
   const line = photo ? bagPhotoLine(photo) : null;
-  const text = line ? t(line.key, { date: localiseDay(lang, photo!.takenAt), reason: photo!.hideReason ?? '' }) : '';
+  const text = line ? t(line.key, { date: localiseDay(lang, photo!.takenAt), reason: bagHideReasonText(lang, photo!.hideReason) }) : '';
   return (
     <>
       {photo && line ? (
