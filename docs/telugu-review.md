@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**834 strings** · **293 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**847 strings** · **297 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -330,6 +330,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagHidden` | Other (new strings — please still review) | error |
 | `bagNeedNewPhoto` | Other (new strings — please still review) | error |
 | `errPriceAbovePrinted` | Shop app — orders, stock & sales | money; error |
+| `bagPrintedLine` | Other (new strings — please still review) | money |
+| `bagPrintedLinePack` | Other (new strings — please still review) | money |
+| `bagOnlyOutside` | Other (new strings — please still review) | error |
+| `bagOnlyOutsidePack` | Other (new strings — please still review) | error |
 
 ## App, language & common actions (45)
 
@@ -954,7 +958,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (261)
+## Other (new strings — please still review) (274)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1218,4 +1222,17 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagNeedBatch` | Enter the batch number, or tick that there is none. | బ్యాచ్ నంబర్ రాయండి, లేదా నంబర్ లేదని టిక్ చేయండి. |  |  |
 | `bagNeedNewPhoto` | This photo can't be used. Take a new one. | ఈ ఫోటో వాడలేము. కొత్తది తీయండి. | error |  |
 | `bagStockFirst` | Save this product in your stock first. | ముందు ఈ ఉత్పత్తిని మీ నిల్వలో సేవ్ చేయండి. |  |  |
+| `bagShowMe` | Show me this bag | ఈ బస్తా చూపించండి |  |  |
+| `bagShowMePack` | Show me this pack | ఈ ప్యాక్ చూపించండి |  |  |
+| `bagPhotoBy` | Photo by the shop, {date} | దుకాణం తీసిన ఫోటో, {date} |  |  |
+| `bagBatchLine` | Batch no.: {no} | బ్యాచ్ నం.: {no} |  |  |
+| `bagPrintedLine` | Price printed on the bag: ₹{price} | బస్తాపై ముద్రించిన ధర: ₹{price} | money |  |
+| `bagPrintedLinePack` | Price printed on the pack: ₹{price} | ప్యాక్‌పై ముద్రించిన ధర: ₹{price} | money |  |
+| `bagOnlyOutside` | The photo shows only the outside of the bag. It can't prove what is inside. | ఫోటోలో బస్తా బయటి వైపు మాత్రమే కనిపిస్తుంది. లోపల ఏముందో ఫోటో నిరూపించలేదు. | error |  |
+| `bagOnlyOutsidePack` | The photo shows only the outside of the pack. It can't prove what is inside. | ఫోటోలో ప్యాక్ బయటి వైపు మాత్రమే కనిపిస్తుంది. లోపల ఏముందో ఫోటో నిరూపించలేదు. | error |  |
+| `bagNoPhoto` | No bag photo yet. | ఇంకా బస్తా ఫోటో లేదు. |  |  |
+| `bagNoPhotoPack` | No pack photo yet. | ఇంకా ప్యాక్ ఫోటో లేదు. |  |  |
+| `bagNoPhotoAsk` | No bag photo yet. Call the shop and ask which company it is. | ఇంకా బస్తా ఫోటో లేదు. దుకాణానికి కాల్ చేసి ఏ కంపెనీదో అడగండి. |  |  |
+| `bagNoPhotoAskPack` | No pack photo yet. Call the shop and ask which company it is. | ఇంకా ప్యాక్ ఫోటో లేదు. దుకాణానికి కాల్ చేసి ఏ కంపెనీదో అడగండి. |  |  |
+| `bagPhotoOld` | This photo is more than 14 days old. Ask the shop if it is the same batch. | ఈ ఫోటో తీసి 14 రోజులు దాటింది. ఇదే బ్యాచ్ ఉందా అని దుకాణాన్ని అడగండి. |  |  |
 | `photoNotLoaded` | The photo didn't load. Tap to try again. | ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి. |  |  |

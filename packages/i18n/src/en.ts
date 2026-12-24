@@ -617,6 +617,17 @@ export const en = {
   bagNeedNewPhoto: 'This photo can\'t be used. Take a new one.',
   bagStockFirst: 'Save this product in your stock first.',
   errPriceAbovePrinted: 'Your price can\'t be more than the printed price in your photo.',
+  // The farmer's side: always the shop's words, never a promise about the bag.
+  bagShowMe: 'Show me this bag', bagShowMePack: 'Show me this pack',
+  bagPhotoBy: 'Photo by the shop, {date}',
+  bagBatchLine: 'Batch no.: {no}',
+  bagPrintedLine: 'Price printed on the bag: \u20B9{price}', bagPrintedLinePack: 'Price printed on the pack: \u20B9{price}',
+  bagOnlyOutside: 'The photo shows only the outside of the bag. It can\'t prove what is inside.',
+  bagOnlyOutsidePack: 'The photo shows only the outside of the pack. It can\'t prove what is inside.',
+  bagNoPhoto: 'No bag photo yet.', bagNoPhotoPack: 'No pack photo yet.',
+  bagNoPhotoAsk: 'No bag photo yet. Call the shop and ask which company it is.',
+  bagNoPhotoAskPack: 'No pack photo yet. Call the shop and ask which company it is.',
+  bagPhotoOld: 'This photo is more than 14 days old. Ask the shop if it is the same batch.',
   photoNotLoaded: 'The photo didn\'t load. Tap to try again.',
 } as const;
 export type TranslationKey = keyof typeof en;

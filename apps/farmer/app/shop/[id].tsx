@@ -17,6 +17,7 @@ import { shopLicenceLineKey, shopStatusMap } from '../../src/shopStatus';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 import { openCallShop } from '../../src/callShop';
+import { BagPhotoOffer, bagPhotoA11y } from '../../src/BagPhoto';
 import { shopStockCardLabel } from '../../src/shopStockCardLabel';
 
 export default function ShopPage() {
@@ -147,6 +148,7 @@ export default function ShopPage() {
               perLabel: st.pricePaise > 0 ? t(unitLabelKeys(p.unit).per) : undefined,
               savingsLabel,
               updatedLabel,
+              bagLabel: bagPhotoA11y(t, lang, st.bagPhoto, p.unit),
             })}>
             <Row>
               <View style={{
@@ -175,6 +177,8 @@ export default function ShopPage() {
                 {...(p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
                 perLabel={t(unitLabelKeys(p.unit).per)} />
             ) : <Body muted>{t('priceAtShop')}</Body>}
+            <BagPhotoOffer photo={st.bagPhoto} unit={p.unit} askCompany={!p.manufacturer}
+              hideMissing={out || p.availabilityOnly} />
           </Card>
         );
       })}
