@@ -231,7 +231,8 @@ export default function ProductPage() {
                     : t('priceAtShop'),
                   stockLabel,
                   openLabel,
-                  bagLabel: bagPhotoA11y(t, lang, stock.bagPhoto, product.unit),
+                  bagLabel: stock.companyUnknown ? t('companyUnknownFarmer')
+                    : bagPhotoA11y(t, lang, stock.bagPhoto, product.unit),
                   selectedLabel: isChosen ? t('selected') : undefined,
                 })}
                 style={isChosen ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
@@ -267,7 +268,7 @@ export default function ProductPage() {
                     perLabel={t(unitKeys.per)} />
                 ) : <Body muted>{t('priceAtShop')}</Body>}
                 <BagPhotoOffer photo={stock.bagPhoto} unit={product.unit}
-                  askCompany={!product.manufacturer} hideMissing={out} />
+                  askCompany={!product.manufacturer} hideMissing={out} companyUnknown={stock.companyUnknown} />
                 {(updated || shop.authorisationNo) ? (
                   <Caption>
                     {[updated ? t('updatedAt', { time: updated }) : '',

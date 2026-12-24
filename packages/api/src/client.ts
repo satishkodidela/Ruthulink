@@ -399,6 +399,7 @@ export function normaliseStock(raw: unknown): ShopStock {
     outOfStock: Boolean(r.outOfStock ?? r.out_of_stock),
     updatedAt: str(r.updatedAt ?? r.updated_at ?? r.stock_updated_at),
     bagPhoto: normaliseBagPhoto(r.bagPhoto),
+    companyUnknown: r.companyUnknown === true,
   };
 }
 

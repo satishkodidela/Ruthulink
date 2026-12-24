@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**859 strings** · **301 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**865 strings** · **303 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -338,6 +338,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagCheckDeliveryPack` | Other (new strings — please still review) | code/OTP |
 | `bagHideUnreadable` | Other (new strings — please still review) | error |
 | `bagHideWrongProduct` | Other (new strings — please still review) | error |
+| `companyUnknownFarmer` | Other (new strings — please still review) | error |
+| `companyUnknownShop` | Other (new strings — please still review) | error |
 
 ## App, language & common actions (45)
 
@@ -962,7 +964,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (286)
+## Other (new strings — please still review) (292)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1251,4 +1253,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `bagHideUnreadable` | Can't read it | చదవలేకపోతున్నాం | error |  |
 | `bagHideWrongProduct` | It is not this product | ఇది ఈ ఉత్పత్తి కాదు | error |  |
 | `bagHideCopied` | Another shop has the same photo | ఇదే ఫోటో వేరే దుకాణంలో ఉంది |  |  |
+| `companyUnknownFarmer` | The shop hasn't said which company this is, so you can't order it here yet. | ఇది ఏ కంపెనీదో దుకాణం ఇంకా చెప్పలేదు. అందుకే ఇక్కడ ఇప్పుడే ఆర్డర్ చేయలేరు. | error |  |
+| `companyUnknownShop` | Farmers can't order this until you show which company it is. | ఇది ఏ కంపెనీదో మీరు చూపించే వరకు రైతులు దీన్ని ఆర్డర్ చేయలేరు. | error |  |
+| `bagSameBatchAsk` | You added stock. Is it the same batch? | నిల్వ పెంచారు. ఇది అదే బ్యాచా? |  |  |
+| `bagSameBatch` | Same batch | అదే బ్యాచ్ |  |  |
+| `bagNewBatch` | New batch, take a photo | కొత్త బ్యాచ్, ఫోటో తీయండి |  |  |
+| `bagOldShop` | Your photo is from {date}, more than 14 days ago. If the batch has changed, take a new one. | మీ ఫోటో {date}న తీసినది, 14 రోజులు దాటింది. బ్యాచ్ మారితే కొత్తది తీయండి. |  |  |
 | `photoNotLoaded` | The photo didn't load. Tap to try again. | ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి. |  |  |

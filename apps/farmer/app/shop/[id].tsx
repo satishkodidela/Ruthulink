@@ -148,7 +148,7 @@ export default function ShopPage() {
               perLabel: st.pricePaise > 0 ? t(unitLabelKeys(p.unit).per) : undefined,
               savingsLabel,
               updatedLabel,
-              bagLabel: bagPhotoA11y(t, lang, st.bagPhoto, p.unit),
+              bagLabel: st.companyUnknown ? t('companyUnknownFarmer') : bagPhotoA11y(t, lang, st.bagPhoto, p.unit),
             })}>
             <Row>
               <View style={{
@@ -178,7 +178,7 @@ export default function ShopPage() {
                 perLabel={t(unitLabelKeys(p.unit).per)} />
             ) : <Body muted>{t('priceAtShop')}</Body>}
             <BagPhotoOffer photo={st.bagPhoto} unit={p.unit} askCompany={!p.manufacturer}
-              hideMissing={out || p.availabilityOnly} />
+              hideMissing={out || p.availabilityOnly} companyUnknown={st.companyUnknown} />
           </Card>
         );
       })}

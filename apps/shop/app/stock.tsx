@@ -13,6 +13,7 @@ import {
 } from '@rythulink/api';
 import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
+import { batchQuestions, openBatchQuestions, type BatchQuestion } from '../src/bag-photo';
 import { BagPhotoRow } from '../src/bag-photo-row';
 import { useMyBagPhotos, useShopStock } from '../src/hooks';
 import { useShop } from '../src/store';
@@ -95,6 +96,8 @@ export default function Stock() {
   const query = useShopStock();
   const router = useRouter();
   const bagPhotos = useMyBagPhotos();
+  const [asked, setAsked] = useState<BatchQuestion[]>([]);
+  const sameBatch = openBatchQuestions(asked, bagPhotos.data ?? []);
   useEffect(() => {
     if (!query.data) return;
     // A background refetch or pull-to-refresh must not wipe edits the shop
@@ -174,6 +177,10 @@ export default function Stock() {
     // Keep what saved; only failed rows stay as unsaved drafts to retry.
     const savedIds = new Set(entries.filter((_, i) => outcomes[i]!.result !== 'error').map((e) => e.productId));
     const saved = entries.filter((e) => savedIds.has(e.productId));
+    const before = new Map(changed.map((r) => [r.product.id, r.initial.qty]));
+    const added = batchQuestions(saved.map((e) => (
+      { productId: e.productId, before: before.get(e.productId) ?? 0, after: e.qty })), bagPhotos.data ?? []);
+    setAsked((prev) => [...prev.filter((q) => !savedIds.has(q.productId)), ...added]);
     setStock([...stock.filter((s) => !savedIds.has(s.productId)), ...saved]);
     setRows((prev) => prev.map((r) => (savedIds.has(r.product.id)
       ? markSaved(r, sent.get(r.product.id)!)
@@ -208,6 +215,19 @@ export default function Stock() {
           {message}
         </Notice>
       ) : null}
+      {sameBatch.map(({ productId, photoId }) => {
+        const row = rows.find((r) => r.product.id === productId);
+        return row ? (
+          <Card key={photoId}>
+            <Title>{productName(row.product)}</Title>
+            <Body>{t('bagSameBatchAsk')}</Body>
+            <SecondaryButton label={t('bagSameBatch')} icon="check"
+              onPress={() => setAsked((prev) => prev.filter((q) => q.photoId !== photoId))} />
+            <SecondaryButton label={t('bagNewBatch')} icon="camera-outline"
+              onPress={() => router.push(`/bag/${productId}`)} />
+          </Card>
+        ) : null;
+      })}
       {stockState === 'loading' ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
         <SkeletonCard /><SkeletonCard /></>
@@ -340,6 +360,7 @@ export default function Stock() {
                 />
                 <BagPhotoRow product={row.product} listed={row.listed}
                   photo={bagPhotos.data?.find((b) => b.productId === row.product.id)}
+                  companyUnknown={query.data?.myStock.find((s) => s.productId === row.product.id)?.companyUnknown}
                   onOpen={() => router.push(`/bag/${row.product.id}`)} />
                   </>
                 ) : null}

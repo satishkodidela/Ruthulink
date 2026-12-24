@@ -1,6 +1,6 @@
 // Rules of the bag photo screen (#803), kept pure so they can be tested
 // without a camera. The server checks everything again.
-import type { MyBagPhoto, Product } from '@rythulink/api';
+import { bagPhotoIsOld, type MyBagPhoto, type Product } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import { paiseFromPriceText } from './price';
 import { isPackUnit } from './unit-label';
@@ -40,10 +40,27 @@ export function companyChoices(products: Product[], product: Pick<Product, 'grad
 export type BagPhotoLine = { key: TranslationKey; tone: 'ok' | 'warn' | 'info' };
 /** One line in Stock about the photo farmers see, or why they don't. */
 export function bagPhotoLine(photo: MyBagPhoto): BagPhotoLine {
-  if (photo.state === 'live') return { key: 'bagSeen', tone: 'ok' };
+  if (photo.state === 'live') {
+    return bagPhotoIsOld(photo.takenAt) ? { key: 'bagOldShop', tone: 'warn' } : { key: 'bagSeen', tone: 'ok' };
+  }
   if (photo.state === 'hidden') return { key: 'bagHidden', tone: 'warn' };
   return { key: 'bagHeld', tone: 'info' };
 }
+
+/** "Same batch?" is worth asking only when bags came in: more stock than
+ *  before, of a product whose photo farmers can see (#814). */
+export interface BatchQuestion { productId: string; photoId: string }
+export function batchQuestions(
+  saved: { productId: string; before: number; after: number }[], photos: MyBagPhoto[],
+): BatchQuestion[] {
+  return saved.flatMap(({ productId, before, after }) => {
+    const live = photos.find((b) => b.productId === productId && b.state === 'live');
+    return live && after > before ? [{ productId, photoId: live.id }] : [];
+  });
+}
+/** A question is over once that photo is no longer the one farmers see. */
+export const openBatchQuestions = (asked: BatchQuestion[], photos: MyBagPhoto[]) =>
+  asked.filter((q) => photos.some((b) => b.id === q.photoId && b.state === 'live'));
 
 /** Which message a refused save gets. The photo itself is the usual cause of
  *  a refusal once the form is valid; anything else is worth trying again. */

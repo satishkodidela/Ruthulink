@@ -1,6 +1,8 @@
 import type { MyBagPhoto, Product } from '@rythulink/api';
 import { en, te } from '@rythulink/i18n';
-import { bagFormErrors, bagKey, bagPhotoLine, bagSaveErrorKey, companyChoices } from './bag-photo';
+import {
+  bagFormErrors, bagKey, bagPhotoLine, bagSaveErrorKey, batchQuestions, companyChoices, openBatchQuestions,
+} from './bag-photo';
 import { syncErrorKey } from './orders';
 
 const p = (over: Partial<Product>) => ({ manufacturer: '', grade: '', unit: 'bag', ...over }) as Product;
@@ -28,10 +30,23 @@ describe('bag photo form (#803)', () => {
     expect(companyChoices(list, p({}))).toEqual(['Coromandel', 'Paradeep', 'Yara']);
   });
   it('says farmers see a photo only when they do', () => {
-    const line = (state: MyBagPhoto['state']) => bagPhotoLine({ state } as MyBagPhoto).key;
+    const line = (state: MyBagPhoto['state']) => bagPhotoLine({ state, takenAt: new Date().toISOString() } as MyBagPhoto).key;
     expect(line('live')).toBe('bagSeen');
     expect(line('hidden')).toBe('bagHidden');
     expect(line('held')).toBe('bagHeld');
+    expect(bagPhotoLine({ state: 'live', takenAt: '2020-01-01T00:00:00Z' } as MyBagPhoto).key).toBe('bagOldShop');
+  });
+  it('asks "same batch?" only when bags came in and farmers see a photo (#814)', () => {
+    const photos = [{ id: 'a', productId: 'x', state: 'live' }, { id: 'b', productId: 'y', state: 'hidden' }] as MyBagPhoto[];
+    const ask = (productId: string, before: number, after: number) => batchQuestions([{ productId, before, after }], photos);
+    expect(ask('x', 5, 9)).toEqual([{ productId: 'x', photoId: 'a' }]);
+    expect(ask('x', 9, 5)).toEqual([]); // sold some
+    expect(ask('x', 5, 5)).toEqual([]); // only the price changed
+    expect(ask('y', 5, 9)).toEqual([]);
+    expect(ask('z', 5, 9)).toEqual([]);
+    const q = ask('x', 5, 9);
+    expect(openBatchQuestions(q, photos)).toEqual(q);
+    expect(openBatchQuestions(q, [{ id: 'a2', productId: 'x', state: 'live' }] as MyBagPhoto[])).toEqual([]);
   });
   it('explains a refused save, and never blames the photo for a network fault', () => {
     expect(bagSaveErrorKey(422, 'Take a new photo of the bag')).toBe('bagNeedNewPhoto');

@@ -41,6 +41,7 @@ describe('shop bag photo screens (#803)', () => {
   let failPut: boolean;
   let saveReply: () => Response;
   let mine: unknown[];
+  let stock: unknown[];
   let client: QueryClient;
   const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
 
@@ -67,7 +68,7 @@ describe('shop bag photo screens (#803)', () => {
   };
 
   beforeEach(() => {
-    calls = []; failPut = false; mine = []; mockId = 'plain'; mockPush.mockClear();
+    calls = []; failPut = false; mine = []; stock = STOCK; mockId = 'plain'; mockPush.mockClear();
     saveReply = () => json(photoRow(), 201);
     let n = 0;
     mockPerm.mockReset().mockResolvedValue({ status: 'granted' });
@@ -80,7 +81,7 @@ describe('shop bag photo screens (#803)', () => {
       const method = init?.method ?? 'GET';
       calls.push({ method, url, ...(method === 'POST' ? { body: JSON.parse(String(init?.body)) } : {}) });
       if (url.startsWith('file:')) return new Response('photo');
-      if (url.includes('/shops/me/stock') && method === 'GET') return json(STOCK);
+      if (url.includes('/shops/me/stock') && method === 'GET') return json(stock);
       if (url.includes('/shops/me/bag-photos')) return json(mine);
       if (url.includes('/products')) return json(PRODUCTS);
       if (method === 'PUT') { if (failPut) throw new TypeError('Network request failed'); return json({}); }
@@ -212,13 +213,46 @@ describe('shop bag photo screens (#803)', () => {
     expect(screen.getByText('ఇది ఏ కంపెనీ బస్తా?')).toBeTruthy();
   });
 
+  it('asks "same batch?" after stock goes up, and until a new photo is there (#814)', async () => {
+    mine = [photoRow({ takenAt: new Date().toISOString() })];
+    await open(<Stock />);
+    await waitFor(() => expect(screen.getByText('NPK plain')).toBeTruthy());
+    await fireEvent.press(screen.getByText('NPK plain'));
+    await waitFor(() => expect(screen.getByText(/^Farmers see your photo from/)).toBeTruthy());
+    const save = async (label: RegExp) => {
+      await fireEvent.press(screen.getAllByLabelText(label)[0]!);
+      await fireEvent.press(screen.getByLabelText(/^Save/));
+      await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy());
+    };
+    await save(/^NPK plain.*(Decrease|Remove|fewer|less|minus)/i);
+    expect(screen.queryByText('You added stock. Is it the same batch?')).toBeNull();
+    await save(/^NPK plain.*(Increase|Add|more|plus)/i);
+    expect(screen.getByText('You added stock. Is it the same batch?')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('New batch, take a photo'));
+    expect(mockPush).toHaveBeenCalledWith('/bag/plain');
+    expect(screen.getByText('You added stock. Is it the same batch?')).toBeTruthy(); // no photo taken yet
+    await fireEvent.press(screen.getByLabelText('Same batch'));
+    expect(screen.queryByText('You added stock. Is it the same batch?')).toBeNull();
+  });
+
+  it('with the company rule on, Stock says why farmers cannot order (#814)', async () => {
+    stock = STOCK.map((r) => ({ ...r, companyUnknown: r.product_id === 'plain' }));
+    await open(<Stock />);
+    await waitFor(() => expect(screen.getByText('NPK plain')).toBeTruthy());
+    await fireEvent.press(screen.getByText('NPK plain'));
+    expect(screen.getByText("Farmers can't order this until you show which company it is.")).toBeTruthy();
+    await fireEvent.press(screen.getByText('NPK plain'));
+    await fireEvent.press(screen.getByText('NPK gromor'));
+    expect(screen.queryByText(/until you show which company/)).toBeNull();
+  });
+
   it('Stock says what farmers see, why a photo is hidden, and offers the rest', async () => {
-    mine = [photoRow(), photoRow({ id: 'b2', productId: 'hidden-one', state: 'hidden', hideReason: 'unreadable' })];
+    mine = [photoRow({ takenAt: new Date().toISOString() }), photoRow({ id: 'b2', productId: 'hidden-one', state: 'hidden', hideReason: 'unreadable' })];
     await open(<Stock />);
     await waitFor(() => expect(screen.getByText('NPK plain')).toBeTruthy());
     const toggle = async (name: string) => fireEvent.press(screen.getByText(name));
     await toggle('NPK plain');
-    await waitFor(() => expect(screen.getByText('Farmers see your photo from 22 Dec.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/^Farmers see your photo from \d+ \w+\.$/)).toBeTruthy());
     await toggle('NPK plain');
     await toggle('NPK hidden-one');
     await waitFor(() => expect(screen.getByText("Farmers can't see this photo: Can't read it. Take a new one.")).toBeTruthy());

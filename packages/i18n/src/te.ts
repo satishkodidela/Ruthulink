@@ -636,5 +636,10 @@ export const te: Record<TranslationKey, string> = {
   bagGiveSame: 'అదే కంపెనీ, అదే బ్యాచ్ ఇవ్వండి. అది అయిపోతే ముందు రైతుకు కాల్ చేయండి.',
   bagHideUnreadable: 'చదవలేకపోతున్నాం', bagHideWrongProduct: 'ఇది ఈ ఉత్పత్తి కాదు',
   bagHideCopied: 'ఇదే ఫోటో వేరే దుకాణంలో ఉంది',
+  companyUnknownFarmer: 'ఇది ఏ కంపెనీదో దుకాణం ఇంకా చెప్పలేదు. అందుకే ఇక్కడ ఇప్పుడే ఆర్డర్ చేయలేరు.',
+  companyUnknownShop: 'ఇది ఏ కంపెనీదో మీరు చూపించే వరకు రైతులు దీన్ని ఆర్డర్ చేయలేరు.',
+  bagSameBatchAsk: 'నిల్వ పెంచారు. ఇది అదే బ్యాచా?',
+  bagSameBatch: 'అదే బ్యాచ్', bagNewBatch: 'కొత్త బ్యాచ్, ఫోటో తీయండి',
+  bagOldShop: 'మీ ఫోటో {date}న తీసినది, 14 రోజులు దాటింది. బ్యాచ్ మారితే కొత్తది తీయండి.',
   photoNotLoaded: 'ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి.',
 };

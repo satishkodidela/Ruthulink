@@ -50,6 +50,8 @@ export interface ShopStock {
   /** The shop's live bag photo (#801); null when it has none, or from an
    *  older server. */
   bagPhoto?: BagPhoto | null;
+  /** The shop must say which company it is before it can be ordered (#814). */
+  companyUnknown?: boolean;
 }
 /** One batch as the shop photographed it. Company, batch and price are the
  *  shop's own words: never show them as checked by us. */

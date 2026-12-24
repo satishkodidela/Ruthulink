@@ -164,6 +164,9 @@ update: stock never goes negative, two orders never take the same stock.
   Company, batch and price are the shop's words: never show them as verified
 - Every `stock` object (shop offers, public shop stock, own stock) carries
   `bagPhoto`: the live photo, or null (#801)
+- Every `stock` object also carries `companyUnknown`. It is true only with
+  REQUIRE_BAG_COMPANY=1, for a product with no maker in the catalogue whose
+  shop has no live bag photo; POST /orders then answers 422 (#814)
 - GET /admin/bag-photos?check&limit&offset -> newest first, any state, with
   shopName, productName, shopPricePaise, unclear, sameAsShops[] (#812)
 - POST /admin/bag-photos/{id}/hide {reason: unreadable | wrong_product |

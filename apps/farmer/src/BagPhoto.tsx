@@ -75,14 +75,17 @@ export function BagPhotoSummary({ photo, unit, warnOld = true }: {
 }
 
 /** The bag on a price card, or what to do when the shop has not shown it. */
-export function BagPhotoOffer({ photo, unit, askCompany, hideMissing }: {
+export function BagPhotoOffer({ photo, unit, askCompany, hideMissing, companyUnknown }: {
   photo: BagPhoto | null | undefined; unit: string | undefined;
   /** The catalogue doesn't say who makes it, so the farmer has to ask. */
   askCompany: boolean;
   hideMissing?: boolean;
+  /** The company rule stops this order until the shop shows its bag (#814). */
+  companyUnknown?: boolean;
 }) {
   const { t } = useT();
   if (photo) return <BagPhotoSummary photo={photo} unit={unit} />;
+  if (companyUnknown) return <Notice icon="help-circle-outline">{t('companyUnknownFarmer')}</Notice>;
   if (hideMissing) return null;
   return (
     <Caption>

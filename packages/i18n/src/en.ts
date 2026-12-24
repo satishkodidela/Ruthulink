@@ -637,6 +637,11 @@ export const en = {
   bagGiveSame: 'Give the same company and batch. If it is finished, call the farmer first.',
   bagHideUnreadable: 'Can\'t read it', bagHideWrongProduct: 'It is not this product',
   bagHideCopied: 'Another shop has the same photo',
+  companyUnknownFarmer: 'The shop hasn\'t said which company this is, so you can\'t order it here yet.',
+  companyUnknownShop: 'Farmers can\'t order this until you show which company it is.',
+  bagSameBatchAsk: 'You added stock. Is it the same batch?',
+  bagSameBatch: 'Same batch', bagNewBatch: 'New batch, take a photo',
+  bagOldShop: 'Your photo is from {date}, more than 14 days ago. If the batch has changed, take a new one.',
   photoNotLoaded: 'The photo didn\'t load. Tap to try again.',
 } as const;
 export type TranslationKey = keyof typeof en;

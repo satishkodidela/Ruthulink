@@ -7,8 +7,10 @@ import { bagHideReasonText, localiseDay, useT } from '@rythulink/i18n';
 import type { MyBagPhoto, Product } from '@rythulink/api';
 import { bagKey, bagPhotoLine } from './bag-photo';
 
-export function BagPhotoRow({ product, listed, photo, onOpen }: {
+export function BagPhotoRow({ product, listed, photo, companyUnknown, onOpen }: {
   product: Product; listed: boolean; photo?: MyBagPhoto; onOpen: () => void;
+  /** The company rule stops orders for this one (#814). */
+  companyUnknown?: boolean;
 }) {
   const { t, lang } = useT();
   if (!listed) return null;
@@ -27,9 +29,10 @@ export function BagPhotoRow({ product, listed, photo, onOpen }: {
             </View>
           </View>
           {line.tone === 'ok' ? null
-            : <Notice tone={line.tone} icon={line.tone === 'warn' ? 'eye-off-outline' : 'clock-outline'}>{text}</Notice>}
+            : <Notice tone={line.tone} icon={line.key === 'bagHidden' ? 'eye-off-outline' : 'clock-outline'}>{text}</Notice>}
         </>
       ) : null}
+      {companyUnknown ? <Notice icon="alert-circle-outline">{t('companyUnknownShop')}</Notice> : null}
       <SecondaryButton icon="camera-outline" onPress={onOpen}
         label={photo ? t('bagTakeNew') : t(bagKey('bagShow', product.unit))} />
     </>

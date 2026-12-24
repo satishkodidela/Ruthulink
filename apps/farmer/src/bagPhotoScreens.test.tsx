@@ -7,6 +7,8 @@ import { en, te, useLangStore } from '@rythulink/i18n';
 import { bagPhotoIsOld } from '@rythulink/api';
 import ProductPage from '../app/product/[id]';
 import { BagPhotoOffer } from './BagPhoto';
+import { reorderOffer } from './homeRanking';
+import { chooseOffer } from './productOffers';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
@@ -93,6 +95,19 @@ describe('farmer sees the bag (#807)', () => {
     product = { ...product, manufacturer: 'Coromandel' };
     await open([offer('s1', null)]);
     expect(screen.getByText('No bag photo yet.')).toBeTruthy();
+  });
+
+  it('with the company rule on, says why it cannot be ordered and does not choose that shop (#814)', async () => {
+    const blocked = offer('s1', null);
+    await open([{ ...blocked, stock: { ...blocked.stock, companyUnknown: true } }]);
+    expect(screen.getByText("The shop hasn't said which company this is, so you can't order it here yet.")).toBeTruthy();
+    expect(screen.queryByText(/No bag photo yet/)).toBeNull();
+    expect(screen.getByLabelText(/Add to cart/).props.accessibilityState?.disabled
+      ?? screen.getByLabelText(/Add to cart/).props['aria-disabled']).toBe(true);
+    expect(screen.getByLabelText(/Shop s1.*can't order it here yet/)).toBeTruthy();
+    const ok = offer('s2', bag());
+    expect(chooseOffer([{ ...blocked, stock: { ...blocked.stock, companyUnknown: true } }, ok], 's1')).toBe(ok);
+    expect(reorderOffer([{ ...blocked, stock: { ...blocked.stock, companyUnknown: true } }, ok], 's1')).toBe(ok);
   });
 
   it('reads in Telugu, and packs are not called bags', async () => {
