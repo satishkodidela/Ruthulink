@@ -78,4 +78,31 @@ describe('farmer order screen: stuck payments (#710)', () => {
     expect(screen.getByText(/ఈ ఆర్డర్ ఆపాలనుకుంటున్నారా/)).toBeTruthy();
     expect(screen.queryByText(/Call the shop/)).toBeNull();
   });
+
+  it('cash is never called sent: it says how much to pay at the shop', async () => {
+    await open({ state: 'awaiting_payment', payment_method: 'cash', payment_deadline: new Date(Date.now() + 40 * 60_000).toISOString() });
+    expect(screen.getByText('You chose cash. Pay ₹900 at Sri Sai and collect your order.')).toBeTruthy();
+    expect(screen.queryByText(/Payment sent/)).toBeNull();
+    expect(screen.queryByText(/Pay within/)).toBeNull();
+    expect(screen.queryByText('Pay the shop now')).toBeNull();
+  });
+
+  it('choosing cash changes the card at once, before the order is read again', async () => {
+    await open({ state: 'awaiting_payment', payment_declared: false });
+    const before = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => (init?.method === 'POST'
+      ? before(url, init) : new Promise<Response>(() => undefined))) as unknown as typeof fetch;
+    await fireEvent.press(screen.getByLabelText('Pay cash at the shop'));
+    await waitFor(() => expect(screen.getByText(/You chose cash/)).toBeTruthy());
+    expect(sent).toEqual([{ url: expect.stringContaining('/pay'), body: { method: 'cash' } }]);
+    expect(screen.queryByLabelText('Pay cash at the shop')).toBeNull();
+    expect(screen.queryByText(/Payment sent/)).toBeNull();
+  });
+
+  it('a UPI payment still says it is waiting for the shop, and stops saying so once paid', async () => {
+    await open({ state: 'awaiting_payment', payment_method: 'upi' });
+    expect(screen.getByText(/Payment sent. Waiting for the shop/)).toBeTruthy();
+    client.setQueryData(['order', ID], (o: object) => ({ ...o, state: 'paid' }));
+    await waitFor(() => expect(screen.queryByText(/Payment sent/)).toBeNull());
+  });
 });

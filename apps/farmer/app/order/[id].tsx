@@ -42,6 +42,9 @@ export default function OrderPage() {
   const [driverStars, setDriverStars] = useState<number | null>(null);
   const [report, setReport] = useState('');
   const [notice, setNotice] = useState('');
+  // How the farmer just said they pay, until the refreshed order says so
+  // itself. Not a notice: that stayed on screen after the shop had confirmed.
+  const [declared, setDeclared] = useState<'upi' | 'cash' | null>(null);
   // #138: the farmer opens their UPI app first, then confirms they paid.
   const [upiOpened, setUpiOpened] = useState(false);
   const [upiNoApp, setUpiNoApp] = useState(false);
@@ -72,6 +75,7 @@ export default function OrderPage() {
   });
   useEffect(() => {
     if (query.data) addOrder(query.data);
+    if (query.data?.paymentDeclared || (query.data && query.data.state !== 'awaiting_payment')) setDeclared(null);
   }, [query.data, addOrder]);
 
   const order: Order | undefined = query.data ?? local;
@@ -148,7 +152,9 @@ export default function OrderPage() {
   const showDispute = canDispute(order);
   // The awaiting-driver card has its own cancel next to "switch to pickup".
   const showCancel = (canCancel(order) && order.state !== 'awaiting_driver') || canCancelNotPaid(order);
-  const payLeft = order.state === 'awaiting_payment' ? payMinutesLeft(order) : null;
+  const payingBy = order.paymentDeclared ? (order.paymentMethod ?? 'upi') : declared;
+  // The clock stops once the farmer has said how they pay (server rule).
+  const payLeft = order.state === 'awaiting_payment' && !payingBy ? payMinutesLeft(order) : null;
   const payOpen = canPay(order);
   const retryState = staleOrderRetryState(query.isFetching);
   // Farmers don't need the driver's position on the way back to the shop.
@@ -308,14 +314,18 @@ export default function OrderPage() {
 
       {order.state === 'awaiting_payment' ? (
         <Card index={3}>
-          <Title>{t('payNow')}</Title>
+          {payingBy ? null : <Title>{t('payNow')}</Title>}
           {payLeft === null ? null : payLeft > 0 ? (
             <Notice tone="info" icon="clock-outline">{t('payWithin', { minutes: payLeft })}</Notice>
           ) : (
             <Notice tone="warn" icon="clock-alert-outline">{t('payTimeUpFarmer')}</Notice>
           )}
-          {payOpen && upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
-          {order.paymentDeclared ? (
+          {payOpen && !payingBy && upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
+          {payingBy === 'cash' ? (
+            <Notice tone="info" icon="cash">
+              {t('cashChosenNote', { amount: rupees(order.itemTotalPaise), shop: order.shopName })}
+            </Notice>
+          ) : payingBy ? (
             <Notice tone="ok" icon="check-circle-outline">{t('paymentDeclaredNote')}</Notice>
           ) : !payOpen ? null : (
             <>
@@ -348,8 +358,8 @@ export default function OrderPage() {
                     // /pay declares payment; shop confirmation moves it to paid.
                     DEMO_MODE
                       ? { state: 'paid', paymentMethod: 'upi', paymentDeclared: true }
-                      : { paymentMethod: 'upi', paymentDeclared: true },
-                    t('paymentDeclaredNote'))} />
+                      : { paymentMethod: 'upi', paymentDeclared: true })
+                    .then((ok) => { if (ok && !DEMO_MODE) setDeclared('upi'); })} />
               ) : null}
               {upiOpened ? (
                 <SecondaryButton label={t('upiOpenAgain')} icon="refresh"
@@ -360,8 +370,8 @@ export default function OrderPage() {
                   onPress={() => void act(`/orders/${order.id}/pay`, { method: 'cash' },
                     DEMO_MODE
                       ? { state: 'paid', paymentMethod: 'cash', paymentDeclared: true }
-                      : { paymentMethod: 'cash', paymentDeclared: true },
-                    t('paymentDeclaredNote'))} />
+                      : { paymentMethod: 'cash', paymentDeclared: true })
+                    .then((ok) => { if (ok && !DEMO_MODE) setDeclared('cash'); })} />
               ) : null}
             </>
           )}

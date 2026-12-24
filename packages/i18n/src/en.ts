@@ -291,6 +291,7 @@ export const en = {
   upiMissing: 'This shop has not added a UPI ID yet. Ask the shop how to pay.',
   upiOpenAgain: 'Open the UPI app again',
   paymentDeclaredNote: 'Payment sent. Waiting for the shop to confirm.',
+  cashChosenNote: 'You chose cash. Pay ₹{amount} at {shop} and collect your order.',
   checkApproval: 'Check approval status',
   notApprovedYet: 'Not approved yet. Come back here later and tap Check approval status again.',
   driverSuspended: 'Your trips are paused',

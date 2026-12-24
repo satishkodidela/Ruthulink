@@ -290,6 +290,7 @@ export const te: Record<TranslationKey, string> = {
   upiMissing: 'ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి.',
   upiOpenAgain: 'UPI యాప్‌ను మళ్ళీ తెరవండి',
   paymentDeclaredNote: 'చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి.',
+  cashChosenNote: 'మీరు నగదు ఎంచుకున్నారు. {shop} దగ్గర ₹{amount} చెల్లించి మీ ఆర్డర్ తీసుకోండి.',
   checkApproval: 'ఆమోదం స్థితి చూడండి',
   notApprovedYet: 'ఇంకా ఆమోదం కాలేదు. కొంతసేపటి తర్వాత మళ్లీ ఇక్కడికి వచ్చి ఆమోదం స్థితి చూడండి నొక్కండి.',
   driverSuspended: 'మీ ట్రిప్‌లు ఆపివేయబడ్డాయి',
