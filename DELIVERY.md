@@ -193,6 +193,17 @@ The 12 must-fix items from the driver app logistics review:
    loud push (`sound`, Android channel `trips`). Offline drivers get no offers
    and can't accept; the radius applies to offers and accepts. The app also
    rings when a poll finds new offers while it is open.
+   **Auto-assign (#49, off by default, `AUTO_ASSIGN_ENABLED=1`):** instead of
+   alerting everyone at once, the trip is offered to one driver at a time,
+   nearest home village to the shop first, then higher rating, then more free
+   space. Only that driver sees and can accept it for
+   `AUTO_ASSIGN_WINDOW_SECONDS` (default 60); they can pass
+   (`POST /orders/{id}/driver-pass`). When they pass or the window ends (worker
+   tick, so up to one `WORKER_INTERVAL_SECONDS` late) it goes to the next
+   driver, and after `AUTO_ASSIGN_MAX_DRIVERS` (default 3) offers, or when
+   nobody fits, every eligible driver is alerted as before. A driver who hands
+   a trip back is skipped for that round. The driver deadline and
+   driver-accepts-before-pay are unchanged.
 4. **Hand back / reassign:** `POST /orders/{id}/driver-release` (driver, with a
    reason) and `POST /admin/orders/{id}/release-driver` (admin button on the
    Orders tab). Allowed before pickup; a paid trip goes straight back to
@@ -241,6 +252,8 @@ Migration `0008_driver_logistics` adds the new columns (runs on deploy).
   variables are set in production, uploads sit on the container's disk and
   are lost when it restarts (see `cloudflare/README-cloudflare.md`).
 - **Optional env:** `DRIVER_OFFER_RADIUS_KM` (default 25),
+  `AUTO_ASSIGN_ENABLED` (default off), `AUTO_ASSIGN_WINDOW_SECONDS` (default 60),
+  `AUTO_ASSIGN_MAX_DRIVERS` (default 3),
   `RETURN_WAIT_MINUTES` (default 10), and for the admin "Live trips" board
   `STUCK_PICKUP_MINUTES` (default 60) and `STUCK_DELIVERY_MINUTES` (default
   120). All are forwarded by the Cloudflare worker; set them under

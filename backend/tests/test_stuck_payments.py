@@ -375,7 +375,7 @@ async def test_complaint_that_continues_gives_time_to_pay_again(ctx, floor, admi
     assert (await resolve(floor, admin)).status_code == 200
     assert (await timeouts(ctx, minutes=1)) == {
         "shop_expired": 0, "driver_timeout": 0, "payment_expired": 0, "payment_unchecked": 0,
-        "pay_reminded": 0}
+        "pay_reminded": 0, "offer_moved": 0}
     assert (await floor.seen())["state"] == "awaiting_payment"
 
 
