@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**797 strings** · **284 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -216,6 +216,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopClosedBanner` | Shop app — orders, stock & sales | error |
 | `licenceExpiredRenew` | Shop app — orders, stock & sales | error; legal/support |
 | `licenceExpiresSoon` | Shop app — orders, stock & sales | legal/support |
+| `licenceRenewalNextStep` | Other (new strings — please still review) | error; legal/support |
+| `licenceRenewalSoonNextStep` | Other (new strings — please still review) | error; legal/support |
 | `alertsDenied` | Shop app — orders, stock & sales | error |
 | `paymentConfirmed` | Shop app — orders, stock & sales | money |
 | `waitingForPayment` | Shop app — orders, stock & sales | money |
@@ -942,7 +944,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (225)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1027,6 +1029,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |
+| `licenceRenewalNextStep` | After renewing, contact support with your renewed licence so we can update it here — the app cannot update it yet. Orders stay paused until the updated licence is recorded. | పునరుద్ధరించిన తర్వాత, కొత్త లైసెన్స్‌తో మద్దతును సంప్రదించండి — ఇక్కడ నవీకరిస్తాము. యాప్‌లో ఇంకా నవీకరించలేరు. నవీకరించిన లైసెన్స్ నమోదయ్యే వరకు ఆర్డర్లు ఆగి ఉంటాయి. | error; legal/support |  |
+| `licenceRenewalSoonNextStep` | Renew before it expires, then contact support with your renewed licence so we can update it here — the app cannot update it yet. | గడువు ముగియకముందే పునరుద్ధరించండి, తర్వాత కొత్త లైసెన్స్‌తో మద్దతును సంప్రదించండి — ఇక్కడ నవీకరిస్తాము. యాప్‌లో ఇంకా నవీకరించలేరు. | error; legal/support |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `photoPickFailed` | Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again. | కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి. | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |

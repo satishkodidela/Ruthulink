@@ -321,6 +321,8 @@ export const en = {
   openShopNow: 'Open shop now',
   licenceExpiredRenew: 'Your licence has expired. Renew it to keep getting orders.',
   licenceExpiresSoon: 'Your licence expires in {days} days.',
+  licenceRenewalNextStep: 'After renewing, contact support with your renewed licence so we can update it here — the app cannot update it yet. Orders stay paused until the updated licence is recorded.',
+  licenceRenewalSoonNextStep: 'Renew before it expires, then contact support with your renewed licence so we can update it here — the app cannot update it yet.',
   alertsDenied: 'Notifications are off for this app. Turn them on in phone settings to hear new orders.',
   needsAction: 'Needs your action ({count})',
   needsActionNone: 'Nothing needs you right now',
