@@ -159,17 +159,40 @@ async def test_nobody_fits_falls_back_to_broadcast_path(ctx, farmer, shop, auto_
     assert o.offer_driver_id is None and await alerted(ctx, oid) == []
 
 
-async def test_worker_leaves_trip_past_driver_deadline(ctx, farmer, shop, auto_on):
+async def test_window_never_runs_past_driver_deadline(ctx, farmer, shop, auto_on):
+    oid = await new_trip(ctx["client"], farmer, shop)
+    deadline = datetime.now(timezone.utc) + timedelta(seconds=30)
+    async with ctx["maker"]() as s:
+        o = await s.get(Order, oid)
+        o.driver_deadline = deadline
+        await s.commit()
+    await relay_once(ctx["maker"])
+    o = await order(ctx, oid)
+    # Capped at the deadline instead of the 60 s window.
+    assert o.offer_driver_id == "d1"
+    held_until = o.offer_expires_at.replace(tzinfo=timezone.utc) if o.offer_expires_at.tzinfo is None else o.offer_expires_at
+    assert abs((held_until - deadline).total_seconds()) < 1
+    # After the deadline the timeout owns it: nobody is held or alerted.
+    later = deadline + timedelta(seconds=31)
+    async with ctx["maker"]() as s:
+        counts = await run_timeouts(s, now=later)
+    assert counts["offer_moved"] == 0 and counts["driver_timeout"] == 1
+    assert await alerted(ctx, oid) == ["u-d1"]
+
+
+async def test_pass_after_deadline_releases_hold_without_alerts(ctx, farmer, shop, driver, auto_on):
+    from app.auto_assign import offer_next
+    from app.models import Shop
     oid = await new_trip(ctx["client"], farmer, shop)
     await relay_once(ctx["maker"])
     async with ctx["maker"]() as s:
         o = await s.get(Order, oid)
-        o.driver_deadline = datetime.now(timezone.utc) + timedelta(seconds=30)
+        o.driver_deadline = datetime.now(timezone.utc) - timedelta(seconds=1)
         await s.commit()
-    later = datetime.now(timezone.utc) + timedelta(seconds=61)
-    async with ctx["maker"]() as s:
-        counts = await run_timeouts(s, now=later)
-    assert counts["offer_moved"] == 0 and counts["driver_timeout"] == 1
+        assert await offer_next(s, o, await s.get(Shop, o.shop_id)) == "closed"
+        await s.commit()
+    o = await order(ctx, oid)
+    assert o.offer_driver_id is None and await alerted(ctx, oid) == ["u-d1"]
 
 
 async def test_release_starts_fresh_round_without_releasing_driver(ctx, farmer, shop, driver, auto_on):
@@ -203,3 +226,19 @@ async def test_turning_off_mid_offer_broadcasts_at_window_end(ctx, farmer, shop,
     o = await order(ctx, oid)
     assert o.offer_driver_id is None
     assert sorted((await alerted(ctx, oid))[1:]) == ["u-d1", "u-d2"]
+
+
+def test_migration_0024_down_and_up(tmp_path):
+    """0024 removes and restores the four offer columns (SQLite rebuilds the
+    table, since a DB built from today's models has the driver FK)."""
+    import os, pathlib, sqlite3, subprocess, sys
+    backend = pathlib.Path(__file__).parents[1]
+    db = tmp_path / "mig.db"
+    env = {**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{db}"}
+    run = lambda *a: subprocess.run([sys.executable, "-m", "alembic", *a], cwd=backend, env=env,
+                                    check=True, capture_output=True, text=True)
+    want = {"offer_driver_id", "offer_expires_at", "offer_tried", "offer_count"}
+    cols = lambda: {r[1] for r in sqlite3.connect(db).execute("PRAGMA table_info(orders)")} & want
+    run("upgrade", "head"); assert cols() == want
+    run("downgrade", "0023"); assert cols() == set()
+    run("upgrade", "head"); assert cols() == want

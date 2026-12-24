@@ -9,7 +9,8 @@ time instead of alerting every eligible driver at once:
    first, then rating, then free space.
 2. Offer it to the first one for AUTO_ASSIGN_WINDOW_SECONDS. Only that
    driver sees it in their offers and only they can accept it meanwhile.
-3. When they pass or the window ends (worker tick), offer it to the next.
+3. When they pass or the window ends (next timeout tick), offer it to the
+   next. A window never runs past the trip's driver deadline.
 4. After AUTO_ASSIGN_MAX_DRIVERS offers, or when nobody fits, fall back to
    the broadcast: every eligible driver is alerted and anyone can accept.
 
@@ -104,10 +105,19 @@ async def _move_offer(session, o, expect_driver_id, **values):
 
 async def offer_next(session, o, shop, exclude_driver_id=None, now=None):
     """Offer the trip to the next-best driver, or fall back to alerting every
-    eligible driver. Returns "offered", "broadcast" or "skipped" (the trip
+    eligible driver. Returns "offered", "broadcast", "closed" (past the
+    driver deadline: hold released, nobody alerted) or "skipped" (the trip
     moved on, or another worker moved the offer first)."""
     now = _now(now)
     current = o.offer_driver_id
+    deadline = aware(o.driver_deadline)
+    if deadline and deadline <= now:
+        # Past the driver deadline the timeout owns the trip (pickup or
+        # cancel for the farmer): release any hold and alert nobody.
+        if current:
+            await _move_offer(session, o, current, offer_driver_id=None,
+                              offer_expires_at=None, updated_at=now)
+        return "closed"
     tried, released = _offer_state(o)
     # The driver who handed the trip back is never offered it again in this
     # round, by name or in the broadcast.
@@ -119,9 +129,15 @@ async def offer_next(session, o, shop, exclude_driver_id=None, now=None):
         if drivers:
             best = (await rank_drivers(session, shop, drivers))[0]
             window = settings.auto_assign_window_seconds
+            expires = now + timedelta(seconds=window)
+            # Never hold a trip past the driver deadline: the timeout owns it
+            # from then on, and others must not stay blocked by a window.
+            if deadline and deadline < expires:
+                expires = deadline
+            window = max(1, int((expires - now).total_seconds()))
             if not await _move_offer(
                     session, o, current, offer_driver_id=best.id,
-                    offer_expires_at=now + timedelta(seconds=window),
+                    offer_expires_at=expires,
                     offer_tried=json.dumps({"tried": tried + [best.id], "released": released}),
                     offer_count=count + 1, updated_at=now):
                 return "skipped"

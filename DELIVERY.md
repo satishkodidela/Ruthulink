@@ -198,9 +198,12 @@ The 12 must-fix items from the driver app logistics review:
    nearest home village to the shop first, then higher rating, then more free
    space. Only that driver sees and can accept it for
    `AUTO_ASSIGN_WINDOW_SECONDS` (default 60); they can pass
-   (`POST /orders/{id}/driver-pass`). When they pass or the window ends (worker
-   tick, so up to one `WORKER_INTERVAL_SECONDS` late) it goes to the next
-   driver, and after `AUTO_ASSIGN_MAX_DRIVERS` (default 3) offers, or when
+   (`POST /orders/{id}/driver-pass`). When they pass or the window ends it goes to the next
+   driver at the next timeout tick (every 60 s in the web app's built-in loop,
+   or `WORKER_INTERVAL_SECONDS` with the standalone worker), so one driver's
+   turn can last up to the window plus one tick (about 2 minutes with the
+   defaults). A window never runs past the trip's driver deadline. It then goes
+   to the next driver, and after `AUTO_ASSIGN_MAX_DRIVERS` (default 3) offers, or when
    nobody fits, every eligible driver is alerted as before. A driver who hands
    a trip back is skipped for that round. The driver deadline and
    driver-accepts-before-pay are unchanged.
