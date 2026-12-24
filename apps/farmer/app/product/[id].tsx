@@ -18,7 +18,7 @@ import { useCartSwitchConfirm } from '../../src/CartSwitchConfirm';
 import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
-import { chooseOffer } from '../../src/productOffers';
+import { chooseOffer, noOrderableOffer } from '../../src/productOffers';
 import { productOfferA11yLabel } from '../../src/productOfferLabel';
 import { openCallShop } from '../../src/callShop';
 
@@ -86,6 +86,10 @@ export default function ProductPage() {
   // A selected out-of-stock or closed shop must not enable Add (#404):
   // closed shops stay visible (badge + call) but checkout rejects them.
   const chosen = chooseOffer(offers, selectedShop);
+  // #782: offers listed but none orderable — say so plainly instead of
+  // "Choose a shop" over an Add button no tap can enable.
+  const noneOrderable = !offersQuery.isLoading && !offersQuery.isError
+    && noOrderableOffer(offers);
   const pastel = tokens.pastels[pastelFor(product?.id ?? String(id ?? ''))]!;
 
   if (productQuery.isLoading) {
@@ -115,7 +119,7 @@ export default function ProductPage() {
   return (
     <Screen bottom={product.availabilityOnly ? undefined : (
       <BottomActionBar
-        totalLabel={chosen ? chosen.shop.name : t('chooseShop')}
+        totalLabel={chosen ? chosen.shop.name : noneOrderable ? t('noOrderableShort') : t('chooseShop')}
         totalValue={chosen ? `₹${rupees(chosen.stock.pricePaise * Math.min(qty, maxQty))}` : '—'}
         actionLabel={t('addToCart')} icon="cart-plus" disabled={!chosen}
         onAction={() => {
@@ -193,6 +197,15 @@ export default function ProductPage() {
         <>
           <SectionHeader title={t('comparePrices')} />
           {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
+          {noneOrderable ? (
+            <>
+              <Notice tone="warn" icon="store-remove-outline">
+                {`${t('noOrderableShop')}. ${t('noOrderableShopHint')}`}
+              </Notice>
+              <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
+                onPress={() => router.push('/shops')} />
+            </>
+          ) : null}
           {offersQuery.isLoading ? <SkeletonCard /> : null}
           {offersQuery.isError ? (
             <ErrorState message={t('networkError')} onRetry={() => { void offersQuery.refetch(); }} />

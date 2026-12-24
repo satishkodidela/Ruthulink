@@ -198,6 +198,8 @@ export const te: Record<TranslationKey, string> = {
   payShopDirect: 'దుకాణానికి నేరుగా చెల్లిస్తారు. రైతులింక్ మీ డబ్బును ఉంచుకోదు.',
   addMore: 'మరిన్ని వస్తువులు వేయండి', cartFrom: '{shop} నుండి', totalWeight: 'మొత్తం బరువు',
   chooseShop: 'దుకాణాన్ని ఎంచుకోండి', selected: 'ఎంచుకున్నారు', comparePrices: 'దుకాణాల ధరలు పోల్చండి',
+  noOrderableShop: 'ఇక్కడ ఏ దుకాణం ఇప్పుడు ఈ ఆర్డర్ తీసుకోలేదు', noOrderableShort: 'ఇప్పుడు ఆర్డర్ చేయలేరు',
+  noOrderableShopHint: 'ఈ దుకాణాలు మూసి ఉన్నాయి, నిల్వ లేదు, లేదా ధర పెట్టలేదు. కింద దుకాణానికి ఫోన్ చేసి అడగండి, లేదా దగ్గరలోని దుకాణాలు చూడండి.',
   trackOrder: 'ఆర్డర్ గమనించండి', todayLabel: 'ఈరోజు', yesterdayLabel: 'నిన్న',
   amLabel: 'ఉదయం', pmLabel: 'సాయంత్రం', justNow: 'ఇప్పుడే',
   statNewOrders: 'కొత్త ఆర్డర్లు', statActiveOrders: 'నడుస్తున్న ఆర్డర్లు',

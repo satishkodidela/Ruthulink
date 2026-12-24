@@ -197,6 +197,8 @@ export const en = {
   payShopDirect: 'You pay the shop directly. RythuLink never holds your money.',
   addMore: 'Add more items', cartFrom: 'From {shop}', totalWeight: 'Total weight',
   chooseShop: 'Choose a shop', selected: 'Selected', comparePrices: 'Compare shop prices',
+  noOrderableShop: 'No shop here can take this order now', noOrderableShort: 'Cannot order now',
+  noOrderableShopHint: 'These shops are closed, out of stock, or have not listed a price. Call a shop below to ask, or see nearby shops.',
   trackOrder: 'Track order', todayLabel: 'today', yesterdayLabel: 'yesterday',
   amLabel: 'AM', pmLabel: 'PM', justNow: 'just now',
   statNewOrders: 'New orders', statActiveOrders: 'Active orders',
