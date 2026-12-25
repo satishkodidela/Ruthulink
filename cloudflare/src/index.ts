@@ -17,6 +17,9 @@ export interface Env {
   // Driver trips (optional; backend defaults 25 km and 10 minutes).
   DRIVER_OFFER_RADIUS_KM?: string;
   RETURN_WAIT_MINUTES?: string;
+  AUTO_ASSIGN_ENABLED?: string;
+  AUTO_ASSIGN_WINDOW_SECONDS?: string;
+  AUTO_ASSIGN_MAX_DRIVERS?: string;
   // Admin live-trips board thresholds (optional; backend defaults 60 and 120 minutes).
   STUCK_PICKUP_MINUTES?: string;
   STUCK_DELIVERY_MINUTES?: string;
@@ -75,6 +78,9 @@ const FORWARDED_ENV = [
   "CORS_ORIGINS",
   "DRIVER_OFFER_RADIUS_KM",
   "RETURN_WAIT_MINUTES",
+  "AUTO_ASSIGN_ENABLED",
+  "AUTO_ASSIGN_WINDOW_SECONDS",
+  "AUTO_ASSIGN_MAX_DRIVERS",
   "STUCK_PICKUP_MINUTES",
   "STUCK_DELIVERY_MINUTES",
   "OUTBOX_RETENTION_DAYS",

@@ -10,6 +10,7 @@ from .door_payment import fee_first
 from .models import Dispute, Driver, Order, Shop
 from .services import release_stock, audit, aware
 from .events import emit_order, note, relay_once
+from .auto_assign import offer_next
 from .farmer_alerts import farmer_note
 from .trade_alerts import trade_note
 
@@ -41,7 +42,7 @@ async def run_timeouts(session, now=None):
     """Testable: apply all timeouts as of `now`. Commits. Returns counts."""
     now = aware(now) or datetime.now(timezone.utc)
     counts = {"shop_expired": 0, "driver_timeout": 0, "payment_expired": 0, "payment_unchecked": 0,
-              "pay_reminded": 0}
+              "pay_reminded": 0, "offer_moved": 0}
     orders = (await session.execute(select(Order).where(
         Order.state.in_(["requested", "awaiting_driver", "awaiting_payment"])))).scalars().all()
     t = Order.__table__
@@ -134,6 +135,16 @@ async def run_timeouts(session, now=None):
             if res.rowcount != 1: continue
             await emit_order(session, o, "order.pay_reminder.v1", notifications=[farmer_note(o, "pay_soon")])
             counts["pay_reminded"] += 1
+    # Auto-assign (#49): a trip whose one-driver window ran out goes to the
+    # next driver, or to everyone. Past the driver deadline the timeout
+    # above owns the order, so it is left alone here.
+    held = (await session.execute(select(Order).where(
+        Order.state == "awaiting_driver", Order.driver_id == None,  # noqa: E711
+        Order.offer_driver_id != None, Order.offer_expires_at <= now))).scalars().all()  # noqa: E711
+    for o in held:
+        if o.driver_deadline and aware(o.driver_deadline) <= now: continue
+        if await offer_next(session, o, await session.get(Shop, o.shop_id), now=now) != "skipped":
+            counts["offer_moved"] += 1
     await session.commit()
     return counts
 

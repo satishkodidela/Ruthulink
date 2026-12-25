@@ -29,6 +29,7 @@ from sqlalchemy import select, exists, and_, or_, delete
 from .farmer_alerts import PAY_ALERTS
 from .models import Order, OutboxEvent, ProcessedEvent, Shop
 from .services import alert_drivers, notify, order_weight, aware
+from .auto_assign import offer_live, offer_next
 
 log = logging.getLogger("rythulink.events")
 
@@ -161,8 +162,12 @@ async def driver_offers_consumer(session, event, payload):
     if order.driver_deadline and aware(order.driver_deadline) <= datetime.now(timezone.utc):
         return
     shop = await session.get(Shop, order.shop_id)
-    await alert_drivers(session, order, shop,
-                        exclude_driver_id=payload.get("exclude_driver_id"))
+    if offer_live(order):
+        return  # already held for one driver (#49); the worker moves it on
+    # Auto-assign (#49) offers it to one driver first; when off (default)
+    # this alerts every eligible driver at once, exactly as before.
+    await offer_next(session, order, shop,
+                     exclude_driver_id=payload.get("exclude_driver_id"))
 
 
 CONSUMERS = {"notifications": notifications_consumer,

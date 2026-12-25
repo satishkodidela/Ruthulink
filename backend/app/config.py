@@ -26,6 +26,12 @@ class Settings:
     # Drivers see and are alerted to trips from shops within this radius of
     # their home village (drivers without a village see all trips).
     driver_offer_radius_km: float = field(default_factory=lambda: float(os.getenv("DRIVER_OFFER_RADIUS_KM", "25")))
+    # Auto-assign trips (#49): offer each trip to the best-placed driver for
+    # a short window, then the next, then everyone. Off by default; when off,
+    # every eligible driver is alerted at once as before.
+    auto_assign_enabled: bool = field(default_factory=lambda: os.getenv("AUTO_ASSIGN_ENABLED", "0").lower() in ("1", "true", "yes"))
+    auto_assign_window_seconds: int = field(default_factory=lambda: max(15, int(os.getenv("AUTO_ASSIGN_WINDOW_SECONDS", "60"))))
+    auto_assign_max_drivers: int = field(default_factory=lambda: max(1, int(os.getenv("AUTO_ASSIGN_MAX_DRIVERS", "3"))))
     # Minutes a driver waits after "farmer not available" before returning.
     return_wait_minutes: int = field(default_factory=lambda: int(os.getenv("RETURN_WAIT_MINUTES", "10")))
     # Admin live-trips board (#47): a driver-assigned trip not loaded at the

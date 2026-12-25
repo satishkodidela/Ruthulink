@@ -218,6 +218,13 @@ class Order(Base):
     fee_method: Mapped[str|None] = mapped_column(String, nullable=True)  # cash|upi
     stock_reserved: Mapped[bool] = mapped_column(Boolean, default=False)
     driver_timeout_offer: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Auto-assign (#49, off by default): the one driver this trip is offered
+    # to right now and until when. Others don't see it until the window ends.
+    # offer_tried: driver ids already offered (or who handed it back), JSON.
+    offer_driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True)
+    offer_expires_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    offer_tried: Mapped[str|None] = mapped_column(Text, nullable=True)
+    offer_count: Mapped[int|None] = mapped_column(Integer, nullable=True)
     shop_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     driver_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     payment_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)

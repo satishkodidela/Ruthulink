@@ -14,6 +14,7 @@ from .google_auth import verify_google_id_token, GoogleAuthError, configured_cli
 from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, normalize_vehicle_type, VEHICLE_TYPES, ist_today, driver_licence_expired, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
+from .auto_assign import offer_live, offered_to_other, offer_next, reset_values as offer_reset, released_state as offer_released_state
 from .farmer_alerts import FEE_RETURNED, alert_for_change, farmer_note
 from .door_payment import REFUSE_REASONS, clear_payment, code_visible, fee_first, paying_bags, refund_amount
 from .trade_alerts import driver_alert, shop_alert, status_note, trade_note
@@ -870,7 +871,8 @@ async def driver_offers(user: User = Depends(DRIVER), session: AsyncSession = De
         if o.shop_id not in shops: shops[o.shop_id] = await session.get(Shop, o.shop_id)
     farmer_ids = {o.farmer_id for o in rows}
     own = {fid for fid in farmer_ids if same_person(await session.get(User, fid), user)}
-    rows = [o for o in rows if within_radius(home, shops.get(o.shop_id)) and o.farmer_id not in own]
+    rows = [o for o in rows if within_radius(home, shops.get(o.shop_id)) and o.farmer_id not in own
+            and not offered_to_other(o, drv.id)]  # held for another driver (#49)
     out = await enrich_many(session, rows, viewer="driver_offer")
     remaining = max(0.0, drv.capacity_kg - await driver_load_kg(session, drv))
     for o, d in zip(rows, out):
@@ -878,6 +880,9 @@ async def driver_offers(user: User = Depends(DRIVER), session: AsyncSession = De
         d["weight_kg"] = weight; d["bags"] = sum(i.qty for i in o.items)
         d["capacity_fits"] = remaining >= weight
         d["remaining_capacity_kg"] = remaining
+        # Auto-assign (#49): only this driver can take it until this time.
+        d["offer_for_you_until"] = (aware(o.offer_expires_at).isoformat()
+                                    if offer_live(o) and o.offer_driver_id == drv.id else None)
     return out
 
 @router.get("/orders/{order_id}")
@@ -892,6 +897,8 @@ async def order_detail(order_id: str, user: User = Depends(ANY), session: AsyncS
         if o.driver_id == drv.id:
             return await enrich(session, o, viewer="driver")
         if o.state == "awaiting_driver" and not o.driver_id:
+            if offered_to_other(o, drv.id):
+                raise HTTPException(403, "Trip is offered to another driver right now")
             return await enrich(session, o, viewer="driver_offer")
         raise HTTPException(403, "Not your trip")
     return await enrich(session, o, viewer=user.role)
@@ -1040,16 +1047,22 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
         raise HTTPException(403, "Trip is outside your area")
     if fee_first(o) and not drv.upi_id:
         raise HTTPException(409, "Add your UPI ID first: the farmer pays your fee before you start")
+    if offered_to_other(o, drv.id):
+        raise HTTPException(409, "Trip is offered to another driver right now")
     # A trip handed back after payment goes straight back to where it was.
     target = o.previous_state if o.previous_state in ("paid", "ready") else "awaiting_payment"
-    values = dict(driver_id=drv.id, state=target, driver_timeout_offer=False, updated_at=now())
+    values = dict(driver_id=drv.id, state=target, driver_timeout_offer=False, updated_at=now(),
+                  **offer_reset())
     if target == "awaiting_payment": values["payment_deadline"] = now() + timedelta(minutes=60)
     else: values["previous_state"] = None
     # Atomic claim: two drivers racing -> exactly one wins the trip.
     t = Order.__table__
     res = await session.execute(
         update(t).where(t.c.id == o.id, t.c.state == "awaiting_driver",
-                        t.c.driver_id == None)  # noqa: E711
+                        t.c.driver_id == None,  # noqa: E711
+                        # Not while another driver's window is open (#49).
+                        or_(t.c.offer_driver_id == None, t.c.offer_driver_id == drv.id,  # noqa: E711
+                            t.c.offer_expires_at <= now()))
         .values(**values))
     if res.rowcount != 1:
         await session.rollback(); raise HTTPException(409, "Trip already taken")
@@ -1058,6 +1071,20 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
                      + (" before payment" if target == "awaiting_payment" else " (reassigned)"),
                      event_type="order.driver_accepted.v1")
     await session.commit(); return await enrich(session, o, viewer="driver")
+
+@router.post("/orders/{order_id}/driver-pass")
+async def driver_pass(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    """Auto-assign (#49): the driver a trip is held for says no, so it goes
+    to the next driver (or to everyone) now instead of at the window's end."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.state != "awaiting_driver" or o.driver_id or not offer_live(o) or o.offer_driver_id != drv.id:
+        raise HTTPException(409, "This trip is not waiting for your answer")
+    result = await offer_next(session, o, await session.get(Shop, o.shop_id))
+    if result == "skipped":
+        await session.rollback(); raise HTTPException(409, "Trip changed; please refresh")
+    await audit(session, user, "order.driver_pass", "order", o.id, result)
+    await session.commit()
+    return {"passed": True}
 
 @router.post("/orders/{order_id}/pay")
 async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
@@ -1427,6 +1454,9 @@ async def release_trip(session, o, actor, reason):
     res = await session.execute(
         update(t).where(t.c.id == o.id, t.c.state == prev, t.c.driver_id == o.driver_id)
         .values(driver_id=None, state="awaiting_driver", driver_timeout_offer=False,
+                # Fresh auto-assign round (#49) that skips the driver handing it back.
+                offer_driver_id=None, offer_expires_at=None, offer_count=0,
+                offer_tried=offer_released_state(o.driver_id),
                 previous_state=prev if prev in ("paid", "ready") and not fee_first(o) else None, **fresh,
                 driver_deadline=now() + timedelta(minutes=30), updated_at=now()))
     if res.rowcount != 1:
