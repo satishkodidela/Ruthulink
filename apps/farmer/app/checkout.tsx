@@ -65,6 +65,8 @@ export default function Checkout() {
   }, [quoteKey, effectiveFulfilment]);
   const quotedFee = serverFee && serverFee.key === quoteKey ? serverFee.feePaise : null;
   const fee = effectiveFulfilment !== 'delivery' ? 0 : quotedFee ?? estimatedFee;
+  // Fee first, bags at the door, for every delivery. Demo has no driver to pay.
+  const feeFirst = effectiveFulfilment === 'delivery' && !DEMO_MODE;
   const feeIsEstimate = !DEMO_MODE && effectiveFulfilment === 'delivery' && quotedFee === null;
   const villageName = session.villageName || session.mandal || 'Suryapet';
   const itemTotal = cartTotalPaise(cart);
@@ -130,7 +132,7 @@ export default function Checkout() {
           village_id: quoteVillageId,
           address: fullAddress || undefined,
           ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
-          ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),
+          ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot, pay_plan: 'fee_first' as const } : {}),
           ...(askContact && contactToSend ? { contact_phone: contactToSend } : {}),
           items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
         };
@@ -200,7 +202,15 @@ export default function Checkout() {
       {hasSubsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
       {effectiveFulfilment === 'delivery' ? (
         <>
-          <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')} />
+          {feeFirst ? (
+            <Card index={1}>
+              <Title>{t('feeFirstHow')}</Title>
+              <Body>{`1. ${t('feeFirstHow1', { fee: rupees(fee) })}`}</Body>
+              <Body>{`2. ${t('feeFirstHow2', { amount: rupees(itemTotal) })}`}</Body>
+              <Caption>{t('feeFirstRuleKeep')}</Caption>
+              <Caption>{t('feeFirstRuleBad')}</Caption>
+            </Card>
+          ) : <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')} />}
           <SectionTitle>{t('deliverySlot')}</SectionTitle>
           <SegmentedControl
             value={slot}
@@ -286,7 +296,7 @@ export default function Checkout() {
                 <Body>{t('deliveryFeeDriver')}</Body>
                 <Caption>{feeIsEstimate
                   ? (feeQuoteFailed ? t('deliveryFeeEstimateNote') : t('deliveryFeeChecking'))
-                  : t('deliveryFeeNote')}</Caption>
+                  : t(feeFirst ? 'feeFirstFarmerNote' : 'deliveryFeeNote')}</Caption>
               </View>
               <Body bold>₹{rupees(fee)}</Body>
             </Row>

@@ -4,7 +4,7 @@ import { AppText,
   Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme, ToggleRow,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { orderBags, orderStateKey, rupees, type Order } from '@rythulink/api';
+import { isFeeFirst, orderBags, orderStateKey, rupees, type Order } from '@rythulink/api';
 import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
@@ -76,7 +76,7 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
           <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
             {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
-          <Caption>{t('deliveryFeeNote')}</Caption>
+          <Caption>{t(isFeeFirst(order) ? 'feeFirstNote' : 'deliveryFeeNote')}</Caption>
         </View>
       </Row>
       {onAccept && order.capacityFits === false ? (
@@ -125,7 +125,7 @@ export function BatchCard({ batch, onAcceptAll, index, acceptBusy, accepting }: 
         <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
           {t('tripFee', { fee: rupees(batch.orders.reduce((sum, o) => sum + o.deliveryFeePaise, 0)) })}
         </AppText>
-        <Caption>{t('deliveryFeeNote')}</Caption>
+        <Caption>{t(batch.orders.every(isFeeFirst) ? 'feeFirstNote' : 'deliveryFeeNote')}</Caption>
       </View>
       {batch.fits ? (
         <PrimaryButton

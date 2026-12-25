@@ -139,7 +139,7 @@ export default function Home() {
       )) : null}
       {/* Accept-first from the driver's side (#792): driverBeforePay
           ("before you pay") is farmer copy; the driver does not pay. */}
-      <Banner index={4} icon="truck-check-outline" title={t('driverAcceptBeforePay')} />
+      <Banner index={4} icon="truck-check-outline" title={t('driverFeeFirstLine')} />
     </Screen>
   );
 }

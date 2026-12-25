@@ -129,7 +129,7 @@ export default function History() {
         />
       </Card>
       ) : null}
-      <Body muted>{t('deliveryFeeNote')}</Body>
+      <Body muted>{t('feeFirstNote')}</Body>
       {showHistoryEmpty({
         demoMode: DEMO_MODE, knownOrders: orders.length,
         isLoading: query.isLoading, isError: query.isError, pastCount: past.length,

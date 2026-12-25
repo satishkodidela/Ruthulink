@@ -204,7 +204,8 @@ describe('delivery banner copy (#792)', () => {
 
   it('Home and trip-offer banners use accept-first driver copy', () => {
     const home = screens.find((s) => s.file === 'home.tsx')!.src;
-    expect(home).toContain("title={t('driverAcceptBeforePay')}");
+    // Fee first: the farmer pays the driver's fee, then the shop at the door.
+    expect(home).toContain("title={t('driverFeeFirstLine')}");
     expect(trip).toContain("title={t('driverAcceptBeforePay')}");
   });
 });
