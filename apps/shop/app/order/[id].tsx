@@ -21,6 +21,8 @@ import { openOrderLink } from '../../src/order-link';
 import { nextDocumentPhoto, type DocumentPhoto } from '../../src/document-photo';
 import { useShop } from '../../src/store';
 import { CancelOrderCard } from '../../src/CancelOrder';
+import { OrderStockLine } from '../../src/components';
+import { lineStockStates } from '../../src/order-stock';
 import { ShopRefundCard } from '../../src/ShopRefundCard';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -343,10 +345,15 @@ export default function OrderDetail() {
       <Card index={1}>
         <SectionTitle>{t('billDetails')}</SectionTitle>
         {order.items.map((item, n) => (
-          <Row key={`${item.productId}-${n}`}>
-            <View style={{ flex: 1 }}><Body>{`${item.productName} × ${item.qty}`}</Body></View>
-            <Body bold>{money(item.pricePaise * item.qty)}</Body>
-          </Row>
+          <View key={`${item.productId}-${n}`} style={{ gap: 2 }}>
+            <Row>
+              <View style={{ flex: 1 }}><Body>{`${item.productName} × ${item.qty}`}</Body></View>
+              <Body bold>{money(item.pricePaise * item.qty)}</Body>
+            </Row>
+            {/* #773: before Accept, stock on hand vs ordered qty per line. */}
+            {order.state === 'requested'
+              ? <OrderStockLine stock={lineStockStates(order)[n]!} /> : null}
+          </View>
         ))}
         <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
         <Row>

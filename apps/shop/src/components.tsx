@@ -6,6 +6,49 @@ import { orderBags, type Order } from '@rythulink/api';
 import { money, stateKey, stateTone } from './lib';
 import { knownOrderWeightKg, minutesLeft, needsShopAction, nextStepKey } from './orders';
 import { orderCardA11yLabel } from './order-card-a11y';
+import { lineStockStates, type LineStock } from './order-stock';
+
+/**
+ * Stock-on-hand line under one ordered item (#773). Icon + words, never
+ * colour alone: short/marked-out is a warning, ok is quiet, unknown is
+ * labelled not listed. Rendered only for requested orders (before Accept
+ * reserves stock); display only, no action attached.
+ */
+export function OrderStockLine({ stock }: { stock: LineStock }) {
+  const { t } = useT();
+  if (stock.kind === 'short') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="alert-circle-outline" size={18} color={tokens.danger} />
+        <View style={{ flex: 1 }}>
+          <Body bold>{t('orderStockShort', { have: stock.have ?? 0, need: stock.need })}</Body>
+        </View>
+      </View>
+    );
+  }
+  if (stock.kind === 'markedOut') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="alert-circle-outline" size={18} color={tokens.danger} />
+        <View style={{ flex: 1 }}><Body bold>{t('orderStockMarkedOut')}</Body></View>
+      </View>
+    );
+  }
+  if (stock.kind === 'unknown') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="help-circle-outline" size={18} color={tokens.muted} />
+        <View style={{ flex: 1 }}><Caption>{t('orderStockUnknown')}</Caption></View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Icon name="check-circle-outline" size={18} color={tokens.okInk} />
+      <View style={{ flex: 1 }}><Caption>{t('orderStockOnHand', { count: stock.have ?? 0 })}</Caption></View>
+    </View>
+  );
+}
 
 /** One order in a list. Pure (no router/native imports) so it is unit-testable.
  *  Layout, top to bottom: who and how much; what they ordered; what the shop
@@ -22,6 +65,7 @@ export function OrderCard({ order, onPress, index }: {
   const urgent = acceptMins !== null && acceptMins <= 10;
   const isDelivery = order.fulfilment === 'delivery';
   const weightKg = knownOrderWeightKg(order);
+  const stockStates = isNew ? lineStockStates(order) : [];
   return (
     <Card onPress={onPress} accessibilityLabel={orderCardA11yLabel(order, t, acceptMins)}
       {...(index !== undefined ? { index } : {})}
@@ -44,7 +88,20 @@ export function OrderCard({ order, onPress, index }: {
         <Title>{money(order.itemTotalPaise)}</Title>
       </Row>
 
-      <Body muted>{order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}</Body>
+      {isNew ? (
+        // New order (#773): one line per item with stock on hand vs
+        // ordered qty, so a shortfall shows before Accept.
+        <View style={{ gap: 4 }}>
+          {order.items.map((item, n) => (
+            <View key={`${item.productId}-${n}`} style={{ gap: 2 }}>
+              <Body muted>{`${item.productName} × ${item.qty}`}</Body>
+              <OrderStockLine stock={stockStates[n]!} />
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Body muted>{order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}</Body>
+      )}
 
       {step ? (
         <View style={{
