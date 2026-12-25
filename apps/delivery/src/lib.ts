@@ -69,6 +69,16 @@ export function tripFeeKey(state: OrderState): 'tripFee' | 'deliveryFee' {
     ? 'deliveryFee' : 'tripFee';
 }
 
+/**
+ * Accepted but not yet paid (#757): the driver is confirmed before the
+ * farmer pays, so until the order shows Paid the trip screen guides the
+ * driver to wait where they are instead of pulling them to the shop.
+ * UI guidance only — no order-state or money logic.
+ */
+export function waitForPayment(order: Pick<Order, 'state' | 'driverName'>): boolean {
+  return order.state === 'awaiting_payment' && Boolean(order.driverName);
+}
+
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {
   if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed'
     || state === 'returning' || state === 'returned') return 'danger';

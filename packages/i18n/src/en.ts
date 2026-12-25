@@ -475,6 +475,8 @@ export const en = {
   offerOpenFor: 'Open for {min} more min',
   offerClosing: 'Closing now',
   farmerNotPaidYet: 'The farmer hasn\u2019t paid yet. {min} min left for them to pay.',
+  waitForPaidButton: 'Wait for the farmer to pay',
+  waitForPaidGuidance: 'Wait where you are \u2014 don\u2019t go to the shop yet. Head to the shop once this order shows Paid.',
   farmerPayTimeUp: 'The farmer\u2019s time to pay is up. The trip closes soon if they don\u2019t pay.',
   tripExpiredUnpaid: 'The farmer didn\u2019t pay in time, so this trip is closed. You don\u2019t need to go to the shop.',
   shareLocationTitle: 'Share your location with the farmer',
