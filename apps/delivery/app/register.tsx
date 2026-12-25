@@ -11,7 +11,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '@rythulink/i18n';
 import {
-  DEMO_MODE, demoVillages, fetchVillages, isValidIndianPhone, normaliseIndianPhone, useSession, vehicleFits,
+  DEMO_MODE, demoVillages, fetchVillages, isUpiId, isValidIndianPhone, normaliseIndianPhone, useSession, vehicleFits,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import {
@@ -71,6 +71,8 @@ export default function Register() {
   // the driver, so ask for a contact number (not a login) (#267).
   const needsContactPhone = !DEMO_MODE && !session.phone;
   const [contactPhone, setContactPhone] = useState('');
+  // Farmers send the delivery fee here before the driver starts.
+  const [upiId, setUpiId] = useState(DEMO_MODE ? 'ravi@okbank' : '');
   const [extraError, setExtraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -98,6 +100,7 @@ export default function Register() {
     }
     if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
     if (needsContactPhone && !isValidIndianPhone(contactPhone)) { setExtraError(t('invalidPhone')); return; }
+    if (!isUpiId(upiId)) { setExtraError(t('driverUpiInvalid')); return; }
     setBusy(true);
     setSubmitError('');
     // Not queued: approval needs the details to reach the server now.
@@ -110,6 +113,7 @@ export default function Register() {
       vehicle_number: values.vehicleNumber.trim(),
       licence_number: values.licenceNumber.trim(),
       licence_expiry: values.licenceExpiry.trim(),
+      upi_id: upiId.trim(),
       ...(needsContactPhone ? { phone: normaliseIndianPhone(contactPhone) } : {}),
     }, { queue: false });
     setBusy(false);
@@ -157,6 +161,10 @@ export default function Register() {
           placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
           testID="contact-phone" />
       ) : null}
+      <TextField label={t('driverUpiLabel')} icon="cash-fast" value={upiId}
+        onChangeText={(v) => setUpiId(v.replace(/\s/g, ''))} autoCapitalize="none"
+        placeholder={t('driverUpiPlaceholder')} testID="upi-id" />
+      <Caption>{t('driverUpiHint')}</Caption>
       <SectionTitle>{t('vehicleType')}</SectionTitle>
       <View style={{ gap: 10 }}>
         {VEHICLE_TYPES.map((vehicle) => (

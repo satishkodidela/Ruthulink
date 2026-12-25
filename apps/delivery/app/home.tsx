@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, ErrorState, Notice, Screen,
+  AppHeader, EmptyState, ErrorState, Notice, SecondaryButton, Screen,
   SectionHeader, SkeletonCard, StatCard, FadeInView, Banner,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
@@ -25,7 +25,7 @@ export default function Home() {
   const driverName = useDelivery((s) => s.driverName);
   const sessionName = useSession((s) => s.name);
   const query = useLiveTrips(true);
-  useLiveDriverProfile();
+  const profile = useLiveDriverProfile().data;
   const [refreshing, setRefreshing] = useState(false);
 
   const offers = orders.filter(
@@ -94,6 +94,13 @@ export default function Home() {
       ) : null}
       {/* Going online is the first thing a driver does each shift (#253). */}
       <OnlineCard index={0} />
+      {/* Without it, trips whose fee is paid first can't be accepted. */}
+      {profile && !profile.upiId ? (
+        <>
+          <Notice tone="warn" icon="cash-fast">{t('upiNeededHome')}</Notice>
+          <SecondaryButton label={t('driverUpiAdd')} icon="cash-plus" onPress={() => router.push('/profile')} />
+        </>
+      ) : null}
       {/* Two counts on one row, earnings on its own row (#257): three cards
           in one row squeezed rupee values and Telugu labels at 360px. Same
           layout as shop Home. */}

@@ -4,6 +4,7 @@ export * from './rules';
 export * from './client';
 export * from './session';
 export * from './saved-login';
+export * from './upi';
 export * from './store-link';
 export * from './suryapet';
 export * from './directory';

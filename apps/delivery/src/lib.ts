@@ -148,6 +148,10 @@ export function errorKey(status: number | undefined, message = ''): TranslationK
   if (status === undefined) return 'errNoNetwork';
   if (status === 429) return 'errTooManyAttempts';
   if (m.includes('wrong code')) return 'wrongOtp';
+  if (m.includes('upi id')) return 'errAddUpiId';
+  if (m.includes('bag money')) return 'errBagMoneyFirst';
+  if (m.includes('bags are paid')) return 'errBagsSaidPaid';
+  if (m.includes('fee back')) return 'errFeeBackFirst';
   if (m.includes('capacity cannot exceed')) return 'errVehicleCapacityTooHigh';
   if (m.includes('capacity')) return 'errVehicleTooSmall';
   if (m.includes('not approved')) return 'errNotApproved';
