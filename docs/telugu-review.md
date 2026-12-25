@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**929 strings** · **374 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -54,6 +54,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `licenceNo` | Home, search, shops & products | legal/support |
 | `subsidisedPickupOnly` | Home, search, shops & products | legal/support |
 | `ureaAvailabilityOnly` | Home, search, shops & products | legal/support |
+| `ureaCallToCheck` | Other (new strings — please still review) | error; legal/support |
 | `deliveryFee` | Cart, checkout & payment | money |
 | `deliveryFeeNote` | Cart, checkout & payment | money |
 | `driverBeforePay` | Cart, checkout & payment | money |
@@ -102,6 +103,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `pricePerBag` | Shop app — orders, stock & sales | money |
 | `pricePerPack` | Other (new strings — please still review) | money |
 | `priceAboveMrp` | Shop app — orders, stock & sales | money; error |
+| `priceAtMrpNotice` | Other (new strings — please still review) | money |
 | `confirmPayment` | Shop app — orders, stock & sales | money |
 | `uploadBill` | Shop app — orders, stock & sales | money |
 | `enterPickupCode` | Shop app — orders, stock & sales | code/OTP |
@@ -109,6 +111,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `salesSummary` | Shop app — orders, stock & sales | money |
 | `todaySales` | Shop app — orders, stock & sales | money |
 | `licencePhoto` | Delivery app | legal/support |
+| `noPastTripsHint` | Other (new strings — please still review) | money |
 | `tripFee` | Delivery app | money |
 | `showCodeAtShop` | Delivery app | code/OTP |
 | `enterFarmerOtp` | Delivery app | code/OTP |
@@ -136,10 +139,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `payShopDirect` | Cart, checkout & payment | money |
 | `totalWeight` | Cart, checkout & payment | money |
 | `comparePrices` | Home, search, shops & products | money |
+| `noOrderableShort` | Other (new strings — please still review) | error |
+| `noOrderableShopHint` | Other (new strings — please still review) | money |
 | `statSalesToday` | Shop app — orders, stock & sales | money |
 | `statEarnedToday` | Delivery app | money |
 | `shopHomeSub` | Shop app — orders, stock & sales | money |
 | `deliveryHomeSub` | Delivery app | money |
+| `driverAcceptBeforePay` | Other (new strings — please still review) | money |
 | `saveVsMrp` | Home, search, shops & products | money |
 | `last7DaysSales` | Shop app — orders, stock & sales | money |
 | `last7DaysEarnings` | Delivery app | money |
@@ -190,12 +196,15 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiMissing` | Other (new strings — please still review) | money |
 | `upiOpenAgain` | Other (new strings — please still review) | money |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
+| `cashChosenNote` | Other (new strings — please still review) | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
 | `notApprovedYet` | Shop app — registration & claim | legal/support |
 | `driverSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `driverSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
+| `vehicleTypeRequired` | Delivery app | error |
+| `errVehicleCapacityTooHigh` | Shop app — orders, stock & sales | error |
 | `productNotFound` | Home, search, shops & products | error |
 | `shopNotFound` | Home, search, shops & products | error |
 | `orderNotFound` | Orders, tracking, codes & ratings | error |
@@ -214,8 +223,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errPriceAboveMrp` | Shop app — orders, stock & sales | money; error |
 | `errOrderChanged` | Shop app — orders, stock & sales | error |
 | `shopClosedBanner` | Shop app — orders, stock & sales | error |
+| `firstStockBody` | Shop app — orders, stock & sales | money |
+| `firstStockStepStock` | Shop app — orders, stock & sales | money |
+| `firstStockAction` | Shop app — orders, stock & sales | money |
 | `licenceExpiredRenew` | Shop app — orders, stock & sales | error; legal/support |
 | `licenceExpiresSoon` | Shop app — orders, stock & sales | legal/support |
+| `licenceRenewalNextStep` | Other (new strings — please still review) | error; legal/support |
+| `licenceRenewalSoonNextStep` | Other (new strings — please still review) | error; legal/support |
 | `alertsDenied` | Shop app — orders, stock & sales | error |
 | `paymentConfirmed` | Shop app — orders, stock & sales | money |
 | `waitingForPayment` | Shop app — orders, stock & sales | money |
@@ -240,6 +254,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statTotalSales` | Shop app — orders, stock & sales | money |
 | `handBackConfirmHint` | Other (new strings — please still review) | error |
 | `bagCheckTitle` | Other (new strings — please still review) | money |
+| `bagsCountedOf` | Other (new strings — please still review) | money |
+| `bagCountValue` | Other (new strings — please still review) | money |
 | `bagsChecked` | Other (new strings — please still review) | code/OTP |
 | `waitingForShopCode` | Other (new strings — please still review) | code/OTP |
 | `queuedRejectedDeliver` | Other (new strings — please still review) | code/OTP; error |
@@ -319,6 +335,82 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerAlertDenied` | Other (new strings — please still review) | error |
 | `farmerAlertSwitchOn` | Other (new strings — please still review) | money |
 | `farmerAlertSwitchOff` | Other (new strings — please still review) | money |
+| `canOrderCheckFailedTitle` | Other (new strings — please still review) | error |
+| `canOrderCheckFailedHint` | Other (new strings — please still review) | error |
+| `driverAcceptFeeFirst` | Other (new strings — please still review) | money |
+| `feeFirstNote` | Other (new strings — please still review) | money |
+| `feeFirstTitle` | Other (new strings — please still review) | money |
+| `waitForFee` | Other (new strings — please still review) | money |
+| `waitForBagMoney` | Other (new strings — please still review) | money |
+| `feeWait` | Other (new strings — please still review) | money |
+| `feeWaitMinutes` | Other (new strings — please still review) | money |
+| `feeCheckUpi` | Other (new strings — please still review) | money |
+| `feeCame` | Other (new strings — please still review) | money |
+| `feeRefusedWait` | Other (new strings — please still review) | money |
+| `feeGotGoShop` | Other (new strings — please still review) | money |
+| `bagMoneyTitle` | Other (new strings — please still review) | money |
+| `bagMoneyKeep` | Other (new strings — please still review) | money |
+| `bagMoneyLetCheck` | Other (new strings — please still review) | money |
+| `bagMoneyChecking` | Other (new strings — please still review) | money |
+| `bagMoneyCame` | Other (new strings — please still review) | money; code/OTP |
+| `feeKeptOnReturn` | Other (new strings — please still review) | money |
+| `feeBackFirst` | Other (new strings — please still review) | money |
+| `feeBackSent` | Other (new strings — please still review) | money |
+| `driverUpiLabel` | Other (new strings — please still review) | money |
+| `driverUpiPlaceholder` | Other (new strings — please still review) | money; same as English — check |
+| `driverUpiHint` | Other (new strings — please still review) | money |
+| `driverUpiInvalid` | Other (new strings — please still review) | money; error |
+| `driverUpiAdd` | Other (new strings — please still review) | money |
+| `driverUpiSave` | Other (new strings — please still review) | money |
+| `driverUpiChange` | Other (new strings — please still review) | money |
+| `driverUpiCheck` | Other (new strings — please still review) | money |
+| `driverUpiRight` | Other (new strings — please still review) | money |
+| `driverUpiFix` | Other (new strings — please still review) | money |
+| `upiNeededHome` | Other (new strings — please still review) | money |
+| `errAddUpiId` | Shop app — orders, stock & sales | money; error |
+| `errBagMoneyFirst` | Shop app — orders, stock & sales | money; error |
+| `errBagsSaidPaid` | Shop app — orders, stock & sales | money; error |
+| `errFeeBackFirst` | Shop app — orders, stock & sales | money; error |
+| `state_awaiting_fee` | Orders, tracking, codes & ratings | money |
+| `state_fee_paid` | Orders, tracking, codes & ratings | money |
+| `stepWaitFee` | Shop app — orders, stock & sales | money |
+| `stepCheckDoorMoney` | Shop app — orders, stock & sales | money |
+| `waitingForFee` | Other (new strings — please still review) | money |
+| `waitFeeHint` | Other (new strings — please still review) | money |
+| `waitingForDoorMoney` | Other (new strings — please still review) | money |
+| `packUnpaid` | Other (new strings — please still review) | money |
+| `doorMoneyHint` | Other (new strings — please still review) | money |
+| `farmerPaidDoor` | Shop app — orders, stock & sales | money |
+| `doorMoneyNotComeHint` | Other (new strings — please still review) | money |
+| `doorMoneyDone` | Other (new strings — please still review) | money |
+| `refusedNoFault` | Other (new strings — please still review) | money |
+| `refusedFault` | Other (new strings — please still review) | money |
+| `shopCancelFeeNote` | Other (new strings — please still review) | money |
+| `feeFirstHow` | Other (new strings — please still review) | money |
+| `feeFirstHow1` | Other (new strings — please still review) | money |
+| `feeFirstHow2` | Other (new strings — please still review) | money |
+| `feeFirstRuleKeep` | Other (new strings — please still review) | money |
+| `feeFirstRuleBad` | Other (new strings — please still review) | money; error |
+| `feeFirstFarmerNote` | Other (new strings — please still review) | money |
+| `feePayTitle` | Other (new strings — please still review) | money |
+| `feePayWhy` | Other (new strings — please still review) | money |
+| `feeSentWait` | Other (new strings — please still review) | money |
+| `feeRefusedFarmer` | Other (new strings — please still review) | money |
+| `feeDoneNext` | Other (new strings — please still review) | money |
+| `feeBackCheck` | Other (new strings — please still review) | money; error |
+| `payeeUpi` | Cart, checkout & payment | money; same as English — check |
+| `payeePay` | Cart, checkout & payment | money |
+| `payeeUpiMissing` | Cart, checkout & payment | money; error |
+| `payeeConfirmHint` | Cart, checkout & payment | money |
+| `doorPayLater` | Other (new strings — please still review) | money |
+| `doorPayTitle` | Other (new strings — please still review) | money |
+| `doorSentWait` | Other (new strings — please still review) | money; code/OTP |
+| `doorRefusedFarmer` | Other (new strings — please still review) | money |
+| `doorPaidCode` | Other (new strings — please still review) | money; code/OTP |
+| `refuseWhy` | Other (new strings — please still review) | error |
+| `refuseFeeBack` | Other (new strings — please still review) | money |
+| `refuseFeeLost` | Other (new strings — please still review) | money |
+| `driverFeeFirstLine` | Other (new strings — please still review) | money |
 
 ## App, language & common actions (45)
 
@@ -551,7 +643,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `searchResults` | Search results | వెతుకులాట ఫలితాలు |  |  |
 | `productsCount` | {count} products | {count} ఉత్పత్తులు |  |  |
 
-## Cart, checkout & payment (58)
+## Cart, checkout & payment (62)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -613,12 +705,20 @@ at a fertiliser shop matter more than textbook Telugu.
 | `addressFlagSaved` | Saved. The next driver for this farmer will see it. | సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు. |  |  |
 | `payTimeUpFarmer` | The time to pay is up. This order will close soon if the shop doesn’t get your payment. | చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది. | money |  |
 | `paymentRefusedFarmer` | The shop says your money has not come. Check your UPI app. If you sent it, call the shop or report it below. If not, pay now or cancel. | మీ డబ్బు రాలేదని దుకాణం చెబుతోంది. మీ UPI యాప్‌లో చూడండి. పంపి ఉంటే దుకాణానికి కాల్ చేయండి లేదా కింద సమస్య తెలపండి. పంపకపోతే ఇప్పుడు చెల్లించండి లేదా రద్దు చేయండి. | money |  |
+| `payeeUpi` | {name} UPI ID: {upi} | {name} UPI ID: {upi} | money; same as English — check |  |
+| `payeePay` | Pay {name} ₹{amount} | {name}కు ₹{amount} చెల్లించండి | money |  |
+| `payeeUpiMissing` | We could not read the UPI ID of {name}. Open this order again, or call them. | {name} UPI ID చదవలేకపోయాం. ఈ ఆర్డర్ మళ్లీ తెరవండి, లేదా వారికి కాల్ చేయండి. | money; error |  |
+| `payeeConfirmHint` | Paid in your UPI app? Then tap I have paid. If not, open the UPI app again. | UPI యాప్‌లో చెల్లించారా? అయితే చెల్లించాను నొక్కండి. లేకపోతే UPI యాప్ మళ్లీ తెరవండి. | money |  |
 
-## Orders, tracking, codes & ratings (63)
+## Orders, tracking, codes & ratings (69)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
 | `reorder` | Order again | మళ్ళీ ఆర్డర్ చేయండి |  |  |
+| `orderStockOnHand` | Your stock: {count} | మీ నిల్వ: {count} |  |  |
+| `orderStockShort` | Only {have} in your stock — ordered {need} | మీ నిల్వలో {have} మాత్రమే ఉన్నాయి — ఆర్డర్ {need} |  |  |
+| `orderStockMarkedOut` | You marked this out of stock | దీన్ని నిల్వ లేదని మీరు గుర్తించారు |  |  |
+| `orderStockUnknown` | Your stock for this is not listed | దీనికి మీ నిల్వ నమోదు కాలేదు |  |  |
 | `orderSent` | Order request sent | ఆర్డర్ అభ్యర్థన పంపాము |  |  |
 | `orderTracking` | Order status | ఆర్డర్ స్థితి |  |  |
 | `pickupCodeTitle` | Your pickup code | మీ పికప్ కోడ్ | code/OTP |  |
@@ -681,6 +781,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `rateDriverSubmit` | Rate the driver | డ్రైవర్‌కు రేటింగ్ ఇవ్వండి |  |  |
 | `rateShopStars` | Rate the shop, {count} out of 5 stars | దుకాణానికి 5లో {count} స్టార్లు ఇవ్వండి |  |  |
 | `rateDriverStars` | Rate the driver, {count} out of 5 stars | డ్రైవర్‌కు 5లో {count} స్టార్లు ఇవ్వండి |  |  |
+| `state_awaiting_fee` | Waiting for the delivery fee | డెలివరీ ఫీజు కోసం వేచి ఉన్నాం | money |  |
+| `state_fee_paid` | Delivery fee paid | డెలివరీ ఫీజు చెల్లించారు | money |  |
 
 ## Help, legal & support (22)
 
@@ -762,7 +864,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (124)
+## Shop app — orders, stock & sales (139)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -797,6 +899,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopHomeSub` | Orders, stock and sales in one place | ఆర్డర్లు, నిల్వ, అమ్మకాలు ఒకే చోట | money |  |
 | `last7DaysSales` | Sales · last 7 days | అమ్మకాలు · గత 7 రోజులు | money |  |
 | `statSales7Days` | Sales \· last 7 days | అమ్మకాలు \· గత 7 రోజులు | money |  |
+| `errVehicleCapacityTooHigh` | That capacity is too high for this vehicle type. Check the number and try again. | ఈ వాహన రకానికి ఆ సామర్థ్యం చాలా ఎక్కువ. సంఖ్యను సరిచూసి మళ్లీ ప్రయత్నించండి. | error |  |
 | `filterAll` | All | అన్నీ |  |  |
 | `filterNew` | New | కొత్తవి |  |  |
 | `filterPayment` | Payment | చెల్లింపు | money |  |
@@ -823,6 +926,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `newOrderAlertBody` | {count} new order(s) waiting for you | మీ కోసం {count} కొత్త ఆర్డర్(లు) వేచి ఉన్నాయి |  |  |
 | `shopClosedBanner` | Your shop is closed. Farmers cannot order from you. | మీ దుకాణం మూసి ఉంది. రైతులు మీ దగ్గర ఆర్డర్ చేయలేరు. | error |  |
 | `openShopNow` | Open shop now | ఇప్పుడు దుకాణం తెరవండి |  |  |
+| `firstStockTitle` | Add your first stock | మీ మొదటి నిల్వను జోడించండి |  |  |
+| `firstStockBody` | Farmers can order only products you list with a price and quantity. | ధర, పరిమాణంతో మీరు పెట్టిన ఉత్పత్తులను మాత్రమే రైతులు ఆర్డర్ చేయగలరు. | money |  |
+| `firstStockStepStock` | Add price and quantity for the products you sell. | మీరు అమ్మే ఉత్పత్తులకు ధర, పరిమాణం పెట్టండి. | money |  |
+| `firstStockStepOpen` | Keep your shop open so farmers can order. | రైతులు ఆర్డర్ చేయడానికి దుకాణం తెరిచి ఉంచండి. |  |  |
+| `firstStockAction` | Add stock and prices | నిల్వ, ధరలు పెట్టండి | money |  |
 | `licenceExpiredRenew` | Your licence has expired. Renew it to keep getting orders. | మీ లైసెన్స్ గడువు ముగిసింది. ఆర్డర్లు రావాలంటే పునరుద్ధరించండి. | error; legal/support |  |
 | `licenceExpiresSoon` | Your licence expires in {days} days. | మీ లైసెన్స్ గడువు {days} రోజుల్లో ముగుస్తుంది. | legal/support |  |
 | `alertsDenied` | Notifications are off for this app. Turn them on in phone settings to hear new orders. | ఈ యాప్‌కు నోటిఫికేషన్లు ఆపి ఉన్నాయి. కొత్త ఆర్డర్లు వినడానికి ఫోన్ సెట్టింగ్స్‌లో ఆన్ చేయండి. | error |  |
@@ -890,8 +998,17 @@ at a fertiliser shop matter more than textbook Telugu.
 | `rejectReasonFarmerAsked` | Farmer asked to cancel | రైతు రద్దు చేయమన్నారు |  |  |
 | `rejectReasonNoPayment` | Money did not come | డబ్బు రాలేదు | money |  |
 | `stepGiveRefund` | Next: give the farmer's money back | తర్వాత: రైతు డబ్బు తిరిగి ఇవ్వండి | money |  |
+| `errAddUpiId` | Add your UPI ID in Profile first. The farmer pays your fee there before you start. | ముందు ప్రొఫైల్‌లో మీ UPI ID చేర్చండి. మీరు బయలుదేరే ముందు రైతు ఫీజు అక్కడికి చెల్లిస్తారు. | money; error |  |
+| `errBagMoneyFirst` | The shop has not got the bag money yet. Do not leave the bags. | బస్తాల డబ్బు ఇంకా దుకాణానికి చేరలేదు. బస్తాలు ఇవ్వకండి. | money; error |  |
+| `errBagsSaidPaid` | The farmer says the bags are paid. Call the shop and ask them to check first. | బస్తాలకు చెల్లించినట్లు రైతు చెబుతున్నారు. ముందు దుకాణానికి కాల్ చేసి చూడమని అడగండి. | money; error |  |
+| `errFeeBackFirst` | Send the fee back to the farmer first. | ముందు ఫీజును రైతుకు తిరిగి పంపండి. | money; error |  |
+| `stepWaitFee` | The farmer pays the driver first. Do not pack yet. | రైతు ముందు డ్రైవర్‌కు చెల్లిస్తారు. ఇప్పుడే ప్యాక్ చేయకండి. | money |  |
+| `stepPackDoor` | Next: pack the order. The driver is coming. | తర్వాత: ఆర్డర్ ప్యాక్ చేయండి. డ్రైవర్ వస్తున్నారు. |  |  |
+| `stepCheckDoorMoney` | Now: check your UPI app. They are waiting at the door. | ఇప్పుడు: మీ UPI యాప్ చూడండి. వారు ఇంటి దగ్గర వేచి ఉన్నారు. | money |  |
+| `stepWaitDoorMoney` | On the way. The farmer pays you at the door. | దారిలో ఉంది. రైతు ఇంటి దగ్గర మీకు చెల్లిస్తారు. |  |  |
+| `farmerPaidDoor` | The farmer says they paid ₹{amount}. Check your UPI app now. The driver is waiting for your answer. | ₹{amount} చెల్లించినట్లు రైతు చెబుతున్నారు. ఇప్పుడే మీ UPI యాప్ చూడండి. డ్రైవర్ మీ జవాబు కోసం వేచి ఉన్నారు. | money |  |
 
-## Delivery app (46)
+## Delivery app (49)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -935,6 +1052,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
 | `vehicleTwoWheeler` | Two-wheeler (bike) | ద్విచక్ర వాహనం (బైక్) |  |  |
 | `vehicleTwoWheelerHint` | Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers. | ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు. |  |  |
+| `vehicleTypeRequired` | Choose the vehicle you will deliver with. | మీరు డెలివరీ చేసే వాహనాన్ని ఎంచుకోండి. | error |  |
+| `vehicleCapacityHint` | Enter the load your vehicle can safely carry. For this vehicle type you can enter up to {kg} kg. | మీ వాహనం సురక్షితంగా మోయగల బరువును ఇవ్వండి. ఈ వాహన రకానికి {kg} కిలోల వరకు ఇవ్వవచ్చు. |  |  |
+| `vehicleCapacityTooHigh` | That capacity is too high for this vehicle type — up to {kg} kg can be entered. Check the number and try again. | ఈ వాహన రకానికి ఆ సామర్థ్యం చాలా ఎక్కువ — {kg} కిలోల వరకే ఇవ్వవచ్చు. సంఖ్యను సరిచూసి మళ్లీ ప్రయత్నించండి. |  |  |
 | `tripAlerts` | Sound alert for new trips | కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక |  |  |
 | `tripAlertsHint` | Turn on so you don't miss a trip | ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి |  |  |
 | `tripHandedBack` | Trip handed back. Another driver will be found. | ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము. |  |  |
@@ -942,7 +1062,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (329)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -954,6 +1074,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `perPack` | per pack | ప్యాకెట్టుకు |  |  |
 | `inStockPack` | {count} packs in stock | {count} ప్యాకెట్లు నిల్వ ఉన్నాయి |  |  |
 | `lowStockPack` | Only {count} packs left | కేవలం {count} ప్యాకెట్లే మిగిలాయి |  |  |
+| `ureaCallToCheck` | Call a nearby shop to check urea availability. Urea cannot be ordered here. | యూరియా నిల్వ ఉందో లేదో తెలుసుకోవడానికి దగ్గరలోని దుకాణానికి కాల్ చేయండి. యూరియాను ఇక్కడ ఆర్డర్ చేయలేరు. | error; legal/support |  |
 | `replaceCartTitle` | Start a new cart? | కొత్త కార్ట్ మొదలుపెట్టాలా? |  |  |
 | `replaceCartBody` | Your cart has items from {current}. One order is from one shop, so adding from {next} will clear those items. | మీ కార్ట్‌లో {current} నుండి వస్తువులు ఉన్నాయి. ఒక ఆర్డర్ ఒకే దుకాణం నుండి కాబట్టి, {next} నుండి వేస్తే ఆ వస్తువులు తొలగిపోతాయి. |  |  |
 | `replaceCartConfirm` | Clear cart and add | కార్ట్ ఖాళీ చేసి వేయండి |  |  |
@@ -969,13 +1090,20 @@ at a fertiliser shop matter more than textbook Telugu.
 | `cancelConfirmHint` | The shop will stop preparing it and you will have to order again. | దుకాణం దీన్ని సిద్ధం చేయడం ఆపేస్తుంది, మీరు మళ్ళీ ఆర్డర్ చేయాలి. |  |  |
 | `yesCancelOrder` | Yes, cancel order | అవును, ఆర్డర్ రద్దు చేయండి |  |  |
 | `keepOrder` | Keep my order | నా ఆర్డర్ ఉంచండి |  |  |
+| `takePhoto` | Take photo | ఫోటో తీయండి |  |  |
+| `chooseFromGallery` | Choose from gallery | గ్యాలరీ నుండి ఎంచుకోండి |  |  |
 | `shopFreeJoin` | Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours. | ప్రస్తుతం చేరడం ఉచితం — కమిషన్ లేదు. రైతులు UPI ద్వారా నేరుగా మీ దుకాణానికే చెల్లిస్తారు; RythuLink మీ డబ్బును ఎప్పుడూ తన వద్ద ఉంచుకోదు, బిల్లు మీదే. | money |  |
 | `alreadyClaimedHint` | Tap to see what to do | ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి |  |  |
 | `alreadyClaimedHelp` | Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it. | ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము. | legal/support |  |
+| `shopPhoneHint` | Farmers call this number to check stock. You can change it later in Profile. | నిల్వ ఉందో లేదో తెలుసుకోవడానికి రైతులు ఈ నంబర్‌కు కాల్ చేస్తారు. తర్వాత ప్రొఫైల్‌లో మార్చుకోవచ్చు. |  |  |
 | `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
+| `priceAtMrpNotice` | This is the maximum price (MRP). Lower it if you sell for less. | ఇది గరిష్ఠ ధర (MRP). తక్కువకు అమ్మితే ధర తగ్గించండి. | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
+| `noTripsOffline` | You are offline | మీరు ఆఫ్‌లైన్‌లో ఉన్నారు |  |  |
+| `noPastTrips` | No completed trips yet. | ఇంకా పూర్తయిన ప్రయాణాలు లేవు. |  |  |
+| `noPastTripsHint` | Trips you complete and the fees you earn will appear here. | మీరు పూర్తి చేసిన ప్రయాణాలు, మీరు సంపాదించిన రుసుములు ఇక్కడ కనిపిస్తాయి. | money |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
 | `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
 | `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
@@ -984,6 +1112,12 @@ at a fertiliser shop matter more than textbook Telugu.
 | `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
 | `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
 | `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `addMoreFromShop` | Add more from {shop} | {shop} నుండి మరిన్ని వేయండి |  |  |
+| `noOrderableShop` | No shop here can take this order now | ఇక్కడ ఏ దుకాణం ఇప్పుడు ఈ ఆర్డర్ తీసుకోలేదు |  |  |
+| `noOrderableShort` | Cannot order now | ఇప్పుడు ఆర్డర్ చేయలేరు | error |  |
+| `noOrderableShopHint` | These shops are closed, out of stock, or have not listed a price. Call a shop below to ask, or see nearby shops. | ఈ దుకాణాలు మూసి ఉన్నాయి, నిల్వ లేదు, లేదా ధర పెట్టలేదు. కింద దుకాణానికి ఫోన్ చేసి అడగండి, లేదా దగ్గరలోని దుకాణాలు చూడండి. | money |  |
+| `driverPromoTitle` | Deliver for shops near you | మీ దగ్గరి దుకాణాల కోసం డెలివరీ చేయండి |  |  |
+| `driverAcceptBeforePay` | You accept first. Then the farmer pays the shop. Your delivery fee is paid directly to you. | ముందు మీరు అంగీకరిస్తారు. తర్వాత రైతు దుకాణానికి చెల్లిస్తాడు. మీ డెలివరీ రుసుము నేరుగా మీకే చెల్లిస్తారు. | money |  |
 | `removedFromCart` | {name} removed from cart | {name} కార్ట్ నుంచి తీసేశారు |  |  |
 | `undo` | Undo — put it back | మళ్ళీ వేయండి |  |  |
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
@@ -1018,6 +1152,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
+| `cashChosenNote` | You chose cash. Pay ₹{amount} at {shop} and collect your order. | మీరు నగదు ఎంచుకున్నారు. {shop} దగ్గర ₹{amount} చెల్లించి మీ ఆర్డర్ తీసుకోండి. | money |  |
 | `driverSuspended` | Your trips are paused | మీ ట్రిప్‌లు ఆపివేయబడ్డాయి |  |  |
 | `driverSuspendedHint` | RythuLink has paused your driver account, so no new trips will come. This is not a licence check — call support to know why and how to restart. | RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి సపోర్ట్‌కు కాల్ చేయండి. | legal/support |  |
 | `driverSuspendedHintUnavailable` | RythuLink has paused your driver account, so no new trips will come. This is not a licence check. Support contact details are being set up — please check back soon. | RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు. మద్దతు సంప్రదింపు వివరాలు ఏర్పాటు చేస్తున్నాము — దయచేసి త్వరలో మళ్లీ చూడండి. | legal/support |  |
@@ -1027,6 +1162,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |
+| `licenceRenewalNextStep` | After renewing, contact support with your renewed licence so we can update it here — the app cannot update it yet. Orders stay paused until the updated licence is recorded. | పునరుద్ధరించిన తర్వాత, కొత్త లైసెన్స్‌తో మద్దతును సంప్రదించండి — ఇక్కడ నవీకరిస్తాము. యాప్‌లో ఇంకా నవీకరించలేరు. నవీకరించిన లైసెన్స్ నమోదయ్యే వరకు ఆర్డర్లు ఆగి ఉంటాయి. | error; legal/support |  |
+| `licenceRenewalSoonNextStep` | Renew before it expires, then contact support with your renewed licence so we can update it here — the app cannot update it yet. | గడువు ముగియకముందే పునరుద్ధరించండి, తర్వాత కొత్త లైసెన్స్‌తో మద్దతును సంప్రదించండి — ఇక్కడ నవీకరిస్తాము. యాప్‌లో ఇంకా నవీకరించలేరు. | error; legal/support |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `photoPickFailed` | Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again. | కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి. | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
@@ -1048,7 +1185,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `returningHint` | Take the bags back to {shop}. The shop will confirm they are back. | సంచులను {shop}కు తిరిగి తీసుకెళ్లండి. అవి చేరాయని షాపు నిర్ధారిస్తుంది. |  |  |
 | `spotPhoto` | Add a photo at the spot | అక్కడి ఫోటో జోడించండి |  |  |
 | `bagCheckTitle` | Check bags against the bill | బిల్లుతో సంచులను సరిచూడండి | money |  |
-| `bagCheckHint` | Tick each line once you have counted it. | లెక్కించిన తర్వాత ప్రతి లైన్‌ను టిక్ చేయండి. |  |  |
+| `bagCheckHint` | Tap + once for each bag as you load it. Count every bag, not just each line. | ప్రతి సంచిని లోడ్ చేసినప్పుడు + నొక్కండి. ప్రతి లైన్‌నే కాదు, ప్రతి సంచిని లెక్కించండి. |  |  |
+| `bagsCountedOf` | {counted} of {total} bags counted | {total} సంచుల్లో {counted} లెక్కించారు | money |  |
+| `bagCountAdd` | Count one more bag of {name} | {name} మరో సంచిని లెక్కించండి |  |  |
+| `bagCountRemove` | Remove one counted bag of {name} | {name} లెక్కించిన ఒక సంచిని తీసివేయండి |  |  |
+| `bagCountValue` | {name}: {counted} of {total} bags counted | {name}: {total} సంచుల్లో {counted} లెక్కించారు | money |  |
 | `loadingPhoto` | Add a loading photo | లోడింగ్ ఫోటో జోడించండి |  |  |
 | `bagsMismatch` | Bags don't match the order | సంచులు ఆర్డర్‌తో సరిపోలలేదు |  |  |
 | `bagsChecked` | Bags checked. Show your code at the counter. | సంచులు సరిచూశారు. కౌంటర్ వద్ద మీ కోడ్ చూపించండి. | code/OTP |  |
@@ -1169,3 +1310,88 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerAlertSwitch` | Order alerts | ఆర్డర్ అలర్ట్‌లు |  |  |
 | `farmerAlertSwitchOn` | Your phone rings when the shop accepts, when it is time to pay and when your order is ready. | దుకాణం అంగీకరించినప్పుడు, చెల్లించే సమయంలో, ఆర్డర్ సిద్ధమైనప్పుడు మీ ఫోన్ మోగుతుంది. | money |  |
 | `farmerAlertSwitchOff` | Turn on so you do not miss the time to pay. | చెల్లించే సమయం దాటిపోకుండా ఆన్ చేయండి. | money |  |
+| `shopsFilterAll` | All shops | అన్ని దుకాణాలు |  |  |
+| `shopsFilterCanOrder` | Can order | ఆర్డర్ చేయవచ్చు |  |  |
+| `noOrderableShopsTitle` | No shop can take an online order yet | ఇంకా ఏ దుకాణం ఆన్‌లైన్ ఆర్డర్ తీసుకోలేదు |  |  |
+| `noOrderableShopsHint` | Shops are joining RythuLink. You can still see every shop near you and call them to ask. | దుకాణాలు RythuLink లో చేరుతున్నాయి. మీ దగ్గరలోని అన్ని దుకాణాలను చూసి, కాల్ చేసి అడగవచ్చు. |  |  |
+| `canOrderCheckingTitle` | Checking which shops can take orders… | ఏ దుకాణాలు ఆర్డర్ తీసుకుంటాయో చూస్తున్నాము… |  |  |
+| `canOrderCheckingHint` | One moment — or see all shops meanwhile. | కాసేపు ఆగండి — లేదా ఈలోగా అన్ని దుకాణాలు చూడండి. |  |  |
+| `canOrderCheckFailedTitle` | We could not check which shops can take orders | ఏ దుకాణాలు ఆర్డర్ తీసుకుంటాయో చూడలేకపోయాము | error |  |
+| `canOrderCheckFailedHint` | Check your connection and tap Try again above, or see all shops and call them. | మీ ఇంటర్నెట్ చూసి పైన ‘మళ్ళీ ప్రయత్నించండి’ నొక్కండి, లేదా అన్ని దుకాణాలు చూసి కాల్ చేయండి. | error |  |
+| `driverAcceptFeeFirst` | You accept first. Then the farmer pays your fee to your UPI ID, before you start. | ముందు మీరు అంగీకరించండి. తర్వాత, మీరు బయలుదేరే ముందే రైతు మీ UPI IDకి ఫీజు చెల్లిస్తారు. | money |  |
+| `feeFirstNote` | Your fee comes to your UPI ID before you start. The farmer pays the shop at the door. | మీరు బయలుదేరే ముందే మీ ఫీజు మీ UPI IDకి వస్తుంది. బస్తాల డబ్బు రైతు ఇంటి దగ్గర దుకాణానికి చెల్లిస్తారు. | money |  |
+| `feeFirstTitle` | Your fee: ₹{fee} | మీ ఫీజు: ₹{fee} | money |  |
+| `waitForFee` | Waiting for your fee | మీ ఫీజు కోసం వేచి ఉన్నాం | money |  |
+| `waitForBagMoney` | Waiting for the bag money | బస్తాల డబ్బు కోసం వేచి ఉన్నాం | money |  |
+| `feeWait` | Do not start yet. The farmer is asked to pay your fee first. | ఇప్పుడే బయలుదేరకండి. ముందు మీ ఫీజు చెల్లించమని రైతును అడిగాం. | money |  |
+| `feeWaitMinutes` | {min} min left for them to pay. | వారు చెల్లించడానికి ఇంకా {min} నిమిషాలు. | money |  |
+| `feeCheckUpi` | The farmer says ₹{fee} is sent. Check your UPI app before you answer. | ₹{fee} పంపినట్లు రైతు చెబుతున్నారు. జవాబు ఇచ్చే ముందు మీ UPI యాప్ చూడండి. | money |  |
+| `feeCame` | ₹{fee} has come | ₹{fee} వచ్చింది | money |  |
+| `feeNotCome` | It has not come | ఇంకా రాలేదు |  |  |
+| `feeRefusedWait` | You said the fee has not come. If it comes later, tap below. | ఫీజు రాలేదని మీరు చెప్పారు. తర్వాత వస్తే కింద నొక్కండి. | money |  |
+| `feeGotGoShop` | You have your ₹{fee} fee. Go to the shop for the bags. | మీ ₹{fee} ఫీజు వచ్చింది. బస్తాల కోసం దుకాణానికి వెళ్లండి. | money |  |
+| `bagMoneyTitle` | The farmer pays the shop ₹{amount} | రైతు దుకాణానికి ₹{amount} చెల్లిస్తారు | money |  |
+| `bagMoneyKeep` | Do not leave the bags yet. Wait until this page says the shop has the money. | బస్తాలు ఇప్పుడే ఇవ్వకండి. డబ్బు దుకాణానికి చేరిందని ఈ పేజీ చెప్పే వరకు వేచి ఉండండి. | money |  |
+| `bagMoneyLetCheck` | Let the farmer check every bag. Then they pay {shop} in their app. | రైతును ప్రతి బస్తా చూడనివ్వండి. తర్వాత వారు తమ యాప్‌లో {shop}కు చెల్లిస్తారు. | money |  |
+| `bagMoneyChecking` | The farmer says it is paid. {shop} is checking. If it takes long, call the shop. | చెల్లించినట్లు రైతు చెబుతున్నారు. {shop} చూస్తోంది. ఆలస్యమైతే దుకాణానికి కాల్ చేయండి. | money |  |
+| `bagMoneyCame` | The shop has the money. Ask for the code, then give the bags. | డబ్బు దుకాణానికి చేరింది. కోడ్ అడిగి, తర్వాత బస్తాలు ఇవ్వండి. | money; code/OTP |  |
+| `feeKeptOnReturn` | You keep your ₹{fee} fee for this trip. | ఈ ట్రిప్ ₹{fee} ఫీజు మీదే. | money |  |
+| `feeBackFirst` | The farmer paid you ₹{fee}. Send it back to them first. The next driver will be paid afresh. | రైతు మీకు ₹{fee} చెల్లించారు. ముందు దాన్ని తిరిగి పంపండి. తర్వాతి డ్రైవర్‌కు మళ్లీ చెల్లిస్తారు. | money |  |
+| `feeBackSent` | I sent ₹{fee} back to the farmer | ₹{fee} రైతుకు తిరిగి పంపాను | money |  |
+| `driverUpiLabel` | Your UPI ID | మీ UPI ID | money |  |
+| `driverUpiPlaceholder` | name@bank | name@bank | money; same as English — check |  |
+| `driverUpiHint` | Farmers send your delivery fee here before you start. | మీరు బయలుదేరే ముందు రైతులు మీ డెలివరీ ఫీజు ఇక్కడికి పంపుతారు. | money |  |
+| `driverUpiInvalid` | Enter your UPI ID, like name@bank. | మీ UPI ID ఇవ్వండి. ఉదాహరణ: name@bank. | money; error |  |
+| `driverUpiAdd` | Add my UPI ID | నా UPI ID చేర్చండి | money |  |
+| `driverUpiSave` | Next | తర్వాత | money |  |
+| `driverUpiChange` | Change UPI ID | UPI ID మార్చండి | money |  |
+| `driverUpiCheck` | Is this right? Farmers will send your money to {upi} | ఇది సరైనదేనా? రైతులు మీ డబ్బును {upi}కి పంపుతారు | money |  |
+| `driverUpiRight` | Yes, save it | అవును, సేవ్ చేయండి | money |  |
+| `driverUpiFix` | No, correct it | కాదు, సరిచేస్తాను | money |  |
+| `upiNeededHome` | Add your UPI ID to accept trips. Farmers pay your fee there before you start. | ట్రిప్‌లు అంగీకరించడానికి మీ UPI ID చేర్చండి. మీరు బయలుదేరే ముందు రైతులు ఫీజు అక్కడికి చెల్లిస్తారు. | money |  |
+| `waitingForFee` | Waiting for the delivery fee | డెలివరీ ఫీజు కోసం వేచి ఉన్నాం | money |  |
+| `waitFeeHint` | We will tell you when to pack. | ఎప్పుడు ప్యాక్ చేయాలో మేము చెబుతాం. | money |  |
+| `waitingForDoorMoney` | Waiting for payment at the door | ఇంటి దగ్గర చెల్లింపు కోసం వేచి ఉన్నాం | money |  |
+| `packUnpaid` | These bags are not paid yet. The farmer pays you ₹{amount} at the door, after checking them. | ఈ బస్తాలకు ఇంకా చెల్లించలేదు. రైతు వాటిని చూసి, ఇంటి దగ్గర మీకు ₹{amount} చెల్లిస్తారు. | money |  |
+| `doorMoneyHint` | The farmer checks the bags, then pays you ₹{amount} by UPI. The driver does not leave the bags before that. | రైతు బస్తాలు చూసి, UPI ద్వారా మీకు ₹{amount} చెల్లిస్తారు. అంతకు ముందు డ్రైవర్ బస్తాలు ఇవ్వరు. | money |  |
+| `doorMoneyNotComeHint` | Check your UPI app first. We will tell the farmer and the driver, and the bags stay with the driver. | ముందు మీ UPI యాప్ చూడండి. మేము రైతుకు, డ్రైవర్‌కు చెబుతాం. బస్తాలు డ్రైవర్ దగ్గరే ఉంటాయి. | money |  |
+| `doorMoneyConfirmed` | Confirmed. The driver can hand over the bags. | ఖాయం చేశారు. డ్రైవర్ బస్తాలు ఇవ్వవచ్చు. |  |  |
+| `doorMoneyDone` | You have the bag money. The driver is handing over the bags. | బస్తాల డబ్బు మీకు చేరింది. డ్రైవర్ బస్తాలు ఇస్తున్నారు. | money |  |
+| `refusedTitle` | The farmer did not take the bags | రైతు బస్తాలు తీసుకోలేదు |  |  |
+| `refuse_damaged` | A bag is torn, wet or damaged | బస్తా చిరిగింది, తడిసింది లేదా పాడైంది |  |  |
+| `refuse_wrong_item` | This is not what I ordered | నేను ఆర్డర్ చేసింది ఇది కాదు |  |  |
+| `refuse_expired` | A bag is too old or past its date | బస్తా పాతది లేదా గడువు ముగిసింది |  |  |
+| `refuse_changed_mind` | I do not want them any more | నాకు ఇవి ఇక వద్దు |  |  |
+| `refusedNoFault` | The driver keeps the delivery fee. You owe nothing. | డెలివరీ ఫీజు డ్రైవర్‌దే. మీరు ఏమీ ఇవ్వనవసరం లేదు. | money |  |
+| `refusedFault` | The driver keeps the delivery fee. When the bags are back, you give the farmer ₹{fee} for it. | డెలివరీ ఫీజు డ్రైవర్‌దే. బస్తాలు తిరిగి వచ్చాక, దాని కోసం మీరు రైతుకు ₹{fee} ఇవ్వాలి. | money |  |
+| `shopCancelFeeNote` | The farmer has paid the driver ₹{amount}. The driver keeps it, so you give that much back to the farmer yourself. | రైతు డ్రైవర్‌కు ₹{amount} చెల్లించారు. అది డ్రైవర్‌దే. కాబట్టి అంత డబ్బు మీరే రైతుకు తిరిగి ఇవ్వాలి. | money |  |
+| `feeFirstHow` | How you pay for a delivery | డెలివరీకి ఎలా చెల్లించాలి | money |  |
+| `feeFirstHow1` | When a driver is found, pay the driver the ₹{fee} delivery fee. The trip then starts. | డ్రైవర్ దొరికాక, డెలివరీ ఫీజు ₹{fee} డ్రైవర్‌కు చెల్లించండి. అప్పుడు ట్రిప్ మొదలవుతుంది. | money |  |
+| `feeFirstHow2` | At your door, check the bags. If they are good, pay the shop ₹{amount}. | మీ ఇంటి దగ్గర బస్తాలు చూడండి. బాగుంటే దుకాణానికి ₹{amount} చెల్లించండి. | money |  |
+| `feeFirstRuleKeep` | If you do not take the bags, or are not there, the driver keeps the fee. | మీరు బస్తాలు తీసుకోకపోయినా, అక్కడ లేకపోయినా, ఫీజు డ్రైవర్‌దే. | money |  |
+| `feeFirstRuleBad` | If a bag is bad or wrong, send it back. The shop then gives you the fee back. | బస్తా బాగాలేకపోయినా, వేరేది వచ్చినా తిరిగి పంపండి. అప్పుడు దుకాణం మీ ఫీజు తిరిగి ఇస్తుంది. | money; error |  |
+| `feeFirstFarmerNote` | You pay this to the driver before the trip starts. | ట్రిప్ మొదలయ్యే ముందు ఇది డ్రైవర్‌కు చెల్లించాలి. | money |  |
+| `feePayTitle` | Pay the driver ₹{fee} now | ఇప్పుడు డ్రైవర్‌కు ₹{fee} చెల్లించండి | money |  |
+| `feePayWhy` | The trip starts when the driver has the fee. You pay the shop ₹{amount} at the door, after checking the bags. | ఫీజు చేరాక డ్రైవర్ బయలుదేరతారు. బస్తాలు చూసిన తర్వాత, ఇంటి దగ్గర దుకాణానికి ₹{amount} చెల్లించండి. | money |  |
+| `feeSentWait` | You said ₹{fee} is sent. Waiting for {name} to check. | ₹{fee} పంపినట్లు చెప్పారు. {name} చూడటానికి వేచి ఉన్నాం. | money |  |
+| `feeRefusedFarmer` | The driver says the fee has not come. Check your UPI app. If it was not sent, pay again. | ఫీజు రాలేదని డ్రైవర్ చెబుతున్నారు. మీ UPI యాప్ చూడండి. డబ్బు వెళ్లకపోతే మళ్లీ చెల్లించండి. | money |  |
+| `feeDoneNext` | The driver has the fee. {shop} is getting your order ready. Keep ₹{amount} ready in your UPI for the door. | ఫీజు డ్రైవర్‌కు చేరింది. {shop} మీ ఆర్డర్ సిద్ధం చేస్తోంది. ఇంటి దగ్గర చెల్లించడానికి మీ UPIలో ₹{amount} ఉంచుకోండి. | money |  |
+| `feeBackCheck` | The first driver could not come and says your fee was sent back. If it has not come, report it below. | మొదటి డ్రైవర్ రాలేకపోయారు. మీ ఫీజు తిరిగి పంపామని చెబుతున్నారు. రాకపోతే కింద తెలపండి. | money; error |  |
+| `doorCheckTitle` | When the driver comes, check the bags first | డ్రైవర్ వచ్చాక, ముందు బస్తాలు చూడండి |  |  |
+| `doorCheckName` | The name and company on each bag are what you ordered. | ప్రతి బస్తా మీద పేరు, కంపెనీ మీరు ఆర్డర్ చేసినవే. |  |  |
+| `doorCheckCount` | You have all {count}. | మొత్తం {count} ఉన్నాయి. |  |  |
+| `doorCheckState` | No bag is torn, wet, opened or past its date. | ఏ బస్తా చిరగలేదు, తడవలేదు, తెరవలేదు, గడువు ముగియలేదు. |  |  |
+| `doorBagsGood` | The bags are good | బస్తాలు బాగున్నాయి |  |  |
+| `doorBagsBad` | I do not want to take them | నేను వీటిని తీసుకోను |  |  |
+| `doorPayLater` | Next you pay the shop ₹{amount}. Do not pay before you see the bags. | తర్వాత దుకాణానికి ₹{amount} చెల్లిస్తారు. బస్తాలు చూడకముందే చెల్లించకండి. | money |  |
+| `doorPayTitle` | Pay the shop ₹{amount} | దుకాణానికి ₹{amount} చెల్లించండి | money |  |
+| `doorSentWait` | You said ₹{amount} is paid. {shop} is checking. Your code for the driver comes here next. | ₹{amount} చెల్లించినట్లు చెప్పారు. {shop} చూస్తోంది. డ్రైవర్‌కు చెప్పే కోడ్ తర్వాత ఇక్కడే వస్తుంది. | money; code/OTP |  |
+| `doorRefusedFarmer` | The shop says your money has not come. Check your UPI app. If it was not sent, pay again. | మీ డబ్బు రాలేదని దుకాణం చెబుతోంది. మీ UPI యాప్ చూడండి. డబ్బు వెళ్లకపోతే మళ్లీ చెల్లించండి. | money |  |
+| `doorPaidCode` | The shop has your money. Tell the driver the delivery code and take your bags. | మీ డబ్బు దుకాణానికి చేరింది. డ్రైవర్‌కు డెలివరీ కోడ్ చెప్పి మీ బస్తాలు తీసుకోండి. | money; code/OTP |  |
+| `refuseWhy` | What is wrong? | ఏమైంది? | error |  |
+| `refuseNote` | Say more (if you want) | ఇంకా చెప్పండి (కావాలంటే) |  |  |
+| `refuseFeeBack` | The driver takes the bags back and keeps the ₹{fee} fee. {shop} then has to give you that ₹{fee} back. | డ్రైవర్ బస్తాలు తిరిగి తీసుకెళ్తారు. ₹{fee} ఫీజు డ్రైవర్‌దే. ఆ ₹{fee} {shop} మీకు తిరిగి ఇవ్వాలి. | money |  |
+| `refuseFeeLost` | The driver takes the bags back and keeps the ₹{fee} fee. You do not get it back. | డ్రైవర్ బస్తాలు తిరిగి తీసుకెళ్తారు. ₹{fee} ఫీజు డ్రైవర్‌దే. అది మీకు తిరిగి రాదు. | money |  |
+| `refuseSend` | Send the bags back | బస్తాలు తిరిగి పంపండి |  |  |
+| `refuseSent` | The driver will take the bags back to the shop. | డ్రైవర్ బస్తాలను తిరిగి దుకాణానికి తీసుకెళ్తారు. |  |  |
+| `driverFeeFirstLine` | You accept first. Then the farmer pays you the delivery fee, and you start. They pay the shop at the door. | ముందు మీరు అంగీకరించండి. తర్వాత రైతు మీకు డెలివరీ ఫీజు చెల్లిస్తారు, అప్పుడు బయలుదేరండి. బస్తాల డబ్బు ఇంటి దగ్గర దుకాణానికి చెల్లిస్తారు. | money |  |

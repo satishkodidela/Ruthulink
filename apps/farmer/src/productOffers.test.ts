@@ -1,4 +1,4 @@
-import { chooseOffer, offerOrderable } from './productOffers';
+import { chooseOffer, noOrderableOffer, offerOrderable } from './productOffers';
 
 const offer = (id: string, isOpen: boolean, qty = 10, pricePaise = 10000, outOfStock = false) => ({
   shop: { id, isOpen },
@@ -32,5 +32,21 @@ describe('product page offer choice (#404)', () => {
     expect(chooseOffer([empty, a], 'empty')?.shop.id).toBe('a');
     expect(offerOrderable(offer('x', true, 5, 0))).toBe(false);
     expect(offerOrderable(offer('x', true, 5, 100, true))).toBe(false);
+  });
+});
+
+describe('no orderable offer (#782)', () => {
+  it('is true when offers exist but all are closed / out of stock / unpriced', () => {
+    expect(noOrderableOffer([offer('a', false), offer('b', true, 0)])).toBe(true);
+    expect(noOrderableOffer([offer('a', true, 5, 0)])).toBe(true);
+    expect(noOrderableOffer([offer('a', true, 5, 100, true)])).toBe(true);
+  });
+
+  it('is false with no offers at all (that state has its own empty copy)', () => {
+    expect(noOrderableOffer([])).toBe(false);
+  });
+
+  it('is false when any offer can take the order', () => {
+    expect(noOrderableOffer([offer('a', false), offer('b', true)])).toBe(false);
   });
 });

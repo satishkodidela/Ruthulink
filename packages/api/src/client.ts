@@ -416,6 +416,22 @@ function cancelAndRefundOf(r: Row): Partial<Order> {
   };
 }
 
+const REFUSE_REASONS = ['damaged', 'wrong_item', 'expired', 'changed_mind'];
+
+/** Fee first, bags at the door. Always set, so a cleared value clears. */
+function feeFirstOf(r: Row): Partial<Order> {
+  if (r.pay_plan !== 'fee_first') return {};
+  const reason = str(r.refuse_reason);
+  return {
+    payPlan: 'fee_first',
+    driverUpiId: str(r.driver_upi_id) || undefined,
+    bagsPaidAt: str(r.bags_paid_at) || undefined,
+    refuseReason: REFUSE_REASONS.includes(reason) ? reason as Order['refuseReason'] : undefined,
+    refuseNote: str(r.refuse_note) || undefined,
+    feeBackAt: str(r.fee_back_at) || undefined,
+  };
+}
+
 export function normaliseOrder(raw: unknown): Order | null {
   const r = asRow(raw);
   const id = str(r.id);
@@ -443,6 +459,11 @@ export function normaliseOrder(raw: unknown): Order | null {
         qty: Math.max(0, Math.floor(num(i.qty))),
         pricePaise: Math.max(0, Math.round(num(i.pricePaise ?? i.price_paise))),
         weightKg: Math.max(0, num(i.weightKg ?? i.weight_kg)),
+        // #773 shop-only stock on hand; null stays null (unknown).
+        stockQty: numOrNull(i.stockQty ?? i.stock_qty) === null
+          ? null : Math.max(0, Math.floor(num(i.stockQty ?? i.stock_qty))),
+        stockOutOfStock: typeof (i.stockOutOfStock ?? i.stock_out_of_stock) === 'boolean'
+          ? Boolean(i.stockOutOfStock ?? i.stock_out_of_stock) : null,
       };
     }).filter((i) => i.productId || i.productName),
     itemTotalPaise: Math.max(0, Math.round(num(r.itemTotalPaise ?? r.item_total_paise))),
@@ -458,6 +479,7 @@ export function normaliseOrder(raw: unknown): Order | null {
     shopUpiId: str(r.shop_upi_id ?? r.shopUpiId) || undefined,
     shopPhone: str(r.shop_phone ?? r.shopPhone) || undefined,
     ...cancelAndRefundOf(r),
+    ...feeFirstOf(r),
     rejectReason: str(r.reject_reason ?? r.rejectReason) || undefined,
     disputeReason: str(r.dispute_reason ?? r.disputeReason) || undefined,
     ...(numOrNull(r.rating) !== null ? { rating: num(r.rating) } : {}),
@@ -540,6 +562,7 @@ export function normaliseDriver(raw: unknown): Driver | null {
     vehicleNumber: str(r.vehicleNumber ?? r.vehicle_number) || undefined,
     licenceNumber: str(r.licenceNumber ?? r.licence_number) || undefined,
     licenceExpiry: str(r.licenceExpiry ?? r.licence_expiry) || undefined,
+    upiId: str(r.upi_id) || undefined,
     licencePhotoUrl: str(r.licencePhotoUrl ?? r.licence_photo_url) || undefined,
     ...optNum('rating', r.rating),
     ...optNum('ratingCount', r.ratingCount ?? r.rating_count),

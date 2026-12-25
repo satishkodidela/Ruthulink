@@ -1,16 +1,16 @@
 """Auto-assign trips (#49): who a trip is offered to right now.
 
 Nullable columns only, so existing orders read as "no one-driver offer"
-and keep today's broadcast. Guarded like 0004-0023: fresh DBs get them
+and keep today's broadcast. Guarded like 0004-0026: fresh DBs get them
 from create_all metadata. The driver FK is Postgres-only (SQLite cannot
 ALTER one in), as in 0019.
-Revision ID: 0024
+Revision ID: 0027
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0024"
-down_revision = "0023"
+revision = "0027"
+down_revision = "0026"
 branch_labels = None
 depends_on = None
 

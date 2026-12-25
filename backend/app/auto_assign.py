@@ -5,7 +5,8 @@ time instead of alerting every eligible driver at once:
 
 1. Rank the drivers who could take it (same eligibility as the broadcast:
    approved, online, licence valid, within radius, room in the vehicle, not
-   the farmer, not one who already had it): nearest home village to the shop
+   the farmer, not one who already had it, and for a fee-first trip only
+   drivers with a UPI ID): nearest home village to the shop
    first, then rating, then free space.
 2. Offer it to the first one for AUTO_ASSIGN_WINDOW_SECONDS. Only that
    driver sees it in their offers and only they can accept it meanwhile.
@@ -23,6 +24,7 @@ import json, math
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import update
 from .config import settings
+from .door_payment import fee_first
 from .models import Order
 from .services import (alert_drivers, aware, driver_home, driver_load_kg,
                        eligible_drivers, haversine_km, notify)
@@ -124,8 +126,11 @@ async def offer_next(session, o, shop, exclude_driver_id=None, now=None):
     exclude_driver_id = exclude_driver_id or released
     count = o.offer_count or 0
     if settings.auto_assign_enabled and count < settings.auto_assign_max_drivers:
+        # Fee first: the farmer pays the driver's fee by UPI before the trip,
+        # so a driver with no UPI ID can't accept it. Don't spend a window
+        # on them (they still see it in the broadcast and are asked to add one).
         drivers = [d for d in await eligible_drivers(session, o, shop, exclude_driver_id)
-                   if d.id not in tried]
+                   if d.id not in tried and (d.upi_id or not fee_first(o))]
         if drivers:
             best = (await rank_drivers(session, shop, drivers))[0]
             window = settings.auto_assign_window_seconds

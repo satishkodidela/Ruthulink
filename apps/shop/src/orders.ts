@@ -1,7 +1,7 @@
 // Pure order helpers for the shop app: what needs the shop's attention,
 // list filters, deadlines and server-error messages. No React/native
 // imports so they are unit-testable.
-import { refundOpen, type DaySales as ServerDaySales, type Order, type OrderState } from '@rythulink/api';
+import { isFeeFirst, refundOpen, type DaySales as ServerDaySales, type Order, type OrderState } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
 export type OrderFilter = 'all' | 'new' | 'payment' | 'pack' | 'handover';
@@ -21,11 +21,21 @@ export const FILTER_LABEL: Record<OrderFilter, TranslationKey> = {
   handover: 'filterHandover',
 };
 
+/** Fee first: the farmer says the bags are paid at the door, so a farmer and
+ *  a driver are standing there until the shop answers. */
+export const doorMoneyToCheck = (o: Order) =>
+  isFeeFirst(o) && o.state === 'out_for_delivery' && !o.bagsPaidAt && Boolean(o.paymentDeclared);
+
+/** Fee first: the bag money has still to come to the shop. */
+export const bagsUnpaid = (o: Pick<Order, 'payPlan' | 'bagsPaidAt'>) => isFeeFirst(o) && !o.bagsPaidAt;
+
 /** True when the shop has to do something now (not waiting on others). */
 export function needsShopAction(o: Order): boolean {
   if (refundOpen(o)) return true; // the farmer's money has to go back (#710)
   if (o.state === 'requested' || o.state === 'paid' || o.state === 'ready' || o.state === 'returning') return true;
-  return o.state === 'awaiting_payment' && Boolean(o.paymentDeclared);
+  if (doorMoneyToCheck(o)) return true;
+  // Fee first, this payment is the driver's to check, not the shop's.
+  return o.state === 'awaiting_payment' && !isFeeFirst(o) && Boolean(o.paymentDeclared);
 }
 
 /** The shop's next step for an order, or null when it waits on others. */
@@ -33,10 +43,13 @@ export function nextStepKey(o: Order): TranslationKey | null {
   switch (o.state) {
     case 'requested': return 'stepAcceptOrReject';
     case 'awaiting_driver': return 'stepWaitDriver';
-    case 'awaiting_payment': return o.paymentDeclared ? 'stepCheckPayment' : 'stepWaitPayment';
-    case 'paid': return 'stepPack';
+    case 'awaiting_payment': if (isFeeFirst(o)) return 'stepWaitFee';
+      return o.paymentDeclared ? 'stepCheckPayment' : 'stepWaitPayment';
+    case 'paid': return isFeeFirst(o) ? 'stepPackDoor' : 'stepPack';
     case 'ready': return o.fulfilment === 'delivery' ? 'stepHandoverDriver' : 'stepHandoverFarmer';
-    case 'out_for_delivery': return 'stepWithDriver';
+    case 'out_for_delivery':
+      if (doorMoneyToCheck(o)) return 'stepCheckDoorMoney';
+      return bagsUnpaid(o) ? 'stepWaitDoorMoney' : 'stepWithDriver';
     case 'returning': return 'confirmReturn';
     default: return refundOpen(o) ? 'stepGiveRefund' : null;
   }
@@ -49,7 +62,7 @@ const PRIORITY: Partial<Record<OrderState, number>> = {
 /** Most urgent first (new requests, then payments to check, packing,
  *  handover); keeps the server's newest-first order within each group. */
 export function sortByUrgency(orders: Order[]): Order[] {
-  const rank = (o: Order) => (needsShopAction(o) ? (PRIORITY[o.state] ?? 4) : 5);
+  const rank = (o: Order) => (doorMoneyToCheck(o) ? -1 : needsShopAction(o) ? (PRIORITY[o.state] ?? 4) : 5);
   return orders
     .map((o, i) => ({ o, i }))
     .sort((a, b) => rank(a.o) - rank(b.o) || a.i - b.i)
@@ -76,7 +89,7 @@ export function knownOrderWeightKg(order: Pick<Order, 'items'>): number | null {
 export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
   if (filter === 'all') return orders;
   const states = FILTER_STATES[filter];
-  return orders.filter((o) => states.includes(o.state) || (filter === 'payment' && refundOpen(o)));
+  return orders.filter((o) => states.includes(o.state) || (filter === 'payment' && (refundOpen(o) || doorMoneyToCheck(o))));
 }
 
 /** Orders the shop may still call off: accepted, with the bags in the shop. */
@@ -85,8 +98,12 @@ export const canShopCancel = (o: Pick<Order, 'state'>) => SHOP_CANCELLABLE.inclu
 
 /** What the shop must know or answer about the money before cancelling
  *  (#710): `owed` it confirmed the payment, `ask` the farmer says they paid,
- *  `none` nothing was paid. */
-export function cancelMoneyStep(o: Pick<Order, 'state' | 'paymentDeclared'>): 'owed' | 'ask' | 'none' {
+ *  `none` nothing was paid, `fee` only the driver's fee was: the driver
+ *  keeps it, so the shop that cancels gives it back. */
+export function cancelMoneyStep(
+  o: Pick<Order, 'state' | 'paymentDeclared' | 'payPlan' | 'feeReceived'>,
+): 'owed' | 'ask' | 'none' | 'fee' {
+  if (isFeeFirst(o)) return o.feeReceived || o.paymentDeclared ? 'fee' : 'none';
   if (o.state === 'paid' || o.state === 'ready') return 'owed';
   return o.paymentDeclared ? 'ask' : 'none';
 }
@@ -141,6 +158,8 @@ export function isToday(createdAt: string, now = new Date()): boolean {
 
 /** Order states that count as a sale (paid, whether or not handed over yet). */
 export const SALE_STATES: readonly OrderState[] = ['paid', 'ready', 'collected', 'delivered', 'out_for_delivery'];
+/** Bags still to be paid for at the door are not sold yet. */
+export const isSale = (o: Order) => SALE_STATES.includes(o.state) && !(bagsUnpaid(o) && o.state !== 'delivered');
 
 const WEEKDAY_KEYS = ['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat'] as const;
 
@@ -163,7 +182,7 @@ export function salesByDay(orders: Order[], now = new Date()): DaySales[] {
     days.push({ labelKey: back === 0 ? 'todayShort' : WEEKDAY_KEYS[d.getDay()]!, paise: 0 });
   }
   for (const o of orders) {
-    if (!SALE_STATES.includes(o.state)) continue;
+    if (!isSale(o)) continue;
     let index: number;
     if (o.createdAt.startsWith('today')) {
       index = 6;

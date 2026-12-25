@@ -33,8 +33,24 @@ describe('response mappers (live row shapes)', () => {
       created_at: '2026-12-17T10:00:00Z', reject_reason: null,
     });
     expect(order?.shopUpiId).toBe('shop@okbank');
-    expect(order?.items[0]).toEqual({ productId: 'p', productName: 'DAP', qty: 2, pricePaise: 100, weightKg: 50 });
+    expect(order?.items[0]).toEqual({
+      productId: 'p', productName: 'DAP', qty: 2, pricePaise: 100, weightKg: 50,
+      stockQty: null, stockOutOfStock: null,
+    });
     expect(order?.rejectReason).toBeUndefined();
+  });
+
+  it('maps shop-only stock on hand per line, null stays unknown (#773)', () => {
+    const order = normaliseOrder({
+      id: 'uuid-3', state: 'requested', fulfilment: 'pickup',
+      items: [
+        { product_id: 'p', product_name: 'DAP', qty: 4, price_paise: 100, weight_kg: 50, stock_qty: 2, stock_out_of_stock: false },
+        { product_id: 'q', product_name: 'MOP', qty: 1, price_paise: 100, weight_kg: 50, stock_qty: null, stock_out_of_stock: null },
+        { product_id: 'r', product_name: 'SSP', qty: 1, price_paise: 100, weight_kg: 50, stockQty: 9, stockOutOfStock: true },
+      ],
+    });
+    expect(order?.items.map((i) => [i.stockQty, i.stockOutOfStock]))
+      .toEqual([[2, false], [null, null], [9, true]]);
   });
 });
 

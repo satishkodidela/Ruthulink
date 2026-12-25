@@ -228,8 +228,8 @@ async def test_turning_off_mid_offer_broadcasts_at_window_end(ctx, farmer, shop,
     assert sorted((await alerted(ctx, oid))[1:]) == ["u-d1", "u-d2"]
 
 
-def test_migration_0024_down_and_up(tmp_path):
-    """0024 removes and restores the four offer columns (SQLite rebuilds the
+def test_migration_0027_down_and_up(tmp_path):
+    """0027 removes and restores the four offer columns (SQLite rebuilds the
     table, since a DB built from today's models has the driver FK)."""
     import os, pathlib, sqlite3, subprocess, sys
     backend = pathlib.Path(__file__).parents[1]
@@ -240,5 +240,28 @@ def test_migration_0024_down_and_up(tmp_path):
     want = {"offer_driver_id", "offer_expires_at", "offer_tried", "offer_count"}
     cols = lambda: {r[1] for r in sqlite3.connect(db).execute("PRAGMA table_info(orders)")} & want
     run("upgrade", "head"); assert cols() == want
-    run("downgrade", "0023"); assert cols() == set()
+    run("downgrade", "0026"); assert cols() == set()
     run("upgrade", "head"); assert cols() == want
+
+
+async def test_fee_first_trip_skips_driver_without_upi(ctx, farmer, shop, auto_on):
+    """Fee first: the farmer pays the driver by UPI before the trip, so the
+    one-driver window goes to the nearest driver who has a UPI ID."""
+    async with ctx["maker"]() as s:
+        (await s.get(Driver, "d1")).upi_id = None
+        (await s.get(Driver, "d2")).upi_id = "imran@okbank"
+        await s.commit()
+    c = ctx["client"]
+    r = await c.post(f"{API}/orders", headers=farmer, json={
+        "shop_id": "s1", "fulfilment": "delivery", "village_id": "v1", "address": "x",
+        "pay_plan": "fee_first", "items": [{"product_id": "p7", "qty": 2}]})
+    assert r.status_code == 201, r.text
+    oid = r.json()["id"]
+    assert (await c.post(f"{API}/orders/{oid}/accept", headers=shop)).status_code == 200
+    await relay_once(ctx["maker"])
+    o = await order(ctx, oid)
+    assert o.offer_driver_id == "d2" and await alerted(ctx, oid) == ["u-d2"]
+    # A plain (pay-the-shop) trip still goes to the nearest driver, UPI or not.
+    plain = await new_trip(c, farmer, shop)
+    await relay_once(ctx["maker"])
+    assert (await order(ctx, plain)).offer_driver_id == "d1"
