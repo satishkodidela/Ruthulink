@@ -112,6 +112,9 @@ TEXT = {
     "cancelled_refund": {
         "en": ("The shop cancelled your order", "The shop has to give you ₹{amount} back."),
         "te": ("దుకాణం మీ ఆర్డర్ రద్దు చేసింది", "దుకాణం మీకు ₹{amount} తిరిగి ఇవ్వాలి.")},
+    "bill_added": {
+        "en": ("Your bill is here", "{shop} added the bill photo. Open the order to see it or share it."),
+        "te": ("మీ బిల్లు వచ్చింది", "{shop} బిల్లు ఫోటో జోడించింది. చూడటానికి లేదా పంపడానికి ఆర్డర్ తెరవండి.")},
     "refund_given": {
         "en": ("Did you get your money back?", "The shop says it gave you ₹{amount}. Open the order and tell us."),
         "te": ("మీ డబ్బు తిరిగి వచ్చిందా?", "₹{amount} ఇచ్చామని దుకాణం చెబుతోంది. ఆర్డర్ తెరిచి మాకు చెప్పండి.")},
