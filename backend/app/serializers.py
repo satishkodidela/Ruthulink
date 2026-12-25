@@ -2,6 +2,7 @@ from datetime import timedelta as _timedelta
 from .config import settings as _settings
 from .services import haversine_km, aware as _aware
 
+from .door_payment import code_visible, paying_fee, refund_amount
 def iso(dt): return dt.isoformat() if dt else None
 
 def return_after(o):
@@ -63,6 +64,14 @@ def stock_out(st):
             "out_of_stock": st.out_of_stock, "outOfStock": st.out_of_stock, "updated_at": iso(st.updated_at),
             "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at)}
 
+def bag_photo_out(b):
+    """Public shape. Every word here is the shop's own, typed from the bag."""
+    base = f"/api/v1/bag-photos/{b.id}"
+    return {"id": b.id, "shopId": b.shop_id, "productId": b.product_id, "company": b.company,
+            "batchNo": b.batch_no, "printedPricePaise": b.printed_price_paise,
+            "takenAt": iso(b.created_at), "thumbUrl": f"{base}/thumb", "frontUrl": f"{base}/front",
+            "labelUrl": f"{base}/label" if b.label_upload_id else None}
+
 # Trip states in which the assigned driver shares a live position (#39).
 LIVE_LOCATION_STATES = ("paid", "ready", "out_for_delivery", "returning")
 
@@ -79,7 +88,7 @@ def driver_out(d):
     return {"id": d.id, "name": d.name, "phone": d.phone, "vehicle_type": d.vehicle_type, "vehicleType": d.vehicle_type,
             "capacity_kg": d.capacity_kg, "capacityKg": d.capacity_kg, "is_online": d.is_online, "isOnline": d.is_online,
             "status": d.status, "approved": d.status == "approved", "village_id": d.village_id, "villageId": d.village_id,
-            "licence_photo_url": d.licence_photo_url,
+            "licence_photo_url": d.licence_photo_url, "upi_id": d.upi_id or "",
             "vehicle_number": d.vehicle_number or "", "vehicleNumber": d.vehicle_number or "",
             "licence_number": d.licence_number or "", "licenceNumber": d.licence_number or "",
             "licence_expiry": d.licence_expiry.isoformat() if d.licence_expiry else None,
@@ -88,28 +97,44 @@ def driver_out(d):
 
 def refund_out(o):
     """What the shop still owes the farmer and how far it is (#710). The
-    delivery fee is between farmer and driver, so it is never part of it."""
+    delivery fee is between farmer and driver, so it is part of it only when
+    the shop wasted a fee paid first (door_payment.refund_amount)."""
     status = o.refund_status if o.refund_status != "not_due" else None
-    return {"refund_status": status, "refund_paise": o.item_total_paise if status else 0,
+    return {"refund_status": status, "refund_paise": refund_amount(o) if status else 0,
             "refund_method": o.refund_method if status else None,
             "refund_updated_at": iso(o.refund_updated_at) if status else None,
             "cancel_reason": o.cancel_reason, "cancelled_by": o.cancelled_by,
             "payment_refused": o.payment_refused_at is not None}
 
-def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
+def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None,
+              stock_by_product=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
     *other* party must present, so they are never serialised to the verifier:
     pickup_code -> farmer (+assigned driver once paid, to show at shop);
     delivery_otp -> farmer only. Unassigned drivers browsing offers get no
-    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted."""
+    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted.
+
+    stock_by_product (#773): {product_id: ShopStock} for the order's own
+    shop, passed only for the shop viewer so a requested order can show
+    stock on hand vs ordered qty before Accept. Read-only display data;
+    absent row / other viewers -> null, never an invented number."""
+    def stock_fields(i):
+        row = (stock_by_product or {}).get(i.product_id) if viewer == "shop" else None
+        qty = row.qty if row else None
+        out = bool(row.out_of_stock) if row else None
+        return {"stock_qty": qty, "stockQty": qty,
+                "stock_out_of_stock": out, "stockOutOfStock": out}
     items = [{"product_id": i.product_id, "productId": i.product_id, "product_name": i.product_name,
               "productName": i.product_name, "qty": i.qty, "price_paise": i.price_paise, "pricePaise": i.price_paise,
-              "weight_kg": i.weight_kg, "weightKg": i.weight_kg} for i in o.items]
+              "weight_kg": i.weight_kg, "weightKg": i.weight_kg, **stock_fields(i)} for i in o.items]
     full = viewer in ("farmer", "admin")
     offer = viewer == "driver_offer"
     pickup = o.pickup_code if (full or (viewer == "driver" and o.state in
                                         ("paid", "ready", "out_for_delivery"))) else ""
-    delivery_otp = o.delivery_otp if full else ""
+    # Fee first: the farmer too sees the code only once the shop has the money.
+    delivery_otp = o.delivery_otp if full and code_visible(o) else ""
+    # Only while the fee is being paid, and only to the farmer who pays it.
+    driver_upi = (driver.upi_id or "") if (driver and full and paying_fee(o)) else ""
     # Google-only farmers have no login phone; use the contact mobile they gave (#269).
     farmer_phone = (farmer.phone or farmer.contact_phone or "") if (farmer and not offer) else ""
     farmer_name = (farmer.name or "") if (farmer and not offer) else ""
@@ -149,6 +174,10 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "items": items, "item_total_paise": o.item_total_paise, "itemTotalPaise": o.item_total_paise,
             "delivery_fee_paise": o.delivery_fee_paise, "deliveryFeePaise": o.delivery_fee_paise,
             "payment_method": o.payment_method, "paymentMethod": o.payment_method,
+            "pay_plan": o.pay_plan, "driver_upi_id": driver_upi,
+            "fee_back_at": iso(o.fee_back_at) if show_report else None,
+            "bags_paid_at": iso(o.bags_paid_at), "refuse_reason": o.refuse_reason if show_report else None,
+            "refuse_note": o.refuse_note if show_report else None,
             "payment_declared": o.payment_declared, "pickup_code": pickup, "pickupCode": pickup,
             "delivery_otp": delivery_otp, "deliveryOtp": delivery_otp, "address": address,
             "bill_photo_url": bill, "billPhotoUrl": bill,

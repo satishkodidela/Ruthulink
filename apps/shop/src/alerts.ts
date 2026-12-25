@@ -61,7 +61,7 @@ export async function enableOrderAlerts(): Promise<boolean> {
         const projectId = extra?.eas?.projectId;
         const token = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
         if (token?.data) {
-          await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token: token.data }) });
+          await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token: token.data, lang: useLangStore.getState().lang }) });
         }
       } catch { /* push is a bonus; in-app ringing still works */ }
     }

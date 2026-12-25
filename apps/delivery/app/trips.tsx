@@ -82,7 +82,9 @@ export default function Trips() {
           <Notice icon="wifi-off">{t('offline')}</Notice>
           {/* #378: offline here was a dead end — explain and let the driver
               go online in one tap instead of hunting for the Home switch. */}
-          <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck"
+          {/* #799: offline title must not say "Stay online" (that is noTrips,
+              kept for the online zero-offers state below). */}
+          <EmptyState title={t('noTripsOffline')} hint={t('goOnlineHint')} kind="truck"
             actionLabel={t('goOnline')} actionIcon="wifi"
             onAction={() => change(true)} />
         </>

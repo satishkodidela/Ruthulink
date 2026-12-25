@@ -55,8 +55,16 @@ export interface ProductShopOffer {
 export interface ShopStockRow {
   product: Product; stock: ShopStock;
 }
-export interface OrderItem { productId: string; productName: string; qty: number; pricePaise: number; weightKg: number; }
+export interface OrderItem {
+  productId: string; productName: string; qty: number; pricePaise: number; weightKg: number;
+  /** Shop viewer only (#773): this shop's stock on hand for the line, so a
+   *  requested order shows shortfall before Accept. null/absent = unknown
+   *  (no stock row, older server, or not the shop) — never invented. */
+  stockQty?: number | null;
+  stockOutOfStock?: boolean | null;
+}
 export type RefundStatus = 'due' | 'given' | 'received' | 'not_received';
+export type RefuseReason = 'damaged' | 'wrong_item' | 'expired' | 'changed_mind';
 export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;
   villageId: string; villageName: string; fulfilment: Fulfilment; state: OrderState;
@@ -73,6 +81,17 @@ export interface Order {
   cancelReason?: string; cancelledBy?: 'farmer' | 'shop' | 'admin';
   /** The shop said the payment the farmer declared has not come. */
   paymentRefused?: boolean;
+  /** "fee_first": the delivery fee to the driver before the trip, the bags to
+   *  the shop at the door. Absent: the shop is paid before the bags leave. */
+  payPlan?: 'fee_first';
+  /** Farmer only, while the fee is being paid. */
+  driverUpiId?: string;
+  /** Fee first: when the shop said the bag money came. No code before this. */
+  bagsPaidAt?: string;
+  /** Why the farmer sent the bags back at the door. */
+  refuseReason?: RefuseReason; refuseNote?: string;
+  /** A driver handed the trip back and said the fee was sent back. */
+  feeBackAt?: string;
   /** Money the shop has to give back. The app only records it. */
   refundStatus?: RefundStatus; refundPaise?: number; refundMethod?: 'upi' | 'cash';
   rejectReason?: string; disputeReason?: string; rating?: number;
@@ -115,6 +134,8 @@ export interface Driver {
   id: string; name: string; phone: string; vehicleType: string; capacityKg: number;
   isOnline: boolean; approved: boolean; villageId: string;
   status?: string;
+  /** Where farmers send the fee when it is paid first. */
+  upiId?: string;
   vehicleNumber?: string; licenceNumber?: string; licenceExpiry?: string;
   /** Signed /files link to the licence photo (admin and the driver only). */
   licencePhotoUrl?: string;
@@ -132,6 +153,14 @@ export interface DriverEarnings { from: string; to: string; days: DayEarnings[];
 export interface SalesBucket { orders: number; salesPaise: number }
 export interface DaySales extends SalesBucket { date: string }
 export interface ShopSales { from: string; to: string; days: DaySales[]; totals: SalesBucket }
+export const isFeeFirst = (o: Pick<Order, 'payPlan'>) => o.payPlan === 'fee_first';
+/** Words for an order's state. Fee first, "Paid" would tell a shop or a
+ *  driver that the bags are paid for when only the delivery fee is. */
+export function orderStateKey(o: Pick<Order, 'state' | 'payPlan'>): `state_${OrderState}` | 'state_awaiting_fee' | 'state_fee_paid' {
+  if (isFeeFirst(o) && o.state === 'awaiting_payment') return 'state_awaiting_fee';
+  if (isFeeFirst(o) && o.state === 'paid') return 'state_fee_paid';
+  return `state_${o.state}`;
+}
 /** The shop still has to give the farmer's money back. */
 export const refundOpen = (o: Pick<Order, 'refundStatus'>) =>
   o.refundStatus === 'due' || o.refundStatus === 'not_received';

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -8,10 +8,11 @@ import {
 import { useT } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, fetchMyDriver, isNetworkError, isValidIndianPhone,
-  normaliseIndianPhone, useSession, googleErrorKey, loginWithGoogle, type AuthResult,
+  normaliseIndianPhone, useSession, googleErrorKey, loginWithGoogle, savedLoginRoute, type AuthResult,
   loginWithPassword, registerWithPassword, resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
 import { DEMO_PHONE, MY_DRIVER } from '../src/lib';
+import { initAppPersistence } from '../src/persist';
 
 export default function Index() {
   const { t } = useT();
@@ -28,6 +29,21 @@ export default function Index() {
   const [linkFailed, setLinkFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // The phone keeps the login, so an opening app goes straight in. Until
+  // that is known the form stays hidden: nobody retypes a password for nothing.
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    let shown = true;
+    void savedLoginRoute({
+      hydrated: initAppPersistence(), demo: DEMO_MODE, fetchProfile: fetchMyDriver, noProfileRoute: '/register',
+    }).then((route) => {
+      if (!shown) return;
+      if (route) router.replace(route);
+      else setChecking(false);
+    });
+    return () => { shown = false; };
+    // Once per opening of this screen.
+  }, []);
 
   // Existing account (password or Google): route by driver profile status.
   const routeExisting = async () => {
@@ -95,6 +111,15 @@ export default function Index() {
     } finally { busyRef.current = false; setBusy(false); }
   };
 
+  if (checking) {
+    return (
+      <Screen>
+        <AppHeader eyebrow={t('greeting')} title={t('appDelivery')} />
+        <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+      </Screen>
+    );
+  }
+
   return (
     <Screen bottom={
       <PrimaryButton label={busy ? t('loading') : mode === 'register' ? t('createAccount') : mode === 'reset' ? t('resetSubmit') : t('login')}
@@ -148,7 +173,9 @@ export default function Index() {
             onPress={() => { setError(''); setLinkFailed(false); setPassword(''); setMode('reset'); }} />
         ) : null}
       </FadeInView>
-      <Banner index={3} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />
+      {/* Driver pitch, not farmer promo copy (#792, cf. #784): promoTitle
+          ("Licensed shops, honest prices") pitches shop prices to the driver. */}
+      <Banner index={3} icon="truck-delivery-outline" title={t('driverPromoTitle')} subtitle={t('deliveryHomeSub')} />
     </Screen>
   );
 }

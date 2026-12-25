@@ -87,6 +87,16 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
   The platform never moves the money, it only records it. refund_paise is the
   item total; the delivery fee is between farmer and driver.
 - GET /driver/offers ; POST /orders/{id}/driver-accept (driver; capacity check)
+- Fee first, bags at the door (delivery only; `pay_plan: "fee_first"` on POST /orders, null = the shop is
+  paid before the bags leave). RUTHU holds no money. awaiting_payment asks for the delivery fee: the farmer
+  sees `driver_upi_id`, POST /pay {method: upi} declares it, the driver answers with POST /confirm-fee
+  (-> paid, `fee_received`) or POST /fee-not-received. The driver needs `upi_id` (register, PATCH /drivers/me)
+  to accept. At out_for_delivery /pay declares the bag money and the shop answers with /confirm-payment
+  (sets `bags_paid_at`, state unchanged) or /payment-not-received. `delivery_otp` stays empty and /deliver
+  answers 409 until `bags_paid_at` is set. POST /orders/{id}/refuse {reason: damaged|wrong_item|expired|
+  changed_mind, note?} (farmer, at the door, before paying) -> returning. The driver keeps the fee; for every
+  reason but changed_mind the shop owes it (`refund_paise`), as it does after its own shop-cancel.
+  /driver-release needs fee_returned: true once a fee was sent; the next driver's fee is paid afresh.
 - POST /orders/{id}/driver-location {lat, lng} (assigned driver; only while paid/ready/out_for_delivery/returning; keeps the latest point only). Orders show `driver_location {lat, lng, at}` to that farmer, shop, driver and admin during those states, else null.
 - POST /orders/{id}/arriving (assigned driver, out_for_delivery) -> {sent, already_sent}: pushes "Driver is close" to the farmer once per trip.
 - POST /orders/{id}/pay {method: upi|cash} (farmer declares; cash pickup only)
@@ -120,7 +130,7 @@ update: stock never goes negative, two orders never take the same stock.
 ## Driver
 - POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?, village_id?}
 - GET /drivers/me ; PATCH /drivers/me {is_online, capacity_kg, vehicle_type}
-- GET /drivers/me/earnings?days=7 (1-31) -> {timezone, from, to, days:[{date, trips, earned_paise, received_paise, pending_paise, cash_paise, upi_paise}], totals:{...}}. Counts delivered trips on the IST day they were delivered; returned trips are left out until #60 is decided.
+- GET /drivers/me/earnings?days=7 (1-31) -> {timezone, from, to, days:[{date, trips, earned_paise, received_paise, pending_paise, cash_paise, upi_paise}], totals:{...}}. Counts delivered trips on the IST day they were delivered; a returned trip counts only when its fee was paid first (#60).
 
 ## Admin (Bearer JWT, role admin)
 - GET /admin/shops?status= (full rows incl. upi/document) ;
@@ -153,5 +163,13 @@ update: stock never goes negative, two orders never take the same stock.
   entity, entity_id, detail, created_at}]
 
 ## Uploads
+- POST /shops/me/stock/{product_id}/bag-photo {upload_id, label_upload_id?,
+  company, batch_no? | no_batch:true, printed_price_paise} -> bag photo (#798).
+  Own upload, under an hour old, JPEG/PNG/WebP, product already in stock, not
+  urea. The server keeps a clean JPEG without location. `state`: live |
+  replaced | held (same file as another shop) | hidden (by admin)
+- GET /shops/me/bag-photos -> newest photo per product, with state and reason
+- GET /bag-photos/{id}/{thumb|front|label} -> public JPEG, live photos only.
+  Company, batch and price are the shop's words: never show them as verified
 - POST /uploads {filename, content_type} -> {upload_url, file_url}
   (private storage; mock returns local URL when no keys)

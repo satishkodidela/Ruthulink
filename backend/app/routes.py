@@ -2,7 +2,7 @@ import hmac, secrets
 from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select, func, delete, update, or_, case
+from sqlalchemy import select, func, delete, update, and_, or_, case
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
@@ -14,11 +14,14 @@ from .google_auth import verify_google_id_token, GoogleAuthError, configured_cli
 from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, normalize_vehicle_type, VEHICLE_TYPES, ist_today, driver_licence_expired, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
-from .farmer_alerts import alert_for_change, farmer_note
+from .farmer_alerts import FEE_RETURNED, alert_for_change, farmer_note
+from .door_payment import REFUSE_REASONS, clear_payment, code_visible, fee_first, paying_bags, refund_amount
+from .trade_alerts import driver_alert, shop_alert, status_note, trade_note
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
 from .payments import adapter_status
+from .bag_photos import clean_photo, UnreadablePhoto, PHOTO_TYPES
 
 router = APIRouter(prefix="/api/v1")
 ANY = require("farmer", "shop", "driver", "admin")
@@ -64,12 +67,30 @@ def with_address_flags(d, o, prior, viewer):
     d["prior_address_flag"] = d["priorAddressFlag"] = prior.get(o.id)
     return d
 
+async def shop_stock_map(session, orders, viewer):
+    """#773: {(shop_id, product_id): ShopStock} for the shop viewer only,
+    so requested orders can show stock on hand vs ordered qty before
+    Accept. One batched query; other viewers get {} (fields stay null)."""
+    if viewer != "shop" or not orders: return {}
+    shop_ids = {o.shop_id for o in orders}
+    product_ids = {i.product_id for o in orders for i in o.items}
+    if not product_ids: return {}
+    rows = (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id.in_(shop_ids),
+        ShopStock.product_id.in_(product_ids)))).scalars().all()
+    return {(r.shop_id, r.product_id): r for r in rows}
+
+def stock_for(stock_map, o):
+    return {pid: row for (sid, pid), row in stock_map.items() if sid == o.shop_id}
+
 async def enrich(session, o, viewer=None):
     farmer = await session.get(User, o.farmer_id); shop = await session.get(Shop, o.shop_id)
     village = await session.get(Village, o.village_id) if o.village_id else None
     driver = await session.get(Driver, o.driver_id) if o.driver_id else None
     prior = await prior_address_flags(session, [o], viewer)
-    return with_address_flags(order_out(o, farmer, shop, village, driver, viewer=viewer), o, prior, viewer)
+    stock = stock_for(await shop_stock_map(session, [o], viewer), o)
+    return with_address_flags(order_out(o, farmer, shop, village, driver, viewer=viewer,
+                                        stock_by_product=stock), o, prior, viewer)
 
 async def enrich_many(session, orders, viewer=None):
     """Batched enrich: 4 IN queries total instead of 4 per order."""
@@ -84,8 +105,10 @@ async def enrich_many(session, orders, viewer=None):
     villages = await by_id(Village, [o.village_id for o in orders])
     drivers = await by_id(Driver, [o.driver_id for o in orders])
     prior = await prior_address_flags(session, orders, viewer)
+    stock_map = await shop_stock_map(session, orders, viewer)
     return [with_address_flags(order_out(o, farmers.get(o.farmer_id), shops.get(o.shop_id),
-                                         villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer),
+                                         villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer,
+                                         stock_by_product=stock_for(stock_map, o)),
                                o, prior, viewer)
             for o in orders]
 
@@ -182,6 +205,7 @@ async def my_driver(session, user):
 
 def payment_confirmed(o, state=None):
     """The shop has said the farmer's money came, and the bags are not handed over yet."""
+    if fee_first(o): return o.bags_paid_at is not None
     s = state or o.state
     return s in ("paid", "ready", "out_for_delivery", "returning") or (
         s == "awaiting_driver" and o.previous_state in ("paid", "ready"))
@@ -206,12 +230,16 @@ async def transition(session, o, state, actor, detail="", event_type=None):
     # never about something the farmer just did.
     alert = None if actor is not None and actor.id == o.farmer_id else alert_for_change(o, old, state, event_type)
     notes = [farmer_note(o, alert, shop)] if alert else []
-    if shop and shop.owner_id and shop.owner_id != o.farmer_id:
-        notes.append(note(shop.owner_id, "Order update", f"Order {state}", o.id))
+    # The shop and the driver get plain words too, and not for their own taps.
+    actor_id = actor.id if actor is not None else None
+    if shop and shop.owner_id and shop.owner_id not in (o.farmer_id, actor_id):
+        key = shop_alert(o, old, state, event_type, by_farmer=actor_id == o.farmer_id)
+        if key: notes.append(trade_note(shop.owner_id, key, o, shop))
     if o.driver_id:
         drv = await session.get(Driver, o.driver_id)
-        if drv and drv.user_id:
-            notes.append(note(drv.user_id, "Order update", f"Order {state}", o.id))
+        key = driver_alert(o, old, state)
+        if key and drv and drv.user_id and drv.user_id != actor_id:
+            notes.append(trade_note(drv.user_id, key, o, shop))
     await emit_order(session, o, event_type or ORDER_EVENTS.get(state, f"order.{state}.v1"),
                      notifications=notes, from_state=old, detail=detail)
 
@@ -721,6 +749,8 @@ async def create_order(body: OrderCreate, response: Response, user: User = Depen
         raise HTTPException(422, "delivery_slot must be asap, morning or evening")
     if body.delivery_slot is not None and body.fulfilment != "delivery":
         raise HTTPException(422, "delivery_slot is for delivery orders only")
+    if body.pay_plan and body.fulfilment != "delivery":
+        raise HTTPException(422, "Paying at the door is for delivery orders only")
     if not body.items: raise HTTPException(422, "Order needs at least one item")
     rate_check(f"order-create:{user.id}", 60, 3600)
     shop = await session.get(Shop, body.shop_id)
@@ -791,7 +821,7 @@ async def create_order(body: OrderCreate, response: Response, user: User = Depen
                   pickup_code=f"{secrets.randbelow(9000)+1000}",
                   delivery_otp=f"{secrets.randbelow(9000)+1000}",
                   shop_deadline=shop_deadline(created, shop.open_hour, shop.close_hour), created_at=created,
-                  client_key=body.client_key)
+                  client_key=body.client_key, pay_plan=body.pay_plan)
     if order.delivery_otp == order.pickup_code:
         order.delivery_otp = f"{(int(order.delivery_otp) + 1) % 9000 + 1000}"
     order.items = items
@@ -807,7 +837,7 @@ async def create_order(body: OrderCreate, response: Response, user: User = Depen
         return await enrich(session, existing, viewer="farmer")
     await audit(session, user, "order.requested", "order", order.id)
     await emit_order(session, order, ORDER_EVENTS["requested"],
-                     notifications=[note(shop.owner_id, "New order", "New order request", order.id)]
+                     notifications=[trade_note(shop.owner_id, f"shop_new_{order.fulfilment}", order, shop)]
                      if shop.owner_id else [])
     await session.commit(); await session.refresh(order)
     return await enrich(session, order, viewer="farmer")
@@ -944,19 +974,29 @@ async def shop_cancel_order(order_id: str, body: ShopCancelIn, user: User = Depe
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state not in SHOP_CANCELLABLE: raise HTTPException(409, f"Cannot cancel order in state {o.state}")
     confirmed, declared = payment_confirmed(o), o.payment_declared
+    if fee_first(o):
+        # Only the fee can have been paid before the bags leave. The driver
+        # keeps it, so the shop that calls the order off makes it good.
+        o.fee_refund = owed = bool(o.fee_received or declared)
+        await claim_state(session, o, (o.state,), "cancelled", Order.__table__.c.payment_declared == declared,
+                          Order.__table__.c.fee_received == o.fee_received)
+        return await finish_shop_cancel(session, o, user, body.reason, owed, declared and not o.fee_received)
     if confirmed and body.payment_received is False:
         raise HTTPException(409, "You confirmed this payment, so it must be given back")
     if declared and not confirmed and body.payment_received is None:
         raise HTTPException(422, "Say whether the farmer's payment has come")
     owed = confirmed or bool(body.payment_received)
     await claim_state(session, o, (o.state,), "cancelled", Order.__table__.c.payment_declared == declared)
-    o.cancel_reason = body.reason; o.cancelled_by = "shop"
+    return await finish_shop_cancel(session, o, user, body.reason, owed, declared)
+
+async def finish_shop_cancel(session, o, user, reason, owed, declared):
+    o.cancel_reason = reason; o.cancelled_by = "shop"
     o.previous_state = None; o.driver_timeout_offer = False
     if owed: set_refund(o, "due")
     elif declared: o.payment_refused_at = now()
-    if body.reason in NOT_RESTOCKED_REASONS: o.stock_reserved = False
+    if reason in NOT_RESTOCKED_REASONS: o.stock_reserved = False
     else: await release_stock(session, o)
-    await transition(session, o, "cancelled", user, f"by shop: {body.reason}" + ("; refund due" if owed else ""))
+    await transition(session, o, "cancelled", user, f"by shop: {reason}" + ("; refund due" if owed else ""))
     await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/switch-to-pickup")
@@ -971,6 +1011,7 @@ async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: As
     waived = o.delivery_fee_paise
     o.fulfilment = "pickup"; o.delivery_fee_paise = 0; o.driver_timeout_offer = False
     o.delivery_slot = None  # pickup has no delivery window
+    o.pay_plan = None  # no trip, no fee: the farmer pays the shop as for any pickup
     o.previous_state = None
     if target == "awaiting_payment": o.payment_deadline = now() + timedelta(minutes=60)
     await transition(session, o, target, user,
@@ -997,6 +1038,8 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
         raise HTTPException(403, "You cannot deliver your own order")
     if not within_radius(await driver_home(session, drv), await session.get(Shop, o.shop_id)):
         raise HTTPException(403, "Trip is outside your area")
+    if fee_first(o) and not drv.upi_id:
+        raise HTTPException(409, "Add your UPI ID first: the farmer pays your fee before you start")
     # A trip handed back after payment goes straight back to where it was.
     target = o.previous_state if o.previous_state in ("paid", "ready") else "awaiting_payment"
     values = dict(driver_id=drv.id, state=target, driver_timeout_offer=False, updated_at=now())
@@ -1020,6 +1063,7 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
 async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
+    if paying_bags(o): return await pay_bags(session, o, user, body.method)
     if o.state != "awaiting_payment":
         raise HTTPException(409, "Payment is only allowed after shop accepts and (for delivery) a driver accepts")
     if o.payment_declared:
@@ -1035,15 +1079,79 @@ async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), se
     o.payment_method = body.method; o.payment_declared = True
     await audit(session, user, "order.payment_declared", "order", o.id, body.method)
     shop = await session.get(Shop, o.shop_id)
-    await emit_order(session, o, "order.payment_declared.v1", method=body.method,
-                     notifications=[note(shop.owner_id, "Payment declared", body.method, o.id)]
-                     if shop and shop.owner_id else [])
+    if fee_first(o):
+        drv = await session.get(Driver, o.driver_id) if o.driver_id else None
+        told = trade_note(drv.user_id if drv else None, "driver_fee_sent", o, shop)
+    else:
+        told = trade_note(shop.owner_id if shop else None,
+                          "shop_pays_cash" if body.method == "cash" else "shop_paid_upi", o, shop)
+    await emit_order(session, o, "order.payment_declared.v1", method=body.method, notifications=[told])
     await session.commit(); return await enrich(session, o, viewer="farmer")
+
+async def pay_bags(session, o, user, method):
+    """At the door (fee first): the farmer has checked the bags and paid the shop."""
+    if method != "upi": raise HTTPException(422, "Pay for the bags by UPI, so the shop can see it at once")
+    if o.payment_declared: raise HTTPException(409, "Payment already declared")
+    t = Order.__table__
+    await claim_state(session, o, ("out_for_delivery",), "out_for_delivery", t.c.payment_declared == False)  # noqa: E712
+    o.payment_method = method; o.payment_declared = True
+    await audit(session, user, "order.payment_declared", "order", o.id, "bags, at the door")
+    shop = await session.get(Shop, o.shop_id)
+    await emit_order(session, o, "order.payment_declared.v1", method=method,
+                     notifications=[trade_note(shop.owner_id if shop else None, "shop_paid_door", o, shop)])
+    await session.commit(); return await enrich(session, o, viewer="farmer")
+
+async def my_fee_trip(session, user, order_id):
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if not (fee_first(o) and o.state == "awaiting_payment"): raise HTTPException(409, "No fee is waiting on this trip")
+    return o
+
+@router.post("/orders/{order_id}/confirm-fee")
+async def confirm_fee(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    """Fee first: the driver has the fee, so the shop packs and the trip starts."""
+    o = await my_fee_trip(session, user, order_id)
+    if not (o.payment_declared or o.payment_refused_at): raise HTTPException(409, "Farmer has not declared payment yet")
+    await claim_state(session, o, ("awaiting_payment",), "paid")
+    o.fee_received = True; o.fee_method = "upi"
+    clear_payment(o)
+    await transition(session, o, "paid", user, "delivery fee received", event_type="order.fee_confirmed.v1")
+    await session.commit(); return await enrich(session, o, viewer="driver")
+
+@router.post("/orders/{order_id}/fee-not-received")
+async def fee_not_received(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    """The farmer tapped "I have paid" but the fee has not come: a fresh hour
+    to pay, cancel or complain, as for a shop (#710)."""
+    o = await my_fee_trip(session, user, order_id)
+    if not o.payment_declared: raise HTTPException(409, "Farmer has not declared payment yet")
+    await claim_state(session, o, ("awaiting_payment",), "awaiting_payment",
+                      Order.__table__.c.payment_declared == True)  # noqa: E712
+    o.payment_declared = False; o.payment_refused_at = now()
+    o.payment_deadline = now() + timedelta(minutes=60)
+    await audit(session, user, "order.payment_refused", "order", o.id, "delivery fee")
+    await emit_order(session, o, "order.payment_refused.v1", notifications=[farmer_note(o, "fee_refused")])
+    await session.commit(); return await enrich(session, o, viewer="driver")
+
+async def trip_driver_note(session, o, key, shop):
+    drv = await session.get(Driver, o.driver_id) if o.driver_id else None
+    return trade_note(drv.user_id if drv else None, key, o, shop)
+
+async def confirm_bags(session, o, user, shop):
+    """Rule 3: only now does the farmer's app show the code for the driver."""
+    if not paying_bags(o) or not (o.payment_declared or o.payment_refused_at):
+        raise HTTPException(409, "Farmer has not declared payment yet")
+    await claim_state(session, o, ("out_for_delivery",), "out_for_delivery", Order.__table__.c.bags_paid_at == None)  # noqa: E711
+    o.payment_declared = True; o.payment_refused_at = None; o.bags_paid_at = now()
+    await audit(session, user, "order.bags_paid", "order", o.id, "at the door")
+    await emit_order(session, o, "order.payment_confirmed.v1", notifications=[
+        farmer_note(o, "bags_paid", shop), await trip_driver_note(session, o, "driver_bags_paid", shop)])
+    await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/confirm-payment")
 async def confirm_payment(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if fee_first(o): return await confirm_bags(session, o, user, shop)
     # After "the money has not come" the shop may still find it and confirm.
     if o.state != "awaiting_payment" or not (o.payment_declared or o.payment_refused_at):
         raise HTTPException(409, "Farmer has not declared payment yet")
@@ -1059,6 +1167,16 @@ async def payment_not_received(order_id: str, user: User = Depends(SHOP), sessio
     happens the order expires and the stock comes back."""
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if fee_first(o):
+        if not paying_bags(o) or not o.payment_declared:
+            raise HTTPException(409, "Farmer has not declared payment yet")
+        await claim_state(session, o, ("out_for_delivery",), "out_for_delivery",
+                          Order.__table__.c.payment_declared == True, Order.__table__.c.bags_paid_at == None)  # noqa: E711,E712
+        o.payment_declared = False; o.payment_refused_at = now()
+        await audit(session, user, "order.payment_refused", "order", o.id, "bags, at the door")
+        await emit_order(session, o, "order.payment_refused.v1", notifications=[
+            farmer_note(o, "payment_refused", shop), await trip_driver_note(session, o, "driver_bags_not_paid", shop)])
+        await session.commit(); return await enrich(session, o, viewer="shop")
     if o.state != "awaiting_payment" or not o.payment_declared:
         raise HTTPException(409, "Farmer has not declared payment yet")
     await claim_state(session, o, ("awaiting_payment",), "awaiting_payment",
@@ -1151,10 +1269,12 @@ async def deliver_order(order_id: str, body: DeliverIn, user: User = Depends(DRI
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot deliver from {o.state}")
     if body.fee_method not in (None, "cash", "upi"): raise HTTPException(422, "fee_method must be cash or upi")
+    if not code_visible(o): raise HTTPException(409, "The shop has not got the bag money yet. Do not leave the bags")
     used_support = support_code_matches(o, body.otp)
     if not used_support: check_code(o.id, "deliver", body.otp, o.delivery_otp)
-    o.fee_received = body.fee_received
-    if body.fee_received: o.fee_method = body.fee_method
+    if not fee_first(o):  # paid and confirmed before the trip
+        o.fee_received = body.fee_received
+        if body.fee_received: o.fee_method = body.fee_method
     await claim_state(session, o, ("out_for_delivery",), "delivered")
     o.delivered_at = now()
     if body.photo_url: o.handover_photo_url = body.photo_url
@@ -1169,7 +1289,7 @@ async def deliver_order(order_id: str, body: DeliverIn, user: User = Depends(DRI
         o.support_code_hash = None; o.support_code_expires_at = None  # single use
         await audit(session, user, "order.delivered_with_support_code", "order", o.id, "farmer OTP not used")
     await transition(session, o, "delivered", user,
-                     f"fee_received={body.fee_received}" + (" via support code" if used_support else "") + proof)
+                     f"fee_received={o.fee_received}" + (" via support code" if used_support else "") + proof)
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/rate")
@@ -1229,6 +1349,8 @@ async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FAR
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
     if o.state == "awaiting_payment" and (o.payment_declared or o.payment_refused_at):
         pass  # paid but shop never confirmed: farmer must have a remedy
+    elif o.fee_back_at and o.state in ("awaiting_driver", "awaiting_payment", "expired", "cancelled"):
+        pass  # a driver said the fee was sent back, and it may not have come
     elif o.state == "expired" and o.payment_deadline:
         pass  # may have paid just as the time ran out (#710)
     elif o.state == "cancelled" and (o.payment_refused_at or o.refund_status in REFUND_OPEN + ("given",)):
@@ -1297,17 +1419,23 @@ async def release_trip(session, o, actor, reason):
     if o.state not in ("awaiting_payment", "paid", "ready") or not o.driver_id:
         raise HTTPException(409, f"Cannot release a trip in state {o.state}")
     prev = o.state
+    # Fee first: the fee was this driver's, so the next one is paid afresh.
+    had_fee = fee_first(o) and (o.fee_received or o.payment_declared)
+    fresh = dict(fee_received=False, fee_method=None, payment_declared=False, payment_method=None,
+                 payment_refused_at=None, fee_back_at=now() if had_fee else o.fee_back_at) if fee_first(o) else {}
     t = Order.__table__
     res = await session.execute(
         update(t).where(t.c.id == o.id, t.c.state == prev, t.c.driver_id == o.driver_id)
         .values(driver_id=None, state="awaiting_driver", driver_timeout_offer=False,
-                previous_state=prev if prev in ("paid", "ready") else None,
+                previous_state=prev if prev in ("paid", "ready") and not fee_first(o) else None, **fresh,
                 driver_deadline=now() + timedelta(minutes=30), updated_at=now()))
     if res.rowcount != 1:
         await session.rollback(); raise HTTPException(409, "Order state changed; please refresh")
     old_driver = await session.get(Driver, o.driver_id)
     await session.refresh(o)
-    await transition(session, o, "awaiting_driver", actor, f"driver released: {reason or 'no reason'}")
+    await transition(session, o, "awaiting_driver", actor, f"driver released: {reason or 'no reason'}"
+                     + ("; fee to be sent back by the driver" if had_fee else ""),
+                     event_type=FEE_RETURNED if had_fee else None)
     if old_driver and old_driver.user_id:
         await notify(session, old_driver.user_id, "Trip released", reason or "", o.id)
     # Re-offer as an event (#82), excluding the driver who handed it back.
@@ -1320,6 +1448,8 @@ async def driver_release(order_id: str, body: ReleaseIn = Body(default_factory=R
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if not body.reason.strip(): raise HTTPException(422, "Give a reason for handing back the trip")
+    if fee_first(o) and (o.fee_received or o.payment_declared) and not body.fee_returned:
+        raise HTTPException(409, "Send the farmer's delivery fee back first, then hand back the trip")
     await release_trip(session, o, user, body.reason.strip())
     await session.commit(); return await enrich(session, o, viewer="driver_offer")
 
@@ -1345,6 +1475,8 @@ async def return_start(order_id: str, user: User = Depends(DRIVER), session: Asy
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot return from {o.state}")
+    if paying_bags(o) and o.payment_declared:
+        raise HTTPException(409, "The farmer says the bags are paid. Ask the shop to check first")
     if o.report_kind != "farmer_unavailable" or not o.report_at:
         raise HTTPException(409, "Report the farmer not available first")
     wait_until = return_after(o)
@@ -1354,6 +1486,20 @@ async def return_start(order_id: str, user: User = Depends(DRIVER), session: Asy
     await claim_state(session, o, ("out_for_delivery",), "returning")
     await transition(session, o, "returning", user, "farmer not available")
     await session.commit(); return await enrich(session, o, viewer="driver")
+
+@router.post("/orders/{order_id}/refuse")
+async def refuse_bags(order_id: str, body: RefuseIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+    """Fee first: the farmer checked the bags at the door and does not take
+    them. The driver keeps the fee; for a bad bag the shop pays it back."""
+    o = await get_order(session, order_id)
+    if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
+    if not paying_bags(o): raise HTTPException(409, "You can send the bags back only at the door, before paying for them")
+    if o.payment_declared: raise HTTPException(409, "You said the bags are paid. Report a problem instead")
+    await claim_state(session, o, ("out_for_delivery",), "returning", Order.__table__.c.payment_declared == False)  # noqa: E712
+    o.refuse_reason = body.reason; o.refuse_note = (body.note or "").strip() or None
+    o.fee_refund = REFUSE_REASONS[body.reason]
+    await transition(session, o, "returning", user, f"refused at the door: {body.reason}", event_type="order.refused.v1")
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/confirm-return")
 async def confirm_return(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
@@ -1365,7 +1511,8 @@ async def confirm_return(order_id: str, user: User = Depends(SHOP), session: Asy
     await release_stock(session, o)
     # The shop now has both the bags and the money (#710). An admin decision
     # already on the order stands.
-    if o.refund_status is None: set_refund(o, "due")
+    # Fee first: often nothing is owed, as the bags were never paid for.
+    if o.refund_status is None and refund_amount(o) > 0: set_refund(o, "due")
     await transition(session, o, "returned", user, "goods back at shop")
     await session.commit(); return await enrich(session, o, viewer="shop")
 
@@ -1406,6 +1553,7 @@ async def fee_received(order_id: str, body: FeeReceivedIn = Body(default_factory
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state not in ("out_for_delivery", "delivered", "returning", "returned"):
         raise HTTPException(409, f"Cannot record the fee in state {o.state}")
+    if fee_first(o): raise HTTPException(409, "This fee was paid before the trip")
     if body.method not in (None, "cash", "upi"): raise HTTPException(422, "method must be cash or upi")
     o.fee_received = body.received; o.fee_method = body.method if body.received else None
     await audit(session, user, "order.fee_received", "order", o.id,
@@ -1578,6 +1726,153 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     await session.commit(); await session.refresh(st)
     return stock_out(st)
 
+# ---- Bag photos (#798) ----
+# The camera screen uploads and saves in one go, so anything older is an old
+# file, not the bag on the shelf today.
+BAG_UPLOAD_MAX_AGE = timedelta(hours=1)
+
+async def read_stored(path):
+    """Bytes of a stored file, or None when it is gone (the server's own disk
+    is wiped on restart until object storage is set up)."""
+    if is_s3_path(path):
+        try: return await read_s3(path)
+        except StorageError as e:
+            log.warning("stored file not readable: %s", e)
+            raise HTTPException(503, "Could not load the file right now. Please try again.")
+    try:
+        with open(path, "rb") as f: return f.read()
+    except OSError: return None
+
+async def bag_upload(session, user, shop, upload_id):
+    """The owner's own fresh photo, checked before it can become public."""
+    up = await session.get(Upload, upload_id)
+    if not up or up.owner_id != user.id: raise HTTPException(404, "Photo not found")
+    if not up.stored_path: raise HTTPException(409, "The photo is not uploaded yet")
+    if up.content_type not in PHOTO_TYPES:
+        raise HTTPException(422, "Take the photo as a JPEG. HEIC and PDF can't be shown to farmers")
+    # Licence and bill photos are private: they must never be published here,
+    # by mistake or by a changed request.
+    used = f"%/files/{up.id}?%"
+    if f"/files/{up.id}?" in (shop.document_url or ""): raise HTTPException(422, "Take a new photo of the bag")
+    if (await session.execute(select(Order.id).where(or_(
+            Order.bill_photo_url.like(used), Order.loading_photo_url.like(used),
+            Order.handover_photo_url.like(used), Order.report_photo_url.like(used))).limit(1))).first():
+        raise HTTPException(422, "Take a new photo of the bag")
+    if aware(up.created_at) < now() - BAG_UPLOAD_MAX_AGE: raise HTTPException(422, "Take a new photo of the bag")
+    return up
+
+def bag_photo_owner_out(b):
+    """The shop's own view: its state, and links that also open a photo that
+    is not public (held or hidden)."""
+    d = bag_photo_out(b)
+    d.update(state=b.state, hideReason=b.hide_reason, unclear=b.unclear)
+    if b.state != "live":
+        front = upload_urls(b.front_upload_id)[1]
+        d.update(frontUrl=front, thumbUrl=front,
+                 labelUrl=upload_urls(b.label_upload_id)[1] if b.label_upload_id else None)
+    return d
+
+@router.post("/shops/me/stock/{product_id}/bag-photo", status_code=201)
+async def bag_photo_create(product_id: str, body: BagPhotoIn, user: User = Depends(SHOP),
+                           session: AsyncSession = Depends(get_session)):
+    shop = await my_shop(session, user)
+    product = await session.get(Product, product_id)
+    if not product: raise HTTPException(404, "Product not found")
+    if product.availability_only: raise HTTPException(422, "Urea is availability-only; it needs no bag photo")
+    stock = (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id == shop.id, ShopStock.product_id == product.id))).scalars().first()
+    if not stock: raise HTTPException(422, "Save this product in your stock first")
+    # A branded listing already names its company; only plain names ask.
+    company = product.manufacturer or body.company
+    if len(company) < 2: raise HTTPException(422, "Choose the company printed on the bag")
+    if bool(body.batch_no) == body.no_batch:
+        raise HTTPException(422, "Enter the batch number, or say the bag has none")
+    if body.label_upload_id == body.upload_id: raise HTTPException(422, "Use two different photos")
+    # The same request again (weak signal, double tap) gets the first answer.
+    done = (await session.execute(select(BagPhoto).where(BagPhoto.shop_id == shop.id,
+            BagPhoto.front_upload_id == body.upload_id))).scalars().first()
+    if done:
+        if done.product_id != product.id: raise HTTPException(409, "This photo is already used for another product")
+        return bag_photo_owner_out(done)
+    rate_check(f"bag-photo:{user.id}", 120, 3600)
+    front = await bag_upload(session, user, shop, body.upload_id)
+    label = await bag_upload(session, user, shop, body.label_upload_id) if body.label_upload_id else None
+    cleaned = []
+    for up in (front, label):
+        if not up: continue
+        data = await read_stored(up.stored_path)
+        if data is None: raise HTTPException(409, "The photo is no longer there. Take it again")
+        try: cleaned.append(await clean_photo(data, with_thumb=up is front))
+        except UnreadablePhoto: raise HTTPException(422, "This photo can't be opened. Take it again")
+    sha = cleaned[0]["sha256"]
+    # One file for two products is a mistake; one file from two shops is a
+    # copied photo. The copy is kept but not shown until an admin has looked.
+    same = (await session.execute(select(BagPhoto).where(BagPhoto.source_sha256 == sha))).scalars().all()
+    if any(b.shop_id == shop.id and b.product_id != product.id for b in same):
+        raise HTTPException(409, "This photo is already used for another product")
+    if any(b.shop_id == shop.id and b.state == "hidden" for b in same):
+        raise HTTPException(422, "This photo was hidden from farmers. Take a new photo of the bag")
+    held = any(b.shop_id != shop.id for b in same)
+    try:
+        # Same id and filename = same place in storage, so the phone's file,
+        # which may hold a location, is overwritten and not kept anywhere.
+        for up, c in zip([u for u in (front, label) if u], cleaned):
+            up.stored_path = await save_upload(up.id, up.filename, "image/jpeg", c["photo"])
+            up.content_type = "image/jpeg"
+        thumb_path = await save_upload(f"{front.id}-thumb", "bag.jpg", "image/jpeg", cleaned[0]["thumb"])
+    except StorageError as e:
+        log.warning("bag photo not stored: %s", e)
+        raise HTTPException(503, "Could not save the photo right now. Please try again.")
+    if not held:
+        await session.execute(update(BagPhoto).where(BagPhoto.shop_id == shop.id,
+            BagPhoto.product_id == product.id, BagPhoto.state == "live").values(state="replaced"))
+    b = BagPhoto(shop_id=shop.id, product_id=product.id, created_by=user.id, front_upload_id=front.id,
+                 label_upload_id=label.id if label else None, thumb_path=thumb_path, source_sha256=sha,
+                 company=company, batch_no=None if body.no_batch else body.batch_no,
+                 printed_price_paise=body.printed_price_paise, unclear=any(c["unclear"] for c in cleaned),
+                 state="held" if held else "live")
+    session.add(b)
+    try:
+        await session.flush()
+        await audit(session, user, "shop.bag_photo", "bag_photo", b.id, f"{shop.id}:{product.id} {b.state}")
+        await session.commit()
+    except IntegrityError:  # two saves at once: the first one stands
+        await session.rollback()
+        first = (await session.execute(select(BagPhoto).where(
+            BagPhoto.front_upload_id == body.upload_id))).scalars().first()
+        if first and first.product_id == product_id: return bag_photo_owner_out(first)
+        raise HTTPException(409, "Another photo was saved at the same time. Please check and try again")
+    return bag_photo_owner_out(b)
+
+@router.get("/shops/me/bag-photos")
+async def my_bag_photos(user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+    """The newest photo per product, whatever its state, so the shop can see
+    why one is not shown."""
+    shop = await my_shop(session, user)
+    rows = (await session.execute(select(BagPhoto).where(BagPhoto.shop_id == shop.id)
+            .order_by(BagPhoto.created_at.desc()))).scalars().all()
+    newest = {}
+    for b in rows: newest.setdefault(b.product_id, b)
+    return [bag_photo_owner_out(b) for b in newest.values()]
+
+@router.get("/bag-photos/{photo_id}/{size}")
+async def bag_photo_file(photo_id: str, size: str, session: AsyncSession = Depends(get_session)):
+    """Public, like the price beside it: only live photos of visible shops.
+    Reads nothing but bag photos, so no licence or bill can be reached here."""
+    b = await session.get(BagPhoto, photo_id)
+    if size not in ("thumb", "front", "label") or not b or b.state != "live": raise HTTPException(404, "Photo not found")
+    shop = await session.get(Shop, b.shop_id)
+    if not shop_visible(shop): raise HTTPException(404, "Photo not found")
+    path = b.thumb_path
+    if size != "thumb":
+        up = await session.get(Upload, b.front_upload_id if size == "front" else b.label_upload_id or "")
+        path = up.stored_path if up else None
+    data = await read_stored(path) if path else None
+    if data is None: raise HTTPException(404, "Photo not found")
+    # The bytes behind an id never change, so slow phones need not refetch.
+    # Kept to an hour because an admin can hide a photo.
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+
 @router.get("/shops/{shop_id}")
 async def shop_detail(shop_id: str, user: User = Depends(optional_user), session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, shop_id)
@@ -1646,7 +1941,7 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
     drv = Driver(user_id=user.id, name=body.name or user.name, phone=contact_phone, vehicle_type=vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
                  village_id=body.village_id, status="pending", vehicle_number=vehicle_number,
-                 licence_number=licence_number, licence_expiry=licence_expiry)
+                 licence_number=licence_number, licence_expiry=licence_expiry, upi_id=body.upi_id)
     session.add(drv); await session.flush()
     await audit(session, user, "driver.register", "driver", drv.id)
     await session.commit(); await session.refresh(drv)
@@ -1680,8 +1975,8 @@ async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depend
     """Delivery fees per local (IST) day for the last `days` days, from the
     server's own records: a trip counts on the day it was delivered; fees the
     driver marked received are split by cash/UPI, the rest are pending.
-    Returned trips are not counted until who pays on a failed delivery is
-    decided (#60)."""
+    A returned trip counts, on the day the bags reached the shop, when its fee
+    was paid first (#60: the driver keeps it). Other returned trips do not."""
     from zoneinfo import ZoneInfo
     drv = await my_driver(session, user)
     tz = ZoneInfo(EARNINGS_TZ)
@@ -1691,8 +1986,10 @@ async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depend
     rows = (await session.execute(
         select(Order, AuditLog.created_at)
         .join(AuditLog, (AuditLog.entity == "order") & (AuditLog.entity_id == Order.id)
-              & (AuditLog.action == "order.delivered"))
-        .where(Order.driver_id == drv.id, Order.state == "delivered", AuditLog.created_at >= start)
+              & AuditLog.action.in_(("order.delivered", "order.returned")))
+        .where(Order.driver_id == drv.id, AuditLog.created_at >= start, or_(
+            Order.state == "delivered",
+            and_(Order.state == "returned", Order.pay_plan == "fee_first", Order.fee_received == True)))  # noqa: E712
     )).all()
     delivered = {}
     for o, at in rows:
@@ -1806,7 +2103,7 @@ async def _admin_shop_status(shop_id, status, user, session):
     await audit(session, user, f"admin.shop_{status}", "shop", shop.id)
     await emit(session, f"shop.{status}.v1", "shop", shop.id,
                payload={"shop_id": shop.id, "status": status},
-               notifications=[note(shop.owner_id, "Shop status", status)] if shop.owner_id else [])
+               notifications=[status_note(shop.owner_id, "shop", status)] if shop.owner_id else [])
     await session.commit(); return shop_out(shop)
 
 @router.post("/admin/shops/{shop_id}/approve")
@@ -1840,7 +2137,7 @@ async def _admin_driver_status(driver_id, status, user, session):
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)
     await emit(session, f"driver.{status}.v1", "driver", drv.id,
                payload={"driver_id": drv.id, "status": status},
-               notifications=[note(drv.user_id, "Driver status", status)] if drv.user_id else [])
+               notifications=[status_note(drv.user_id, "driver", status)] if drv.user_id else [])
     await session.commit(); return driver_out(drv)
 
 @router.post("/admin/drivers/{driver_id}/approve")
@@ -2193,7 +2490,11 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     before = open_order.previous_state if open_order else None
     if body.outcome != "continue" and not open_order:
         raise HTTPException(409, "This order is no longer waiting on a complaint")
-    if body.outcome == "no_refund" and before in ("paid", "ready", "out_for_delivery", "returning"):
+    door = open_order is not None and fee_first(open_order)
+    if door and body.outcome == "refund" and before in ("awaiting_driver", "awaiting_payment", "expired"):
+        raise HTTPException(409, "This fee went to the driver, not the shop: let the order continue, or stop it without a refund")
+    if body.outcome == "no_refund" and before in ("paid", "ready", "out_for_delivery", "returning") \
+            and not (door and open_order.bags_paid_at is None):
         # Stopping a paid order without giving the money back would leave the
         # farmer with neither bags nor money.
         raise HTTPException(409, "This order is paid: let it continue, or stop it with a refund")
@@ -2204,8 +2505,10 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
         # no order event, kept a stale updated_at and previous_state.
         target, o.previous_state = o.previous_state, None
         if body.outcome != "continue":
+            # Fee first: the shop at fault gives back the fee too.
+            if door: o.fee_refund = body.outcome == "refund" and bool(o.fee_received)
             set_refund(o, "due" if body.outcome == "refund" else "not_due")
-            if target in ("awaiting_payment", "paid", "ready"):
+            if target in ("awaiting_payment", "paid", "ready") or (door and target == "awaiting_driver"):
                 # Bags are still in the shop.
                 target = "cancelled"; o.cancelled_by = "admin"
                 await release_stock(session, o)

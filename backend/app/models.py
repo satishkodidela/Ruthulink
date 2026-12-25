@@ -105,6 +105,34 @@ class ShopStock(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     __table_args__ = (UniqueConstraint("shop_id", "product_id"),)
 
+class BagPhoto(Base):
+    """What a shop's bag looks like, once per batch (#798). Rows are never
+    deleted or rewritten: a new photo makes the old one 'replaced', so an
+    order can keep pointing at the photo its farmer saw."""
+    __tablename__ = "bag_photos"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    shop_id: Mapped[str] = mapped_column(String, ForeignKey("shops.id"), index=True)
+    product_id: Mapped[str] = mapped_column(String, ForeignKey("products.id"), index=True)
+    created_by: Mapped[str] = mapped_column(String, ForeignKey("users.id"))
+    front_upload_id: Mapped[str] = mapped_column(String, ForeignKey("uploads.id"), unique=True)
+    label_upload_id: Mapped[str|None] = mapped_column(String, ForeignKey("uploads.id"), nullable=True)
+    thumb_path: Mapped[str] = mapped_column(String)
+    # Hash of the file as the phone sent it, to spot one photo used by two shops.
+    source_sha256: Mapped[str] = mapped_column(String, index=True)
+    # Typed by the shop from the bag. Shown as the shop's words, never as checked.
+    company: Mapped[str] = mapped_column(String)
+    batch_no: Mapped[str|None] = mapped_column(String, nullable=True)  # null = none on the bag
+    printed_price_paise: Mapped[int] = mapped_column(Integer)
+    unclear: Mapped[bool] = mapped_column(Boolean, default=False)
+    state: Mapped[str] = mapped_column(String, default="live")  # live|replaced|held|hidden
+    hide_reason: Mapped[str|None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # One live photo per shop and product, enforced in the DB so a double tap
+    # can't leave two.
+    __table_args__ = (Index("uq_bag_photos_live", "shop_id", "product_id", unique=True,
+                            sqlite_where=text("state = 'live'"),
+                            postgresql_where=text("state = 'live'")),)
+
 class Driver(Base):
     __tablename__ = "drivers"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
@@ -121,6 +149,8 @@ class Driver(Base):
     vehicle_number: Mapped[str] = mapped_column(String, default="")
     licence_number: Mapped[str] = mapped_column(String, default="")
     licence_expiry: Mapped[date|None] = mapped_column(Date, nullable=True)
+    # Where farmers send the delivery fee when it is paid first. NULL: none yet.
+    upi_id: Mapped[str|None] = mapped_column(String, nullable=True)
     # Average of real farmer ratings (#48); NULL until the first one, never seeded.
     rating: Mapped[float|None] = mapped_column(Float, nullable=True)
     rating_count: Mapped[int|None] = mapped_column(Integer, nullable=True)
@@ -194,6 +224,16 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     client_key: Mapped[str|None] = mapped_column(String, nullable=True)
+    # "fee_first": the fee before the trip, the bags at the door (door_payment.py).
+    # NULL: the farmer pays the shop for the bags before they leave.
+    pay_plan: Mapped[str|None] = mapped_column(String, nullable=True)
+    bags_paid_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A driver handed the trip back and said the fee was sent back to the farmer.
+    fee_back_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    refuse_reason: Mapped[str|None] = mapped_column(String, nullable=True)
+    refuse_note: Mapped[str|None] = mapped_column(Text, nullable=True)
+    # The shop owes the farmer the delivery fee (bad bag, or it cancelled).
+    fee_refund: Mapped[bool|None] = mapped_column(Boolean, nullable=True)
     # Cancelled after the shop accepted, or money to give back (#710). RUTHU
     # never holds money: the shop gives it back and both sides record it.
     cancel_reason: Mapped[str|None] = mapped_column(Text, nullable=True)

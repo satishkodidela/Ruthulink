@@ -47,6 +47,42 @@ describe('shop OrderCard', () => {
     expect(button.props.accessibilityLabel).toContain('Next: accept or reject this order');
   });
 
+  it('shows stock shortfall on a requested order before Accept (#773)', async () => {
+    const order = demoOrders.find((o) => o.state === 'requested')!;
+    await render(
+      <ThemeProvider accent="shop">
+        <OrderCard order={order} onPress={() => undefined} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Only 2 in your stock — ordered 4')).toBeTruthy();
+    const button = screen.getByRole('button', { name: /Demo Farmer 2/ });
+    expect(button.props.accessibilityLabel).toContain('Only 2 in your stock — ordered 4');
+  });
+
+  it('does not show stock lines after Accept, when stock is reserved (#773)', async () => {
+    const base = demoOrders.find((o) => o.state === 'requested')!;
+    await render(
+      <ThemeProvider accent="shop">
+        <OrderCard order={{ ...base, state: 'awaiting_payment' }} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/in your stock/)).toBeNull();
+  });
+
+  it('labels unknown stock instead of inventing a number (#773)', async () => {
+    const base = demoOrders.find((o) => o.state === 'requested')!;
+    const unknown = {
+      ...base,
+      items: base.items.map((i) => ({ ...i, stockQty: null, stockOutOfStock: null })),
+    };
+    await render(
+      <ThemeProvider accent="shop">
+        <OrderCard order={unknown} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Your stock for this is not listed')).toBeTruthy();
+  });
+
   it('store accept transition updates local state', () => {
     // Live mode starts empty (orders are fetched); seed explicitly here.
     useShop.getState().setOrders(demoOrders);

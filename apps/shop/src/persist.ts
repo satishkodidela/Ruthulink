@@ -28,10 +28,14 @@ function adapter(): KVAdapter {
   };
 }
 
-let started = false;
-export async function initAppPersistence(): Promise<void> {
-  if (started) return;
-  started = true;
+let ready: Promise<void> | null = null;
+/** Reads the saved session once; every caller waits for that same read. */
+export function initAppPersistence(): Promise<void> {
+  ready ??= readAppState();
+  return ready;
+}
+
+async function readAppState(): Promise<void> {
   const kv = adapter();
   await initPersistence(kv);
   try { hydrateLang(await kv.get(LANG_KEY)); } catch { /* ignore */ }
