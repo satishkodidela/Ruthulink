@@ -46,7 +46,7 @@ async def test_hiding_takes_it_from_farmers_and_tells_the_shop_why(ctx, shop, ad
         log = (await s.execute(select(m.AuditLog).where(m.AuditLog.action == "admin.bag_photo_hide"))).scalars().one()
         assert log.entity_id == b["id"] and "unreadable" in log.detail and log.actor_id
         ev = (await s.execute(select(m.OutboxEvent).where(m.OutboxEvent.event_type == "bag_photo.hidden.v1"))).scalars().one()
-        assert "Bag photo hidden" in str(ev.payload)
+        assert "shop_bag_hidden" in str(ev.payload)  # sent in the shop's language
     assert (await hide(c, admin, b["id"])).status_code == 409
     assert (await hide(c, admin, "nope")).status_code == 404
 

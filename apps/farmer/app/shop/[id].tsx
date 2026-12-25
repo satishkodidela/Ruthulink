@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Screen, AppHeader, Card, Title, Body, SectionHeader, Badge, PrimaryButton,
   Row, Caption, Icon, PriceTag, ProductArt, SavingsBadge, StockBar, tokens,
-  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton, SkeletonCard, Notice,
+  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton, SkeletonCard, Notice, SearchBar,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import {
@@ -19,6 +19,7 @@ import { unitLabelKeys } from '../../src/unitLabel';
 import { openCallShop } from '../../src/callShop';
 import { BagPhotoOffer, bagPhotoA11y } from '../../src/BagPhoto';
 import { shopStockCardLabel } from '../../src/shopStockCardLabel';
+import { filterShopStockRows, showShopStockSearch } from '../../src/shopStockSearch';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,6 +28,7 @@ export default function ShopPage() {
   const router = useRouter();
   const session = useSession();
   const [callFailed, setCallFailed] = useState(false);
+  const [stockSearch, setStockSearch] = useState('');
   const real = nearbyRealShops(session).find((s) => s.id === id);
   const demoShop = DEMO_MODE ? demoShops.find((s) => s.id === id) : undefined;
   const shop = demoShop ?? demoShops[0]!;
@@ -56,6 +58,9 @@ export default function ShopPage() {
       })
     : stockQuery.data ?? [];
   const licenceLine = real ? shopLicenceLineKey(status, rows.length) : null;
+  // #777: search this shop's own stock rows (long lists only) — never
+  // another shop's rows, and a no-match never poses as "no stock".
+  const visibleRows = filterShopStockRows(rows, stockSearch);
   const infoRow = (icon: 'shield-check-outline' | 'clock-outline' | 'cellphone-check', text: string) => (
     <Row>
       <View style={{
@@ -129,7 +134,21 @@ export default function ShopPage() {
             onPress={() => router.push('/products')} />
         </>
       ) : null}
-      {rows.map(({ product: p, stock: st }, i) => {
+      {showShopStockSearch(rows.length) ? (
+        <>
+          <SearchBar label={t('searchProducts')} value={stockSearch}
+            onChangeText={setStockSearch} placeholder={t('searchPlaceholder')} />
+          {stockSearch.trim() ? (
+            <Caption>{t('productsCount', { count: visibleRows.length })}</Caption>
+          ) : null}
+          {visibleRows.length === 0 ? (
+            <EmptyState title={t('noProductsMatch')} kind="search"
+              actionLabel={t('clearSearch')} actionIcon="close-circle-outline"
+              onAction={() => setStockSearch('')} />
+          ) : null}
+        </>
+      ) : null}
+      {visibleRows.map(({ product: p, stock: st }, i) => {
         const out = st.outOfStock || st.qty === 0;
         const pastel = tokens.pastels[pastelFor(p.id)]!;
         // #687: compose the screen-reader label from the exact strings

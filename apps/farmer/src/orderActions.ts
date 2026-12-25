@@ -36,8 +36,10 @@ export function canCancelNotPaid(order: Pick<Order, 'state' | 'paymentDeclared'>
  *  #710: also when the shop says no money came, when the time ran out while
  *  paying, and while money still has to come back. */
 export function canDispute(
-  order: Pick<Order, 'state' | 'paymentDeclared' | 'paymentRefused' | 'paymentDeadline' | 'refundStatus'>,
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'paymentRefused' | 'paymentDeadline' | 'refundStatus' | 'feeBackAt'>,
 ): boolean {
+  // Fee first: a driver said the fee was sent back, and it may not have come.
+  if (order.feeBackAt && ['awaiting_driver', 'awaiting_payment', 'expired', 'cancelled'].includes(order.state)) return true;
   if (order.state === 'awaiting_payment') return Boolean(order.paymentDeclared || order.paymentRefused);
   if (order.state === 'expired') return Boolean(order.paymentDeadline);
   if (order.state === 'cancelled') {

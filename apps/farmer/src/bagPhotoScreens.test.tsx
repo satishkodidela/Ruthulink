@@ -102,6 +102,7 @@ describe('farmer sees the bag (#807)', () => {
     await open([{ ...blocked, stock: { ...blocked.stock, companyUnknown: true } }]);
     expect(screen.getByText("The shop hasn't said which company this is, so you can't order it here yet.")).toBeTruthy();
     expect(screen.queryByText(/No bag photo yet/)).toBeNull();
+    expect(screen.queryByText(/out of stock, or have not listed a price/)).toBeNull();
     expect(screen.getByLabelText(/Add to cart/).props.accessibilityState?.disabled
       ?? screen.getByLabelText(/Add to cart/).props['aria-disabled']).toBe(true);
     expect(screen.getByLabelText(/Shop s1.*can't order it here yet/)).toBeTruthy();
@@ -114,8 +115,8 @@ describe('farmer sees the bag (#807)', () => {
     useLangStore.setState({ lang: 'te' });
     await wrap(<BagPhotoOffer photo={{ ...bag(), labelUrl: null }} unit="pack" askCompany />);
     expect(screen.getByText('కంపెనీ: Coromandel')).toBeTruthy();
-    expect(screen.getByText('ప్యాక్‌పై ముద్రించిన ధర: ₹1,800')).toBeTruthy();
-    expect(screen.getByLabelText('ఈ ప్యాక్ చూపించండి')).toBeTruthy();
+    expect(screen.getByText('ప్యాకెట్‌పై ముద్రించిన ధర: ₹1,800')).toBeTruthy();
+    expect(screen.getByLabelText('ఈ ప్యాకెట్ చూపించండి')).toBeTruthy();
     expect(screen.queryByText(/బస్తా/)).toBeNull();
   });
 });

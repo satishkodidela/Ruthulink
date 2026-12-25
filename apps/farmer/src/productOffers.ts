@@ -15,6 +15,14 @@ export function offerOrderable(offer: OfferLike): boolean {
     && !offer.stock.companyUnknown; // the server refuses it too (#814)
 }
 
+/** Offers exist but none can take the order (#782): every listed shop is
+ * closed, out of stock, or has no price. Distinct from "no offers at
+ * all" — the page must say so instead of "Choose a shop" over a
+ * permanently disabled Add button. */
+export function noOrderableOffer(offers: OfferLike[]): boolean {
+  return offers.length > 0 && !offers.some(offerOrderable);
+}
+
 export function chooseOffer<T extends OfferLike>(
   offers: T[], selectedShopId: string | null,
 ): T | undefined {
