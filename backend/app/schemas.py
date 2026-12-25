@@ -224,6 +224,18 @@ class ShopPatch(BaseModel):
 class StockPut(BaseModel):
     qty: int = Field(ge=0, le=1_000_000); price_paise: int = Field(gt=0, le=100_000_000)
     out_of_stock: bool = False
+class BagPhotoIn(BaseModel):
+    """What the shop reads off the bag (#798). no_batch is an explicit answer,
+    so a forgotten batch number is never mistaken for a bag without one."""
+    upload_id: str = Field(min_length=1, max_length=80)
+    label_upload_id: Optional[str] = Field(default=None, max_length=80)
+    company: str = Field(default="", max_length=120)
+    batch_no: Optional[str] = Field(default=None, max_length=60)
+    no_batch: bool = False
+    printed_price_paise: int = Field(gt=0, le=100_000_000)
+    @field_validator("company", "batch_no")
+    @classmethod
+    def _trim(cls, v): return " ".join(v.split()) if isinstance(v, str) else v
 class DriverRegister(BaseModel):
     name: str = Field(default="", max_length=120); vehicle_type: str = Field(default="", max_length=60)
     # Required and > 0: admin approval refuses capacity <= 0, so accepting

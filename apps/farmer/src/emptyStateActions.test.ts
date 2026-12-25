@@ -17,8 +17,16 @@ describe('farmer empty-state recovery (#372)', () => {
   });
 
   it('shops no-match offers Clear search resetting query and limit', () => {
-    expect(shops).toContain("actionLabel: t('clearSearch')");
+    expect(shops).toContain("actionLabel={t('clearSearch')}");
     expect(shops).toContain("setQuery(''); setLimit(60);");
-    expect(shops).toContain("query !== ''");
+    // Which empty state shows is decided by the pure helper (#767).
+    expect(shops).toContain("emptyKind === 'search'");
+  });
+
+  it('shops can-order empty states offer one tap back to all shops (#767)', () => {
+    expect(shops).toContain("emptyKind === 'canOrderNone'");
+    expect(shops).toContain("actionLabel={t('viewAllShops')}");
+    expect(shops).toContain('onAction={backToAllShops}');
+    expect(shops).toContain("setOrderFilter('all'); setQuery(''); setLimit(60);");
   });
 });
