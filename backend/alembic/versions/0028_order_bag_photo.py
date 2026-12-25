@@ -2,12 +2,15 @@
 
 One nullable column: orders made before this simply have no photo. Guarded
 like 0004-0026: fresh DBs get it from create_all metadata.
-Revision ID: 0027
+Revision ID: 0028
+
+0027 is used by the open pull request #804. If that merges first,
+down_revision here must point to it, or tests/test_migration_chain.py fails.
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0027"
+revision = "0028"
 down_revision = "0026"
 branch_labels = None
 depends_on = None
