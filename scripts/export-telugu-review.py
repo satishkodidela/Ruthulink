@@ -88,7 +88,8 @@ GROUP_RULES = [
     )),
     ("Shop app — orders, stock & sales", _any(
         _startswith("filter", "step", "err", "rejectReason", "shopDriverSearch",
-                    "farmerPaid", "statNew", "statActive", "statSales"),
+                    "farmerPaid", "statNew", "statActive", "statSales",
+                    "firstStock"),
         _exact("newOrders", "stockReminder", "updateStock", "stock",
                "pricePerBag", "priceAboveMrp", "markOutOfStock", "shopOpen",
                "shopClosed", "acceptOrder", "rejectOrder", "rejectReason",

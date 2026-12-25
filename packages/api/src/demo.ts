@@ -83,7 +83,8 @@ export const demoOrders: Order[] = [
     id: 'o3', farmerName: 'Demo Farmer 2', farmerPhone: '9000000021', shopId: 's1',
     shopName: 'Demo Sri Sai Fertilisers', shopPhone: '9000000000', villageId: 'v2', villageName: 'Demo Kothapalli',
     fulfilment: 'delivery', state: 'requested',
-    items: [{ productId: 'p8', productName: 'Vermicompost 25kg', qty: 4, pricePaise: 64000, weightKg: 25 }],
+    // stockQty 2 < qty 4: demo-only shortfall example for #773.
+    items: [{ productId: 'p8', productName: 'Vermicompost 25kg', qty: 4, pricePaise: 64000, weightKg: 25, stockQty: 2, stockOutOfStock: false }],
     itemTotalPaise: 256000, deliveryFeePaise: 20000, pickupCode: '1234', deliveryOtp: '5678',
     address: 'Demo farm road', createdAt: 'today 9:40 AM',
   },
