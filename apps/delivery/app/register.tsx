@@ -16,7 +16,7 @@ import {
 import type { TranslationKey } from '@rythulink/i18n';
 import {
   isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER,
-  TWO_WHEELER_MAX_KG, VEHICLE_TYPES, type VehicleType,
+  TWO_WHEELER_MAX_KG, VEHICLE_TYPES, type PhotoSource, type VehicleType,
 } from '../src/lib';
 import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
 
@@ -44,7 +44,7 @@ export default function Register() {
   const session = useSession();
   const [vehicleType, setVehicleType] = useState(DEMO_MODE ? MY_DRIVER.vehicleType : VEHICLE_TYPES[0]!);
   const [photo, setPhoto] = useState<string | null>(null);
-  const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed'>('');
+  const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'pickFailed'>('');
   const [villageId, setVillageId] = useState<string>(DEMO_MODE ? MY_DRIVER.villageId : '');
   const [villageSearch, setVillageSearch] = useState('');
   const villagesQuery = useQuery({
@@ -112,6 +112,21 @@ export default function Register() {
     }
     session.set({ name: values.name.trim(), role: 'driver', loggedIn: true });
     router.replace('/waiting');
+  };
+
+  // #765: the licence photo may already be on the phone (a scan/photo from
+  // earlier) — offer camera and gallery as two clear choices instead of
+  // camera-only with gallery reached only on camera error. Cancelling
+  // either keeps the uploaded photo; permission denied for the chosen
+  // source shows the photoPickFailed notice, never silence.
+  const pickLicencePhoto = (source: PhotoSource) => {
+    setPhotoState('uploading');
+    void pickAndUploadPhoto(source).then((result) => {
+      // #573: a failed replacement keeps the photo already uploaded.
+      const next = nextLicencePhoto(photo, result);
+      setPhoto(next.photo);
+      setPhotoState(next.state);
+    });
   };
 
   return (
@@ -218,21 +233,20 @@ export default function Register() {
           onPress={() => setVillageLimit((n) => n + VILLAGE_PAGE_SIZE)} />
       ) : null}
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
+      <SectionTitle>{t('licencePhoto')}</SectionTitle>
       <SecondaryButton
-        label={`${t('licencePhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
+        label={t('takePhoto')} icon="camera-outline"
         disabled={photoState === 'uploading'}
-        onPress={() => {
-          setPhotoState('uploading');
-          void pickAndUploadPhoto().then((result) => {
-            // #573: a failed replacement keeps the photo already uploaded.
-            const next = nextLicencePhoto(photo, result);
-            setPhoto(next.photo);
-            setPhotoState(next.state);
-          });
-        }}
+        onPress={() => pickLicencePhoto('camera')}
+      />
+      <SecondaryButton
+        label={t('chooseFromGallery')} icon="image-outline"
+        disabled={photoState === 'uploading'}
+        onPress={() => pickLicencePhoto('gallery')}
       />
       {photoState === 'uploading' ? <Caption>{t('photoUploading')}</Caption> : null}
       {photoState === 'failed' ? <Caption>{t('photoUploadFailed')}</Caption> : null}
+      {photoState === 'pickFailed' ? <Caption>{t('photoPickFailed')}</Caption> : null}
       {photo ? <Body muted>{`${t('licencePhoto')}: ${t('photoUploaded')}`}</Body> : null}
       {extraError ? <Notice tone="warn" icon="alert-circle-outline">{extraError}</Notice> : null}
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}

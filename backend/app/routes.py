@@ -19,6 +19,7 @@ from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
 from .payments import adapter_status
+from .bag_photos import clean_photo, UnreadablePhoto, PHOTO_TYPES
 
 router = APIRouter(prefix="/api/v1")
 ANY = require("farmer", "shop", "driver", "admin")
@@ -1577,6 +1578,153 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     await audit(session, user, "shop.stock_update", "shop_stock", f"{shop.id}:{product_id}", f"qty={body.qty} price={body.price_paise}")
     await session.commit(); await session.refresh(st)
     return stock_out(st)
+
+# ---- Bag photos (#798) ----
+# The camera screen uploads and saves in one go, so anything older is an old
+# file, not the bag on the shelf today.
+BAG_UPLOAD_MAX_AGE = timedelta(hours=1)
+
+async def read_stored(path):
+    """Bytes of a stored file, or None when it is gone (the server's own disk
+    is wiped on restart until object storage is set up)."""
+    if is_s3_path(path):
+        try: return await read_s3(path)
+        except StorageError as e:
+            log.warning("stored file not readable: %s", e)
+            raise HTTPException(503, "Could not load the file right now. Please try again.")
+    try:
+        with open(path, "rb") as f: return f.read()
+    except OSError: return None
+
+async def bag_upload(session, user, shop, upload_id):
+    """The owner's own fresh photo, checked before it can become public."""
+    up = await session.get(Upload, upload_id)
+    if not up or up.owner_id != user.id: raise HTTPException(404, "Photo not found")
+    if not up.stored_path: raise HTTPException(409, "The photo is not uploaded yet")
+    if up.content_type not in PHOTO_TYPES:
+        raise HTTPException(422, "Take the photo as a JPEG. HEIC and PDF can't be shown to farmers")
+    # Licence and bill photos are private: they must never be published here,
+    # by mistake or by a changed request.
+    used = f"%/files/{up.id}?%"
+    if f"/files/{up.id}?" in (shop.document_url or ""): raise HTTPException(422, "Take a new photo of the bag")
+    if (await session.execute(select(Order.id).where(or_(
+            Order.bill_photo_url.like(used), Order.loading_photo_url.like(used),
+            Order.handover_photo_url.like(used), Order.report_photo_url.like(used))).limit(1))).first():
+        raise HTTPException(422, "Take a new photo of the bag")
+    if aware(up.created_at) < now() - BAG_UPLOAD_MAX_AGE: raise HTTPException(422, "Take a new photo of the bag")
+    return up
+
+def bag_photo_owner_out(b):
+    """The shop's own view: its state, and links that also open a photo that
+    is not public (held or hidden)."""
+    d = bag_photo_out(b)
+    d.update(state=b.state, hideReason=b.hide_reason, unclear=b.unclear)
+    if b.state != "live":
+        front = upload_urls(b.front_upload_id)[1]
+        d.update(frontUrl=front, thumbUrl=front,
+                 labelUrl=upload_urls(b.label_upload_id)[1] if b.label_upload_id else None)
+    return d
+
+@router.post("/shops/me/stock/{product_id}/bag-photo", status_code=201)
+async def bag_photo_create(product_id: str, body: BagPhotoIn, user: User = Depends(SHOP),
+                           session: AsyncSession = Depends(get_session)):
+    shop = await my_shop(session, user)
+    product = await session.get(Product, product_id)
+    if not product: raise HTTPException(404, "Product not found")
+    if product.availability_only: raise HTTPException(422, "Urea is availability-only; it needs no bag photo")
+    stock = (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id == shop.id, ShopStock.product_id == product.id))).scalars().first()
+    if not stock: raise HTTPException(422, "Save this product in your stock first")
+    # A branded listing already names its company; only plain names ask.
+    company = product.manufacturer or body.company
+    if len(company) < 2: raise HTTPException(422, "Choose the company printed on the bag")
+    if bool(body.batch_no) == body.no_batch:
+        raise HTTPException(422, "Enter the batch number, or say the bag has none")
+    if body.label_upload_id == body.upload_id: raise HTTPException(422, "Use two different photos")
+    # The same request again (weak signal, double tap) gets the first answer.
+    done = (await session.execute(select(BagPhoto).where(BagPhoto.shop_id == shop.id,
+            BagPhoto.front_upload_id == body.upload_id))).scalars().first()
+    if done:
+        if done.product_id != product.id: raise HTTPException(409, "This photo is already used for another product")
+        return bag_photo_owner_out(done)
+    rate_check(f"bag-photo:{user.id}", 120, 3600)
+    front = await bag_upload(session, user, shop, body.upload_id)
+    label = await bag_upload(session, user, shop, body.label_upload_id) if body.label_upload_id else None
+    cleaned = []
+    for up in (front, label):
+        if not up: continue
+        data = await read_stored(up.stored_path)
+        if data is None: raise HTTPException(409, "The photo is no longer there. Take it again")
+        try: cleaned.append(await clean_photo(data, with_thumb=up is front))
+        except UnreadablePhoto: raise HTTPException(422, "This photo can't be opened. Take it again")
+    sha = cleaned[0]["sha256"]
+    # One file for two products is a mistake; one file from two shops is a
+    # copied photo. The copy is kept but not shown until an admin has looked.
+    same = (await session.execute(select(BagPhoto).where(BagPhoto.source_sha256 == sha))).scalars().all()
+    if any(b.shop_id == shop.id and b.product_id != product.id for b in same):
+        raise HTTPException(409, "This photo is already used for another product")
+    if any(b.shop_id == shop.id and b.state == "hidden" for b in same):
+        raise HTTPException(422, "This photo was hidden from farmers. Take a new photo of the bag")
+    held = any(b.shop_id != shop.id for b in same)
+    try:
+        # Same id and filename = same place in storage, so the phone's file,
+        # which may hold a location, is overwritten and not kept anywhere.
+        for up, c in zip([u for u in (front, label) if u], cleaned):
+            up.stored_path = await save_upload(up.id, up.filename, "image/jpeg", c["photo"])
+            up.content_type = "image/jpeg"
+        thumb_path = await save_upload(f"{front.id}-thumb", "bag.jpg", "image/jpeg", cleaned[0]["thumb"])
+    except StorageError as e:
+        log.warning("bag photo not stored: %s", e)
+        raise HTTPException(503, "Could not save the photo right now. Please try again.")
+    if not held:
+        await session.execute(update(BagPhoto).where(BagPhoto.shop_id == shop.id,
+            BagPhoto.product_id == product.id, BagPhoto.state == "live").values(state="replaced"))
+    b = BagPhoto(shop_id=shop.id, product_id=product.id, created_by=user.id, front_upload_id=front.id,
+                 label_upload_id=label.id if label else None, thumb_path=thumb_path, source_sha256=sha,
+                 company=company, batch_no=None if body.no_batch else body.batch_no,
+                 printed_price_paise=body.printed_price_paise, unclear=any(c["unclear"] for c in cleaned),
+                 state="held" if held else "live")
+    session.add(b)
+    try:
+        await session.flush()
+        await audit(session, user, "shop.bag_photo", "bag_photo", b.id, f"{shop.id}:{product.id} {b.state}")
+        await session.commit()
+    except IntegrityError:  # two saves at once: the first one stands
+        await session.rollback()
+        first = (await session.execute(select(BagPhoto).where(
+            BagPhoto.front_upload_id == body.upload_id))).scalars().first()
+        if first and first.product_id == product_id: return bag_photo_owner_out(first)
+        raise HTTPException(409, "Another photo was saved at the same time. Please check and try again")
+    return bag_photo_owner_out(b)
+
+@router.get("/shops/me/bag-photos")
+async def my_bag_photos(user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+    """The newest photo per product, whatever its state, so the shop can see
+    why one is not shown."""
+    shop = await my_shop(session, user)
+    rows = (await session.execute(select(BagPhoto).where(BagPhoto.shop_id == shop.id)
+            .order_by(BagPhoto.created_at.desc()))).scalars().all()
+    newest = {}
+    for b in rows: newest.setdefault(b.product_id, b)
+    return [bag_photo_owner_out(b) for b in newest.values()]
+
+@router.get("/bag-photos/{photo_id}/{size}")
+async def bag_photo_file(photo_id: str, size: str, session: AsyncSession = Depends(get_session)):
+    """Public, like the price beside it: only live photos of visible shops.
+    Reads nothing but bag photos, so no licence or bill can be reached here."""
+    b = await session.get(BagPhoto, photo_id)
+    if size not in ("thumb", "front", "label") or not b or b.state != "live": raise HTTPException(404, "Photo not found")
+    shop = await session.get(Shop, b.shop_id)
+    if not shop_visible(shop): raise HTTPException(404, "Photo not found")
+    path = b.thumb_path
+    if size != "thumb":
+        up = await session.get(Upload, b.front_upload_id if size == "front" else b.label_upload_id or "")
+        path = up.stored_path if up else None
+    data = await read_stored(path) if path else None
+    if data is None: raise HTTPException(404, "Photo not found")
+    # The bytes behind an id never change, so slow phones need not refetch.
+    # Kept to an hour because an admin can hide a photo.
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 
 @router.get("/shops/{shop_id}")
 async def shop_detail(shop_id: str, user: User = Depends(optional_user), session: AsyncSession = Depends(get_session)):

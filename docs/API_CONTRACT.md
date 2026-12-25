@@ -153,5 +153,13 @@ update: stock never goes negative, two orders never take the same stock.
   entity, entity_id, detail, created_at}]
 
 ## Uploads
+- POST /shops/me/stock/{product_id}/bag-photo {upload_id, label_upload_id?,
+  company, batch_no? | no_batch:true, printed_price_paise} -> bag photo (#798).
+  Own upload, under an hour old, JPEG/PNG/WebP, product already in stock, not
+  urea. The server keeps a clean JPEG without location. `state`: live |
+  replaced | held (same file as another shop) | hidden (by admin)
+- GET /shops/me/bag-photos -> newest photo per product, with state and reason
+- GET /bag-photos/{id}/{thumb|front|label} -> public JPEG, live photos only.
+  Company, batch and price are the shop's words: never show them as verified
 - POST /uploads {filename, content_type} -> {upload_url, file_url}
   (private storage; mock returns local URL when no keys)

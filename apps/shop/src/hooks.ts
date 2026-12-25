@@ -3,7 +3,7 @@
 // the returned query; pull-to-refresh calls refetch.
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DEMO_MODE, fetchMyShop, fetchOrders, fetchShopSales, useSession } from '@rythulink/api';
+import { DEMO_MODE, fetchMyShop, fetchMyStock, fetchOrders, fetchShopSales, useSession } from '@rythulink/api';
 import { useShop } from './store';
 import { countNewRequests, ringNewOrder } from './alerts';
 
@@ -42,6 +42,25 @@ export function useLiveShopProfile() {
   useEffect(() => {
     if (query.data) setProfile(query.data);
   }, [query.data, setProfile]);
+  return query;
+}
+
+/** This shop's listed stock for Home's first-stock checklist (#759).
+ *  The Stock screen fetches catalogue + stock under its own key and also
+ *  writes the store, so a save there hides the checklist at once; Home
+ *  only needs to know whether anything is listed with quantity > 0.
+ *  Demo is a no-op (seeded store). */
+export function useLiveShopStock() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  const setStock = useShop((s) => s.setStock);
+  const query = useQuery({
+    queryKey: ['shop-my-stock'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: fetchMyStock,
+  });
+  useEffect(() => {
+    if (query.data) setStock(query.data);
+  }, [query.data, setStock]);
   return query;
 }
 
