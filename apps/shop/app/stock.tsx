@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import {
   AppHeader, Badge, Body, Card, Chip, EmptyState, ErrorState, Notice, PrimaryButton, Row,
   Screen, SearchBar, SecondaryButton, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
@@ -8,11 +8,13 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  DEMO_MODE, demoProducts, fetchMyStock, fetchProducts, priceWithinMrp,
-  rupees, useSession, type Product, type ShopStock,
+  DEMO_MODE, demoProducts, priceWithinMrp,
+  rupees, type Product, type ShopStock,
 } from '@rythulink/api';
 import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
+import { BagPhotoRow } from '../src/bag-photo-row';
+import { useMyBagPhotos, useShopStock } from '../src/hooks';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
 import { markSaved, matchesStockFilter, qtyPatch, stockSummaryKind, type StockDraft, type StockFilter } from '../src/stock-filter';
@@ -71,7 +73,6 @@ export default function Stock() {
   const { t, lang } = useT();
   const stock = useShop((s) => s.stock);
   const setStock = useShop((s) => s.setStock);
-  const loggedIn = useSession((s) => s.loggedIn);
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -92,14 +93,9 @@ export default function Stock() {
   });
 
   // Live: real catalogue (generic + branded, mostly null MRP) + this shop's stock.
-  const query = useQuery({
-    queryKey: ['shop-stock'],
-    enabled: loggedIn && !DEMO_MODE,
-    queryFn: async () => {
-      const [products, myStock] = await Promise.all([fetchProducts(), fetchMyStock()]);
-      return { products, myStock };
-    },
-  });
+  const query = useShopStock();
+  const router = useRouter();
+  const bagPhotos = useMyBagPhotos();
   useEffect(() => {
     if (!query.data) return;
     // A background refetch or pull-to-refresh must not wipe edits the shop
@@ -352,6 +348,9 @@ export default function Stock() {
                   value={row.outOfStock}
                   onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
                 />
+                <BagPhotoRow product={row.product} listed={row.listed}
+                  photo={bagPhotos.data?.find((b) => b.productId === row.product.id)}
+                  onOpen={() => router.push(`/bag/${row.product.id}`)} />
                   </>
                 ) : null}
               </>

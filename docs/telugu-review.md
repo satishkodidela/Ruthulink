@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**929 strings** · **374 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**992 strings** · **393 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -335,6 +335,25 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerAlertDenied` | Other (new strings — please still review) | error |
 | `farmerAlertSwitchOn` | Other (new strings — please still review) | money |
 | `farmerAlertSwitchOff` | Other (new strings — please still review) | money |
+| `bagCameraRefused` | Other (new strings — please still review) | error |
+| `bagCameraFailed` | Other (new strings — please still review) | error |
+| `bagLabel` | Other (new strings — please still review) | money |
+| `bagPrintedBox` | Other (new strings — please still review) | money |
+| `bagPrintedBoxPack` | Other (new strings — please still review) | money |
+| `bagReadable` | Other (new strings — please still review) | money |
+| `bagPriceTooHigh` | Other (new strings — please still review) | money |
+| `bagPriceTooHighPack` | Other (new strings — please still review) | money |
+| `bagHidden` | Other (new strings — please still review) | error |
+| `bagNeedNewPhoto` | Other (new strings — please still review) | error |
+| `errPriceAbovePrinted` | Shop app — orders, stock & sales | money; error |
+| `bagPrintedLine` | Other (new strings — please still review) | money |
+| `bagPrintedLinePack` | Other (new strings — please still review) | money |
+| `bagOnlyOutside` | Other (new strings — please still review) | error |
+| `bagOnlyOutsidePack` | Other (new strings — please still review) | error |
+| `bagCheckDelivery` | Other (new strings — please still review) | code/OTP |
+| `bagCheckDeliveryPack` | Other (new strings — please still review) | code/OTP |
+| `bagCheckDoor` | Other (new strings — please still review) | money |
+| `bagCheckDoorPack` | Other (new strings — please still review) | money |
 | `canOrderCheckFailedTitle` | Other (new strings — please still review) | error |
 | `canOrderCheckFailedHint` | Other (new strings — please still review) | error |
 | `driverAcceptFeeFirst` | Other (new strings — please still review) | money |
@@ -864,7 +883,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (139)
+## Shop app — orders, stock & sales (140)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -998,6 +1017,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `rejectReasonFarmerAsked` | Farmer asked to cancel | రైతు రద్దు చేయమన్నారు |  |  |
 | `rejectReasonNoPayment` | Money did not come | డబ్బు రాలేదు | money |  |
 | `stepGiveRefund` | Next: give the farmer's money back | తర్వాత: రైతు డబ్బు తిరిగి ఇవ్వండి | money |  |
+| `errPriceAbovePrinted` | Your price can't be more than the printed price in your photo. | మీ ధర మీ ఫోటోలోని ముద్రించిన ధర కంటే ఎక్కువ ఉండకూడదు. | money; error |  |
 | `errAddUpiId` | Add your UPI ID in Profile first. The farmer pays your fee there before you start. | ముందు ప్రొఫైల్‌లో మీ UPI ID చేర్చండి. మీరు బయలుదేరే ముందు రైతు ఫీజు అక్కడికి చెల్లిస్తారు. | money; error |  |
 | `errBagMoneyFirst` | The shop has not got the bag money yet. Do not leave the bags. | బస్తాల డబ్బు ఇంకా దుకాణానికి చేరలేదు. బస్తాలు ఇవ్వకండి. | money; error |  |
 | `errBagsSaidPaid` | The farmer says the bags are paid. Call the shop and ask them to check first. | బస్తాలకు చెల్లించినట్లు రైతు చెబుతున్నారు. ముందు దుకాణానికి కాల్ చేసి చూడమని అడగండి. | money; error |  |
@@ -1062,7 +1082,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (329)
+## Other (new strings — please still review) (391)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1310,6 +1330,68 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerAlertSwitch` | Order alerts | ఆర్డర్ అలర్ట్‌లు |  |  |
 | `farmerAlertSwitchOn` | Your phone rings when the shop accepts, when it is time to pay and when your order is ready. | దుకాణం అంగీకరించినప్పుడు, చెల్లించే సమయంలో, ఆర్డర్ సిద్ధమైనప్పుడు మీ ఫోన్ మోగుతుంది. | money |  |
 | `farmerAlertSwitchOff` | Turn on so you do not miss the time to pay. | చెల్లించే సమయం దాటిపోకుండా ఆన్ చేయండి. | money |  |
+| `bagShow` | Show farmers this bag | ఈ బస్తాను రైతులకు చూపించండి |  |  |
+| `bagShowPack` | Show farmers this pack | ఈ ప్యాకెట్‌ను రైతులకు చూపించండి |  |  |
+| `bagHint` | One photo for each batch is enough. You don't need one for each farmer. | ఒక్కో బ్యాచ్‌కు ఒక ఫోటో చాలు. ప్రతి రైతుకు తీయనక్కర్లేదు. |  |  |
+| `bagCameraNote` | Farmers will see this photo. Keep people and phone numbers out of it. | ఈ ఫోటోను రైతులు చూస్తారు. దీనిలో మనుషులు, ఫోన్ నంబర్లు రాకుండా చూడండి. |  |  |
+| `bagCameraRefused` | Allow the camera to take this photo. Gallery photos can't be used here. | ఈ ఫోటో తీయడానికి కెమెరాను అనుమతించండి. గ్యాలరీ ఫోటోలు ఇక్కడ వాడలేరు. | error |  |
+| `bagCameraFailed` | The camera did not open. Please try again. | కెమెరా తెరుచుకోలేదు. మళ్లీ ప్రయత్నించండి. | error |  |
+| `bagFront` | Photo of the front of the bag | బస్తా ముందు వైపు ఫోటో |  |  |
+| `bagFrontPack` | Photo of the front of the pack | ప్యాకెట్ ముందు వైపు ఫోటో |  |  |
+| `bagLabel` | Close photo of the batch and price | బ్యాచ్, ధర కనిపించేలా దగ్గరి ఫోటో | money |  |
+| `bagLabelHint` | Only if they are not clear in the first photo. | మొదటి ఫోటోలో అవి స్పష్టంగా లేకపోతే మాత్రమే. |  |  |
+| `bagCompanyAsk` | Which company's bag is this? | ఇది ఏ కంపెనీ బస్తా? |  |  |
+| `bagCompanyAskPack` | Which company's pack is this? | ఇది ఏ కంపెనీ ప్యాకెట్? |  |  |
+| `bagOtherCompany` | Another company | వేరే కంపెనీ |  |  |
+| `bagCompanyName` | Company name | కంపెనీ పేరు |  |  |
+| `bagCompanyLine` | Company: {name} | కంపెనీ: {name} |  |  |
+| `bagBatchBox` | Batch number on the bag | బస్తాపై బ్యాచ్ నంబర్ |  |  |
+| `bagBatchBoxPack` | Batch number on the pack | ప్యాకెట్‌పై బ్యాచ్ నంబర్ |  |  |
+| `bagNoBatchTick` | This bag has no batch number | ఈ బస్తాపై బ్యాచ్ నంబర్ లేదు |  |  |
+| `bagNoBatchTickPack` | This pack has no batch number | ఈ ప్యాకెట్‌పై బ్యాచ్ నంబర్ లేదు |  |  |
+| `bagPrintedBox` | Price printed on the bag (₹) | బస్తాపై ముద్రించిన ధర (₹) | money |  |
+| `bagPrintedBoxPack` | Price printed on the pack (₹) | ప్యాకెట్‌పై ముద్రించిన ధర (₹) | money |  |
+| `bagReadable` | Can you read the company and price in the photo? | ఫోటోలో కంపెనీ పేరు, ధర చదవగలుగుతున్నారా? | money |  |
+| `bagYesShow` | Yes, show farmers | అవును, రైతులకు చూపించండి |  |  |
+| `bagRetake` | Take it again | మళ్లీ తీయండి |  |  |
+| `bagUnclear` | The photo looks unclear. Take it again if you can. | ఫోటో స్పష్టంగా లేదు. వీలైతే మళ్లీ తీయండి. |  |  |
+| `bagPriceTooHigh` | Your price is above the price printed on the bag (₹{mrp}). | మీ ధర బస్తాపై ముద్రించిన ధర (₹{mrp}) కంటే ఎక్కువ ఉంది. | money |  |
+| `bagPriceTooHighPack` | Your price is above the price printed on the pack (₹{mrp}). | మీ ధర ప్యాకెట్‌పై ముద్రించిన ధర (₹{mrp}) కంటే ఎక్కువ ఉంది. | money |  |
+| `bagSaved` | Farmers can see this bag now. | ఇప్పుడు రైతులు ఈ బస్తాను చూడగలరు. |  |  |
+| `bagSavedPack` | Farmers can see this pack now. | ఇప్పుడు రైతులు ఈ ప్యాకెట్‌ను చూడగలరు. |  |  |
+| `bagHidden` | Farmers can't see this photo: {reason}. Take a new one. | ఈ ఫోటో రైతులకు కనిపించదు: {reason}. కొత్తది తీయండి. | error |  |
+| `bagHeld` | We are checking this photo before farmers see it. | రైతులకు చూపించే ముందు ఈ ఫోటోను పరిశీలిస్తున్నాం. |  |  |
+| `bagSeen` | Farmers see your photo from {date}. | రైతులకు {date} నాటి మీ ఫోటో కనిపిస్తోంది. |  |  |
+| `bagTakeNew` | Take a new photo | కొత్త ఫోటో తీయండి |  |  |
+| `bagNeedCompany` | Choose the company printed on it. | దానిపై ముద్రించిన కంపెనీని ఎంచుకోండి. |  |  |
+| `bagNeedBatch` | Enter the batch number, or tick that there is none. | బ్యాచ్ నంబర్ రాయండి, లేదా నంబర్ లేదని టిక్ చేయండి. |  |  |
+| `bagNeedNewPhoto` | This photo can't be used. Take a new one. | ఈ ఫోటో వాడలేము. కొత్తది తీయండి. | error |  |
+| `bagStockFirst` | Save this product in your stock first. | ముందు ఈ ఉత్పత్తిని మీ నిల్వలో సేవ్ చేయండి. |  |  |
+| `bagShowMe` | Show me this bag | ఈ బస్తా చూపించండి |  |  |
+| `bagShowMePack` | Show me this pack | ఈ ప్యాకెట్ చూపించండి |  |  |
+| `bagPhotoBy` | Photo by the shop, {date} | దుకాణం తీసిన ఫోటో, {date} |  |  |
+| `bagBatchLine` | Batch no.: {no} | బ్యాచ్ నం.: {no} |  |  |
+| `bagPrintedLine` | Price printed on the bag: ₹{price} | బస్తాపై ముద్రించిన ధర: ₹{price} | money |  |
+| `bagPrintedLinePack` | Price printed on the pack: ₹{price} | ప్యాకెట్‌పై ముద్రించిన ధర: ₹{price} | money |  |
+| `bagOnlyOutside` | The photo shows only the outside of the bag. It can't prove what is inside. | ఫోటోలో బస్తా బయటి వైపు మాత్రమే కనిపిస్తుంది. లోపల ఏముందో ఫోటో నిరూపించలేదు. | error |  |
+| `bagOnlyOutsidePack` | The photo shows only the outside of the pack. It can't prove what is inside. | ఫోటోలో ప్యాకెట్ బయటి వైపు మాత్రమే కనిపిస్తుంది. లోపల ఏముందో ఫోటో నిరూపించలేదు. | error |  |
+| `bagNoPhoto` | No bag photo yet. | ఇంకా బస్తా ఫోటో లేదు. |  |  |
+| `bagNoPhotoPack` | No pack photo yet. | ఇంకా ప్యాకెట్ ఫోటో లేదు. |  |  |
+| `bagNoPhotoAsk` | No bag photo yet. Call the shop and ask which company it is. | ఇంకా బస్తా ఫోటో లేదు. దుకాణానికి కాల్ చేసి ఏ కంపెనీదో అడగండి. |  |  |
+| `bagNoPhotoAskPack` | No pack photo yet. Call the shop and ask which company it is. | ఇంకా ప్యాకెట్ ఫోటో లేదు. దుకాణానికి కాల్ చేసి ఏ కంపెనీదో అడగండి. |  |  |
+| `bagPhotoOld` | This photo is more than 14 days old. Ask the shop if it is the same batch. | ఈ ఫోటో తీసి 14 రోజులు దాటింది. ఇదే బ్యాచ్ ఉందా అని దుకాణాన్ని అడగండి. |  |  |
+| `bagShownFarmer` | The bag you were shown | మీకు చూపించిన బస్తా |  |  |
+| `bagShownFarmerPack` | The pack you were shown | మీకు చూపించిన ప్యాకెట్ |  |  |
+| `bagCheckPickup` | Before you take the bag, check: same company, same batch, stitching not opened. If something is different, don't take it. Call the shop. | బస్తా తీసుకునే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, కుట్టు విప్పలేదు. తేడా ఉంటే తీసుకోకండి. దుకాణానికి కాల్ చేయండి. |  |  |
+| `bagCheckPickupPack` | Before you take the pack, check: same company, same batch, seal not opened. If something is different, don't take it. Call the shop. | ప్యాకెట్ తీసుకునే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, సీల్ విప్పలేదు. తేడా ఉంటే తీసుకోకండి. దుకాణానికి కాల్ చేయండి. |  |  |
+| `bagCheckDelivery` | Before you tell the code, check: same company, same batch, stitching not opened. If something is different, don't take the bag. Call the shop. | కోడ్ చెప్పే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, కుట్టు విప్పలేదు. తేడా ఉంటే బస్తా తీసుకోకండి. దుకాణానికి కాల్ చేయండి. | code/OTP |  |
+| `bagCheckDeliveryPack` | Before you tell the code, check: same company, same batch, seal not opened. If something is different, don't take the pack. Call the shop. | కోడ్ చెప్పే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, సీల్ విప్పలేదు. తేడా ఉంటే ప్యాకెట్ తీసుకోకండి. దుకాణానికి కాల్ చేయండి. | code/OTP |  |
+| `bagCheckDoor` | At the door, before you pay, check: same company, same batch, stitching not opened. If something is different, don't pay and don't take the bag. | ఇంటి దగ్గర, డబ్బు చెల్లించే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, కుట్టు విప్పలేదు. తేడా ఉంటే చెల్లించకండి, బస్తా తీసుకోకండి. | money |  |
+| `bagCheckDoorPack` | At the door, before you pay, check: same company, same batch, seal not opened. If something is different, don't pay and don't take the pack. | ఇంటి దగ్గర, డబ్బు చెల్లించే ముందు చూడండి: అదే కంపెనీ, అదే బ్యాచ్, సీల్ విప్పలేదు. తేడా ఉంటే చెల్లించకండి, ప్యాకెట్ తీసుకోకండి. | money |  |
+| `bagShownShop` | The bag the farmer was shown | రైతుకు చూపించిన బస్తా |  |  |
+| `bagShownShopPack` | The pack the farmer was shown | రైతుకు చూపించిన ప్యాకెట్ |  |  |
+| `bagGiveSame` | Give the same company and batch. If it is finished, call the farmer first. | అదే కంపెనీ, అదే బ్యాచ్ ఇవ్వండి. అది అయిపోతే ముందు రైతుకు కాల్ చేయండి. |  |  |
+| `photoNotLoaded` | The photo didn't load. Tap to try again. | ఫోటో రాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి. |  |  |
 | `shopsFilterAll` | All shops | అన్ని దుకాణాలు |  |  |
 | `shopsFilterCanOrder` | Can order | ఆర్డర్ చేయవచ్చు |  |  |
 | `noOrderableShopsTitle` | No shop can take an online order yet | ఇంకా ఏ దుకాణం ఆన్‌లైన్ ఆర్డర్ తీసుకోలేదు |  |  |
