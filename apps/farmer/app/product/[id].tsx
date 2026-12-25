@@ -11,15 +11,19 @@ import {
 import { useT, localiseTime } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, cachedProduct, demoProducts, demoShops, demoStock, fetchProduct,
-  fetchProductShops, rupees, shopVisible, useSession, type ProductShopOffer,
+  fetchProductShops, refreshDirectory, rupees, shopVisible, useDirectory, useSession,
+  type ProductShopOffer,
 } from '@rythulink/api';
 import { MAX_QTY } from '../../src/store';
 import { useCartSwitchConfirm } from '../../src/CartSwitchConfirm';
-import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
+import {
+  farmerPoint, farmerPointIsApproximate, nearbyRealShops, shopMetaLabel,
+} from '../../src/location';
+import { shopCardA11yLabel } from '../../src/shopCardLabel';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 import { BagPhotoOffer, bagPhotoA11y } from '../../src/BagPhoto';
-import { chooseOffer } from '../../src/productOffers';
+import { chooseOffer, noOrderableOffer } from '../../src/productOffers';
 import { productOfferA11yLabel } from '../../src/productOfferLabel';
 import { openCallShop } from '../../src/callShop';
 
@@ -84,9 +88,27 @@ export default function ProductPage() {
     },
   });
   const offers = offersQuery.data ?? [];
+  // #769: urea page shows nearest directory shops inline (call-to-check).
+  // Bundled list renders instantly/offline; live refresh only updates
+  // phones/pins via the overlay — status badges are deliberately not shown
+  // here, an "order here" badge would imply urea is orderable.
+  useQuery({
+    queryKey: ['directory-shops'],
+    enabled: Boolean(product?.availabilityOnly) && !DEMO_MODE,
+    queryFn: refreshDirectory,
+    staleTime: 5 * 60 * 1000,
+  });
+  const directoryShops = useDirectory((st) => st.shops);
+  const ureaShops = product?.availabilityOnly
+    ? nearbyRealShops(session).slice(0, 3) : [];
+  void directoryShops; // re-render/re-sort when the live overlay lands
   // A selected out-of-stock or closed shop must not enable Add (#404):
   // closed shops stay visible (badge + call) but checkout rejects them.
   const chosen = chooseOffer(offers, selectedShop);
+  // #782: offers listed but none orderable — say so plainly instead of
+  // "Choose a shop" over an Add button no tap can enable.
+  const noneOrderable = !offersQuery.isLoading && !offersQuery.isError
+    && noOrderableOffer(offers);
   const pastel = tokens.pastels[pastelFor(product?.id ?? String(id ?? ''))]!;
 
   if (productQuery.isLoading) {
@@ -116,7 +138,7 @@ export default function ProductPage() {
   return (
     <Screen bottom={product.availabilityOnly ? undefined : (
       <BottomActionBar
-        totalLabel={chosen ? chosen.shop.name : t('chooseShop')}
+        totalLabel={chosen ? chosen.shop.name : noneOrderable ? t('noOrderableShort') : t('chooseShop')}
         totalValue={chosen ? `₹${rupees(chosen.stock.pricePaise * Math.min(qty, maxQty))}` : '—'}
         actionLabel={t('addToCart')} icon="cart-plus" disabled={!chosen}
         onAction={() => {
@@ -168,8 +190,42 @@ export default function ProductPage() {
       {product.availabilityOnly ? (
         <>
           <Notice icon="information-outline">{t('ureaAvailabilityOnly')}</Notice>
-          {/* #740: urea stays availability-only (no offers/cart), but the page
-              must not dead-end — nearby shops directory has call actions. */}
+          {/* #769 (#722 part 2, after #740's button): urea stays
+              availability-only — no offers/price/stock/cart — but nearest
+              directory shops are shown inline with call-to-check, so the
+              farmer need not leave the page to find who to call. */}
+          <SectionHeader title={t('nearbyShops')} />
+          <Body muted>{t('ureaCallToCheck')}</Body>
+          {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
+          {ureaShops.map((shop, i) => (
+            <Card key={shop.id} index={i + 1} onPress={() => router.push(`/shop/${shop.id}`)}
+              accessibilityLabel={shopCardA11yLabel({
+                name: shop.name,
+                meta: shopMetaLabel(t, shop, farmerPointIsApproximate(session)),
+              })}>
+              <Row>
+                <View style={{
+                  width: 48, height: 48, borderRadius: 16, alignItems: 'center',
+                  justifyContent: 'center', backgroundColor: theme.tint,
+                }}>
+                  <Icon name="storefront-outline" size={25} color={theme.tintInk} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Title>{shop.name}</Title>
+                  <Caption>{shopMetaLabel(t, shop, farmerPointIsApproximate(session))}</Caption>
+                  {shop.hours ? <Caption>{t('hours', { hours: shop.hours })}</Caption> : null}
+                </View>
+              </Row>
+              {shop.phone ? (
+                <SecondaryButton label={t('callShop')} icon="phone-outline"
+                  onPress={() => {
+                    setCallFailed(false);
+                    void openCallShop(shop.phone, (u) => Linking.openURL(u))
+                      .then((ok) => { if (!ok) setCallFailed(true); });
+                  }} />
+              ) : <Caption>{t('phoneNotListed')}</Caption>}
+            </Card>
+          ))}
           <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
             onPress={() => router.push('/shops')} />
         </>
@@ -194,6 +250,15 @@ export default function ProductPage() {
         <>
           <SectionHeader title={t('comparePrices')} />
           {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
+          {noneOrderable ? (
+            <>
+              <Notice tone="warn" icon="store-remove-outline">
+                {`${t('noOrderableShop')}. ${t('noOrderableShopHint')}`}
+              </Notice>
+              <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
+                onPress={() => router.push('/shops')} />
+            </>
+          ) : null}
           {offersQuery.isLoading ? <SkeletonCard /> : null}
           {offersQuery.isError ? (
             <ErrorState message={t('networkError')} onRetry={() => { void offersQuery.refetch(); }} />

@@ -11,12 +11,13 @@ import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
 import { OrderCard } from '../src/components';
 import { MY_SHOP, syncAction } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
-import { useLiveShopOrders, useShopSales } from '../src/hooks';
+import { useLiveShopOrders, useLiveShopStock, useShopSales } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
 import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
+import { FirstStockChecklist, shouldShowFirstStockChecklist } from '../src/first-stock-checklist';
 import { ordersLoadState, showStaleOrdersNotice } from '../src/orders-load-state';
 import {
-  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
+  isSale, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -32,7 +33,9 @@ export default function Home() {
   const alertPromptDismissed = useShop((s) => s.alertPromptDismissed);
   const setAlertPromptDismissed = useShop((s) => s.setAlertPromptDismissed);
   const sessionName = useSession((s) => s.name);
+  const stock = useShop((s) => s.stock);
   const ordersQuery = useLiveShopOrders(true);
+  const stockQuery = useLiveShopStock();
   const salesQuery = useShopSales();
   const [refreshing, setRefreshing] = useState(false);
   const [alertsDenied, setAlertsDenied] = useState(false);
@@ -54,7 +57,7 @@ export default function Home() {
   const salesToday = hasServerSales
     ? serverWeek[serverWeek.length - 1]!.paise
     : orders
-      .filter((o) => SALE_STATES.includes(o.state) && isToday(o.createdAt))
+      .filter((o) => isSale(o) && isToday(o.createdAt))
       .reduce((sum, o) => sum + o.itemTotalPaise, 0);
   const licenceDays = daysUntil(profile?.authorisationExpiry);
   const weekSales = hasServerSales ? serverWeek : salesByDay(orders);
@@ -97,6 +100,12 @@ export default function Home() {
   const loadState = ordersLoadState({
     demo: DEMO_MODE, isLoading: ordersQuery.isLoading,
     isError: ordersQuery.isError, count: orders.length,
+  });
+  // No product listed with quantity > 0 = farmers cannot order anything
+  // yet (#759). Unknown stock (loading/failed fetch) shows nothing new.
+  const showFirstStock = shouldShowFirstStockChecklist({
+    demo: DEMO_MODE, isSuccess: stockQuery.isSuccess,
+    isError: stockQuery.isError, stock,
   });
 
   // Orders waiting on the shop come first (#255): a new order has a
@@ -150,7 +159,8 @@ export default function Home() {
       refreshing={refreshing || ordersQuery.isRefetching}
       onRefresh={!DEMO_MODE ? () => {
         setRefreshing(true);
-        Promise.all([ordersQuery.refetch(), salesQuery.refetch()]).finally(() => setRefreshing(false));
+        Promise.all([ordersQuery.refetch(), stockQuery.refetch(), salesQuery.refetch()])
+          .finally(() => setRefreshing(false));
       } : undefined}
       bottom={<PrimaryButton label={t('updateStock')} icon="package-variant-closed"
         onPress={() => router.push('/stock')} />}>
@@ -181,6 +191,12 @@ export default function Home() {
         <Notice tone="warn" icon="shield-alert-outline">
           {licenceDays < 0 ? t('licenceExpiredRenew') : t('licenceExpiresSoon', { days: licenceDays })}
         </Notice>
+      ) : null}
+
+      {/* Nothing listed with quantity > 0 yet: orders cannot come in
+          until price + quantity are added and the shop stays open (#759). */}
+      {showFirstStock ? (
+        <FirstStockChecklist index={1} onAddStock={() => router.push('/stock')} />
       ) : null}
 
       {/* Until the owner turns alerts on or says not now (#258). */}

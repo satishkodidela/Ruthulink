@@ -11,7 +11,7 @@ import {
 import { useT, disputeReasonText, localiseTime, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, api, demoProducts, demoShops, driverMapsUrl, driverTracking, fetchOrder,
-  isNetworkError, refundOpen, rupees, useCatalogue, useSession, type Order, type OrderState,
+  isFeeFirst, isNetworkError, orderStateKey, refundOpen, rupees, useCatalogue, useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 import { orderItemDisplayName } from '../../src/orderItemName';
@@ -19,6 +19,7 @@ import { showStaleOrderNotice, staleOrderRetryState } from '../../src/orderHisto
 import { openDriverMap } from '../../src/driverMap';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canCancelNotPaid, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, stopPolling, type CancelStep } from '../../src/orderActions';
+import { FeeFirstPay } from '../../src/FeeFirstPay';
 import { RefundCard } from '../../src/RefundCard';
 import { OrderBags } from '../../src/OrderBags';
 import { AlertPrompt } from '../../src/AlertPrompt';
@@ -43,6 +44,9 @@ export default function OrderPage() {
   const [driverStars, setDriverStars] = useState<number | null>(null);
   const [report, setReport] = useState('');
   const [notice, setNotice] = useState('');
+  // How the farmer just said they pay, until the refreshed order says so
+  // itself. Not a notice: that stayed on screen after the shop had confirmed.
+  const [declared, setDeclared] = useState<'upi' | 'cash' | null>(null);
   // #138: the farmer opens their UPI app first, then confirms they paid.
   const [upiOpened, setUpiOpened] = useState(false);
   const [upiNoApp, setUpiNoApp] = useState(false);
@@ -73,6 +77,7 @@ export default function OrderPage() {
   });
   useEffect(() => {
     if (query.data) addOrder(query.data);
+    if (query.data?.paymentDeclared || (query.data && query.data.state !== 'awaiting_payment')) setDeclared(null);
   }, [query.data, addOrder]);
 
   const order: Order | undefined = query.data ?? local;
@@ -143,13 +148,17 @@ export default function OrderPage() {
     : FLOW;
   const idx = flow.indexOf(order.state === 'collected' ? 'delivered' : order.state);
   const live = idx >= 0 && idx < flow.length - 1;
-  const stateLabel = t(`state_${order.state}` as TranslationKey);
+  const stateLabel = t(orderStateKey(order));
+  // Fee first: the driver's fee now, the bags at the door (FeeFirstPay).
+  const feeFirst = isFeeFirst(order);
   const shopRating = ratingSelection(order.rating, stars);
   const driverRating = ratingSelection(order.driverRating, driverStars);
   const showDispute = canDispute(order);
   // The awaiting-driver card has its own cancel next to "switch to pickup".
   const showCancel = (canCancel(order) && order.state !== 'awaiting_driver') || canCancelNotPaid(order);
-  const payLeft = order.state === 'awaiting_payment' ? payMinutesLeft(order) : null;
+  const payingBy = order.paymentDeclared ? (order.paymentMethod ?? 'upi') : declared;
+  // The clock stops once the farmer has said how they pay (server rule).
+  const payLeft = order.state === 'awaiting_payment' && !payingBy ? payMinutesLeft(order) : null;
   const payOpen = canPay(order);
   const retryState = staleOrderRetryState(query.isFetching);
   // Farmers don't need the driver's position on the way back to the shop.
@@ -179,7 +188,7 @@ export default function OrderPage() {
   // The farmer paid and the bags are still in the shop: only the shop can
   // stop the order, because the shop has the money.
   const paidInShop = order.state === 'paid' || order.state === 'ready';
-  const showCallShop = paidInShop || order.paymentRefused || refundOpen(order);
+  const showCallShop = paidInShop || (feeFirst && order.state === 'out_for_delivery') || order.paymentRefused || refundOpen(order);
   const cancelControl = cancelStep === 'confirming' ? (
     <>
       <Title>{t(notPaid ? 'notPaidConfirmTitle' : 'cancelConfirmTitle')}</Title>
@@ -218,7 +227,7 @@ export default function OrderPage() {
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
-      {isServerOrder && !stopPolling(order) ? <AlertPrompt /> : null}
+      {isServerOrder && !stopPolling(order) && !(feeFirst && ['out_for_delivery', 'returning', 'returned'].includes(order.state)) ? <AlertPrompt /> : null}
 
       {order.state === 'rejected' && order.rejectReason ? (
         <Notice tone="warn" icon="store-remove-outline">
@@ -239,9 +248,13 @@ export default function OrderPage() {
           {`${t('problemReported')}: ${disputeReasonText(lang, order.disputeReason)}`}
         </Notice>
       ) : null}
-      {order.state === 'awaiting_payment' && order.paymentRefused && !order.paymentDeclared ? (
+      {!feeFirst && order.state === 'awaiting_payment' && order.paymentRefused && !order.paymentDeclared ? (
         <Notice tone="warn" icon="cash-remove">{t('paymentRefusedFarmer')}</Notice>
       ) : null}
+      <FeeFirstPay key={`${order.state}-${order.paymentRefused ? 'again' : 'first'}`} index={0} order={order} busy={busy}
+        onPaid={() => void act(`/orders/${order.id}/pay`, { method: 'upi' }, { paymentMethod: 'upi', paymentDeclared: true })}
+        onRefuse={(reason, note) => void act(`/orders/${order.id}/refuse`, { reason, ...(note ? { note } : {}) },
+          { state: 'returning', refuseReason: reason }, t('refuseSent'))} />
       <RefundCard order={order} busy={busy}
         onAnswer={(received) => void act(`/orders/${order.id}/refund-received`, { received },
           { refundStatus: received ? 'received' : 'not_received' })} />
@@ -255,7 +268,7 @@ export default function OrderPage() {
 
       {order.state === 'awaiting_driver' ? (
         <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')}
-          subtitle={t('driverTimeoutOffer')} />
+          {...(order.feeBackAt ? {} : { subtitle: t('driverTimeoutOffer') })} />
       ) : null}
 
       {order.fulfilment === 'delivery' ? (
@@ -272,7 +285,7 @@ export default function OrderPage() {
       <Card index={1}>
         <SectionTitle>{t('status')}</SectionTitle>
         {idx >= 0
-          ? <ProgressStepper steps={flow.map((s) => t(`state_${s}` as TranslationKey))} current={idx} />
+          ? <ProgressStepper steps={flow.map((s) => t(orderStateKey({ state: s, ...(order.payPlan ? { payPlan: order.payPlan } : {}) })))} current={idx} />
           : <Body>{stateLabel}</Body>}
       </Card>
 
@@ -289,7 +302,7 @@ export default function OrderPage() {
           <Title>₹{rupees(order.itemTotalPaise)}</Title>
         </Row>
         {order.deliveryFeePaise ? (
-          <Caption>{t('feePaidToDriver', { fee: rupees(order.deliveryFeePaise) })} · {t('deliveryFeeNote')}</Caption>
+          <Caption>{t('feePaidToDriver', { fee: rupees(order.deliveryFeePaise) })} · {t(feeFirst ? 'feeFirstFarmerNote' : 'deliveryFeeNote')}</Caption>
         ) : null}
         {slotLabelKey(order) ? (
           <Caption>{t('deliverySlotChosen', { slot: t(slotLabelKey(order)!) })}</Caption>
@@ -302,7 +315,7 @@ export default function OrderPage() {
 
       {order.state === 'awaiting_driver' ? (
         <Card index={3}>
-          <Body>{t('driverTimeoutOffer')}</Body>
+          {order.feeBackAt ? null : <Body>{t('driverTimeoutOffer')}</Body>}
           <SecondaryButton label={t('switchToPickup')} icon="storefront-outline" disabled={busy}
             onPress={() => void act(`/orders/${order.id}/switch-to-pickup`, undefined,
               { fulfilment: 'pickup', state: 'awaiting_payment', deliveryFeePaise: 0 })} />
@@ -310,16 +323,20 @@ export default function OrderPage() {
         </Card>
       ) : null}
 
-      {order.state === 'awaiting_payment' ? (
+      {!feeFirst && order.state === 'awaiting_payment' ? (
         <Card index={3}>
-          <Title>{t('payNow')}</Title>
+          {payingBy ? null : <Title>{t('payNow')}</Title>}
           {payLeft === null ? null : payLeft > 0 ? (
             <Notice tone="info" icon="clock-outline">{t('payWithin', { minutes: payLeft })}</Notice>
           ) : (
             <Notice tone="warn" icon="clock-alert-outline">{t('payTimeUpFarmer')}</Notice>
           )}
-          {payOpen && upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
-          {order.paymentDeclared ? (
+          {payOpen && !payingBy && upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
+          {payingBy === 'cash' ? (
+            <Notice tone="info" icon="cash">
+              {t('cashChosenNote', { amount: rupees(order.itemTotalPaise), shop: order.shopName })}
+            </Notice>
+          ) : payingBy ? (
             <Notice tone="ok" icon="check-circle-outline">{t('paymentDeclaredNote')}</Notice>
           ) : !payOpen ? null : (
             <>
@@ -352,8 +369,8 @@ export default function OrderPage() {
                     // /pay declares payment; shop confirmation moves it to paid.
                     DEMO_MODE
                       ? { state: 'paid', paymentMethod: 'upi', paymentDeclared: true }
-                      : { paymentMethod: 'upi', paymentDeclared: true },
-                    t('paymentDeclaredNote'))} />
+                      : { paymentMethod: 'upi', paymentDeclared: true })
+                    .then((ok) => { if (ok && !DEMO_MODE) setDeclared('upi'); })} />
               ) : null}
               {upiOpened ? (
                 <SecondaryButton label={t('upiOpenAgain')} icon="refresh"
@@ -364,8 +381,8 @@ export default function OrderPage() {
                   onPress={() => void act(`/orders/${order.id}/pay`, { method: 'cash' },
                     DEMO_MODE
                       ? { state: 'paid', paymentMethod: 'cash', paymentDeclared: true }
-                      : { paymentMethod: 'cash', paymentDeclared: true },
-                    t('paymentDeclaredNote'))} />
+                      : { paymentMethod: 'cash', paymentDeclared: true })
+                    .then((ok) => { if (ok && !DEMO_MODE) setDeclared('cash'); })} />
               ) : null}
             </>
           )}
@@ -385,7 +402,7 @@ export default function OrderPage() {
       {(order.state === 'ready' || order.state === 'paid') && order.fulfilment === 'pickup' && order.pickupCode ? (
         <TicketCard title={t('pickupCodeTitle')} code={order.pickupCode} hint={t('pickupCodeHint')} />
       ) : null}
-      {(order.state === 'out_for_delivery' || order.state === 'ready') && order.fulfilment === 'delivery' && order.deliveryOtp ? (
+      {(order.state === 'out_for_delivery' || order.state === 'ready') && order.fulfilment === 'delivery' && order.deliveryOtp && !feeFirst ? (
         <TicketCard title={t('deliveryOtpTitle')} code={order.deliveryOtp} hint={t('deliveryOtpHint')} />
       ) : null}
 

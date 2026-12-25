@@ -99,8 +99,8 @@ describe('farmer sees the bag (#807)', () => {
     useLangStore.setState({ lang: 'te' });
     await wrap(<BagPhotoOffer photo={{ ...bag(), labelUrl: null }} unit="pack" askCompany />);
     expect(screen.getByText('కంపెనీ: Coromandel')).toBeTruthy();
-    expect(screen.getByText('ప్యాక్‌పై ముద్రించిన ధర: ₹1,800')).toBeTruthy();
-    expect(screen.getByLabelText('ఈ ప్యాక్ చూపించండి')).toBeTruthy();
+    expect(screen.getByText('ప్యాకెట్‌పై ముద్రించిన ధర: ₹1,800')).toBeTruthy();
+    expect(screen.getByLabelText('ఈ ప్యాకెట్ చూపించండి')).toBeTruthy();
     expect(screen.queryByText(/బస్తా/)).toBeNull();
   });
 });

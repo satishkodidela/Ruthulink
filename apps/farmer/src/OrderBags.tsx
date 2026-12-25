@@ -3,7 +3,7 @@
 import React from 'react';
 import { Body, Card, Notice, SectionTitle } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import type { Order, OrderItem, OrderState } from '@rythulink/api';
+import { isFeeFirst, type Order, type OrderItem, type OrderState } from '@rythulink/api';
 import { BagPhotoSummary } from './BagPhoto';
 
 /** The bag is, or may still get, on its way to the farmer. */
@@ -17,13 +17,14 @@ export function OrderBags({ order, nameOf }: { order: Order; nameOf: (item: Orde
   if (items.length === 0) return null;
   // Pack words only when every photo is of a pack.
   const pack = items.every((i) => i.bagPhoto!.unit === 'pack');
-  const check = order.fulfilment === 'delivery'
+  // Fee first: the farmer pays for the bags at the door, after this check.
+  const check = isFeeFirst(order) ? (pack ? 'bagCheckDoorPack' : 'bagCheckDoor') : order.fulfilment === 'delivery'
     ? (pack ? 'bagCheckDeliveryPack' : 'bagCheckDelivery')
     : (pack ? 'bagCheckPickupPack' : 'bagCheckPickup');
   return (
     <Card index={2}>
       <SectionTitle>{t(pack ? 'bagShownFarmerPack' : 'bagShownFarmer')}</SectionTitle>
-      {BAG_TO_COME.includes(order.state) ? <Notice tone="warn" icon="eye-check-outline">{t(check)}</Notice> : null}
+      {BAG_TO_COME.includes(order.state) && !(isFeeFirst(order) && order.bagsPaidAt) ? <Notice tone="warn" icon="eye-check-outline">{t(check)}</Notice> : null}
       {items.map((i) => (
         <React.Fragment key={i.bagPhoto!.id}>
           {items.length > 1 ? <Body bold>{nameOf(i)}</Body> : null}

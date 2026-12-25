@@ -23,6 +23,7 @@ import { stockProductMatchesQuery } from '../src/stock-search';
 import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
 import { inStockLabelKey, isPackUnit, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
 import { stockStepperLabels } from '../src/stock-stepper-a11y';
+import { isPriceAtMrp } from '../src/at-mrp';
 
 interface DraftRow {
   product: Product;
@@ -333,6 +334,15 @@ export default function Stock() {
                     ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) })
                     : aboveMrp || missingPrice ? t('enterPrice') : undefined}
                 />
+                {/* #761: the prefill IS the MRP — say so, non-blocking;
+                    saving at MRP stays allowed, notice hides below it. */}
+                {isPriceAtMrp({
+                  priceText: row.priceText,
+                  mrpPaise: row.product.mrpPaise,
+                  availabilityOnly: row.availabilityOnly,
+                }) ? (
+                  <Notice tone="info" icon="tag-outline">{t('priceAtMrpNotice')}</Notice>
+                ) : null}
                 <ToggleRow
                   label={t('markOutOfStock')}
                   value={row.outOfStock}
