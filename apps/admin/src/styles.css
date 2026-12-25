@@ -315,3 +315,6 @@ label.check input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; m
 .google-row { flex-direction: column; align-items: flex-start; }
 .google-button { min-height: 44px; }
 .google-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-right: 10px; }
+
+/* Bag photos (#812) */
+.bag-photo { width: 100%; height: 200px; object-fit: contain; background: var(--bg-warm); border-radius: 12px; display: block; }

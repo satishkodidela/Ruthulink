@@ -57,3 +57,9 @@ export function normaliseIndianPhone(p: string): string {
   return d;
 }
 export const isValidIndianPhone = (p: string) => /^[6-9]\d{9}$/.test(normaliseIndianPhone(p));
+
+/** After this many days a bag photo may show a batch that is sold out (#803). */
+export const BAG_PHOTO_OLD_DAYS = 14;
+/** An unreadable date counts as old: better one call too many than a stale bag. */
+export const bagPhotoIsOld = (takenAt: string, now = Date.now()) =>
+  !(now - new Date(takenAt).getTime() <= BAG_PHOTO_OLD_DAYS * 86_400_000);

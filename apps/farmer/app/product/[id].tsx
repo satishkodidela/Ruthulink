@@ -22,6 +22,7 @@ import {
 import { shopCardA11yLabel } from '../../src/shopCardLabel';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
+import { BagPhotoOffer, bagPhotoA11y } from '../../src/BagPhoto';
 import { chooseOffer, noOrderableOffer } from '../../src/productOffers';
 import { productOfferA11yLabel } from '../../src/productOfferLabel';
 import { openCallShop } from '../../src/callShop';
@@ -252,7 +253,8 @@ export default function ProductPage() {
           {noneOrderable ? (
             <>
               <Notice tone="warn" icon="store-remove-outline">
-                {`${t('noOrderableShop')}. ${t('noOrderableShopHint')}`}
+                {`${t('noOrderableShop')}. ${t(offers.some((o) => o.stock.companyUnknown)
+                  ? 'companyUnknownFarmer' : 'noOrderableShopHint')}`}
               </Notice>
               <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
                 onPress={() => router.push('/shops')} />
@@ -295,6 +297,8 @@ export default function ProductPage() {
                     : t('priceAtShop'),
                   stockLabel,
                   openLabel,
+                  bagLabel: stock.companyUnknown ? t('companyUnknownFarmer')
+                    : bagPhotoA11y(t, lang, stock.bagPhoto, product.unit),
                   selectedLabel: isChosen ? t('selected') : undefined,
                 })}
                 style={isChosen ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
@@ -329,6 +333,8 @@ export default function ProductPage() {
                       ? { mrp: `₹${rupees(product.mrpPaise)}` } : {})}
                     perLabel={t(unitKeys.per)} />
                 ) : <Body muted>{t('priceAtShop')}</Body>}
+                <BagPhotoOffer photo={stock.bagPhoto} unit={product.unit}
+                  askCompany={!product.manufacturer} hideMissing={out} companyUnknown={stock.companyUnknown} />
                 {(updated || shop.authorisationNo) ? (
                   <Caption>
                     {[updated ? t('updatedAt', { time: updated }) : '',

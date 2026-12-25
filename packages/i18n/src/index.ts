@@ -69,6 +69,16 @@ export function rejectReasonText(lang: Lang, reason: string | null | undefined):
   return code ? translate(lang, REJECT_REASON_KEYS[code]) : reason.trim();
 }
 
+/** Why a bag photo is hidden (#812): a code from the admin page, or the
+ *  admin's own words. */
+export function bagHideReasonText(lang: Lang, reason: string | null | undefined): string {
+  const keys: Record<string, TranslationKey> = {
+    unreadable: 'bagHideUnreadable', wrong_product: 'bagHideWrongProduct', copied: 'bagHideCopied',
+  };
+  const key = keys[reason ?? ''];
+  return key ? translate(lang, key) : (reason ?? '').trim().replace(/\.+$/, '');
+}
+
 /** A complaint as the reader should see it: the one the server opens by
  *  itself is a code (#710), anything else is the farmer's own words. */
 export function disputeReasonText(lang: Lang, reason: string | null | undefined): string {
@@ -100,6 +110,15 @@ export function localiseTime(lang: Lang, value: string | null | undefined): stri
     .replace(/\bjust now\b/g, translate(lang, 'justNow'))
     .replace(/\bAM\b/g, translate(lang, 'amLabel'))
     .replace(/\bPM\b/g, translate(lang, 'pmLabel'));
+}
+
+/** "22 Dec": the day a photo was taken, where the hour says nothing. */
+export function localiseDay(lang: Lang, value: string | null | undefined): string {
+  const d = new Date(value ?? '');
+  if (!value || !Number.isFinite(d.getTime())) return '';
+  try {
+    return d.toLocaleDateString(lang === 'te' ? 'te-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+  } catch { return value.slice(0, 10); }
 }
 
 export interface SupportContactLike {

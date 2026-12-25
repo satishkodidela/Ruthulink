@@ -20,6 +20,9 @@ export interface Env {
   // Admin live-trips board thresholds (optional; backend defaults 60 and 120 minutes).
   STUCK_PICKUP_MINUTES?: string;
   STUCK_DELIVERY_MINUTES?: string;
+  // "1" = a product with no company in the catalogue can't be ordered until the
+  // shop has shown its bag (optional; backend default off).
+  REQUIRE_BAG_COMPANY?: string;
   // Outbox retention (optional; backend default 30 days for done events).
   OUTBOX_RETENTION_DAYS?: string;
   // App version gate + auth/rate-limit/worker tuning (optional; backend
@@ -77,6 +80,7 @@ const FORWARDED_ENV = [
   "RETURN_WAIT_MINUTES",
   "STUCK_PICKUP_MINUTES",
   "STUCK_DELIVERY_MINUTES",
+  "REQUIRE_BAG_COMPANY",
   "OUTBOX_RETENTION_DAYS",
   "APP_MIN_VERSION",
   "APP_LATEST_VERSION",

@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GoogleButton, GoogleLinkControl, googleLoginError } from './GoogleAdmin';
 import { googleConfigured } from './google';
+import { BagPhotos } from './BagPhotos';
 import {
   demoDrivers,
   demoOrders,
@@ -57,7 +58,7 @@ import {
 } from './lib';
 import { VILLAGE_PAGE, filterVillages, pageVillages } from './villages';
 
-type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'stats' | 'orders' | 'disputes' | 'passwords' | 'audit';
+type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'stats' | 'orders' | 'disputes' | 'bags' | 'passwords' | 'audit';
 
 type Dispute = AdminDispute;
 type AuditEntry = AdminAuditEntry;
@@ -73,6 +74,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'stats', label: 'Delivery numbers' },
   { id: 'orders', label: 'Orders' },
   { id: 'disputes', label: 'Disputes' },
+  { id: 'bags', label: 'Bag photos' },
   { id: 'passwords', label: 'Password reset' },
   { id: 'audit', label: 'Audit log' },
 ];
@@ -554,6 +556,8 @@ export default function App() {
             }}
           />
         )}
+
+        {tab === 'bags' && <BagPhotos live={live} />}
 
         {tab === 'passwords' && (
           <PasswordReset

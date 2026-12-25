@@ -155,7 +155,8 @@ export default function Checkout() {
       } catch (e) {
         // Server rejected the order (e.g. shop not orderable yet): do not
         // pretend it was sent. Network failures queue instead of throwing.
-        setSendError(e instanceof ApiError ? t('orderFailed') : t('networkError'));
+        setSendError(!(e instanceof ApiError) ? t('networkError')
+          : e.message.includes('which company') ? t('companyUnknownFarmer') : t('orderFailed'));
         return; // cart stays intact for retry
       }
     }

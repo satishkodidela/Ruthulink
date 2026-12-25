@@ -259,6 +259,8 @@ class OrderItem(Base):
     qty: Mapped[int] = mapped_column(Integer)
     price_paise: Mapped[int] = mapped_column(Integer)
     weight_kg: Mapped[float] = mapped_column(Float, default=0)
+    # The shop's live bag photo when the farmer ordered; null = none then (#810).
+    bag_photo_id: Mapped[str|None] = mapped_column(String, ForeignKey("bag_photos.id"), nullable=True)
 
 class OtpCode(Base):
     __tablename__ = "otp_codes"

@@ -160,14 +160,14 @@ export function popularProducts(products: Product[], limit = 10): Product[] {
  */
 export interface ReorderOfferLike {
   shop: { id: string; isOpen: boolean };
-  stock: { outOfStock: boolean; qty: number; pricePaise: number };
+  stock: { outOfStock: boolean; qty: number; pricePaise: number; companyUnknown?: boolean };
 }
 
 export function reorderOffer<T extends ReorderOfferLike>(
   offers: T[], lastShopId: string,
 ): T | undefined {
   const orderable = (o: T) => o.shop.isOpen && !o.stock.outOfStock
-    && o.stock.qty > 0 && o.stock.pricePaise > 0;
+    && o.stock.qty > 0 && o.stock.pricePaise > 0 && !o.stock.companyUnknown;
   return offers.find((o) => o.shop.id === lastShopId && orderable(o))
     ?? offers.find(orderable);
 }

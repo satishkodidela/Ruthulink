@@ -40,7 +40,7 @@ describe('shop order screen: cancel and give money back (#710)', () => {
         </QueryClientProvider>
       </SafeAreaProvider>,
     );
-    await waitFor(() => expect(screen.getByText(/Neem cake/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/Neem cake/).length).toBeGreaterThan(0));
   };
   // The last test's order must not show while this one loads.
   beforeEach(() => { useShop.getState().setOrders([]); useSession.setState({ loggedIn: true }); useLangStore.setState({ lang: 'en' }); });
@@ -88,5 +88,28 @@ describe('shop order screen: cancel and give money back (#710)', () => {
   it('cannot cancel once the bags left the shop', async () => {
     await open({ state: 'collected' });
     expect(screen.queryByLabelText('Cancel this order')).toBeNull();
+  });
+
+  const bagItem = (over: Record<string, unknown> = {}) => ({
+    product_id: 'p', product_name: 'Neem cake', qty: 1, price_paise: 90000, weight_kg: 25,
+    bagPhoto: { id: 'b1', company: 'Godavari', batchNo: 'B-1042', printedPricePaise: 95000, takenAt: '2026-11-01T10:00:00Z', unit: 'bag',
+      thumbUrl: '/api/v1/bag-photos/b1/thumb?token=1.a', frontUrl: '/api/v1/bag-photos/b1/front?token=1.a', labelUrl: null, ...over },
+  });
+
+  it('says which bag the farmer saw, so the same batch is given (#810)', async () => {
+    await open({ state: 'ready', items: [bagItem()] });
+    expect(screen.getByText('The bag the farmer was shown')).toBeTruthy();
+    expect(screen.getByText('Company: Godavari')).toBeTruthy();
+    expect(screen.getByText('Batch no.: B-1042')).toBeTruthy();
+    expect(screen.getByText(/Give the same company and batch/)).toBeTruthy();
+  });
+
+  it('has no instruction once the bag is gone, and no card without a photo (#810)', async () => {
+    await open({ state: 'collected', items: [bagItem({ batchNo: null, unit: 'pack' })] });
+    expect(screen.getByText('This pack has no batch number')).toBeTruthy();
+    expect(screen.queryByText(/Give the same company and batch/)).toBeNull();
+    await screen.unmount(); client.clear();
+    await open({ state: 'ready' });
+    expect(screen.queryByText(/the farmer was shown/)).toBeNull();
   });
 });

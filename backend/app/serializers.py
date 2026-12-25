@@ -1,6 +1,7 @@
 from datetime import timedelta as _timedelta
 from .config import settings as _settings
 from .services import haversine_km, aware as _aware
+from .security import sign_day_link as _sign_day_link
 
 from .door_payment import code_visible, paying_fee, refund_amount
 def iso(dt): return dt.isoformat() if dt else None
@@ -58,19 +59,30 @@ def shop_out(s, distance_km=None):
     if distance_km is not None: d["distance_km"] = distance_km; d["distanceKm"] = distance_km
     return d
 
-def stock_out(st):
+def company_unknown(product, bag):
+    """The company rule (#814): with the setting on, a product the catalogue
+    has no maker for waits until the shop has shown which company its bag is."""
+    return bool(_settings.require_bag_company and product and not product.availability_only
+                and not (product.manufacturer or "").strip() and not bag)
+
+def stock_out(st, bag=None, product=None):
+    """bag: the live BagPhoto for this shop and product, or None (#798)."""
     return {"id": st.id, "shop_id": st.shop_id, "shopId": st.shop_id, "product_id": st.product_id,
             "productId": st.product_id, "qty": st.qty, "price_paise": st.price_paise, "pricePaise": st.price_paise,
             "out_of_stock": st.out_of_stock, "outOfStock": st.out_of_stock, "updated_at": iso(st.updated_at),
-            "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at)}
+            "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at),
+            "bagPhoto": bag_photo_out(bag) if bag else None, "companyUnknown": company_unknown(product, bag)}
 
-def bag_photo_out(b):
-    """Public shape. Every word here is the shop's own, typed from the bag."""
+def bag_photo_out(b, signed=False):
+    """Every word here is the shop's own, typed from the bag. Plain links open
+    only while the photo is live; signed ones are for people it was shown to
+    or who own it, and open whatever its state (#810)."""
     base = f"/api/v1/bag-photos/{b.id}"
+    key = f"?token={_sign_day_link(b.id, 'bag')}" if signed else ""
     return {"id": b.id, "shopId": b.shop_id, "productId": b.product_id, "company": b.company,
             "batchNo": b.batch_no, "printedPricePaise": b.printed_price_paise,
-            "takenAt": iso(b.created_at), "thumbUrl": f"{base}/thumb", "frontUrl": f"{base}/front",
-            "labelUrl": f"{base}/label" if b.label_upload_id else None}
+            "takenAt": iso(b.created_at), "thumbUrl": f"{base}/thumb{key}", "frontUrl": f"{base}/front{key}",
+            "labelUrl": f"{base}/label{key}" if b.label_upload_id else None}
 
 # Trip states in which the assigned driver shares a live position (#39).
 LIVE_LOCATION_STATES = ("paid", "ready", "out_for_delivery", "returning")
@@ -107,7 +119,7 @@ def refund_out(o):
             "payment_refused": o.payment_refused_at is not None}
 
 def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None,
-              stock_by_product=None):
+              stock_by_product=None, bags=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
     *other* party must present, so they are never serialised to the verifier:
     pickup_code -> farmer (+assigned driver once paid, to show at shop);
@@ -117,7 +129,14 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None,
     stock_by_product (#773): {product_id: ShopStock} for the order's own
     shop, passed only for the shop viewer so a requested order can show
     stock on hand vs ordered qty before Accept. Read-only display data;
-    absent row / other viewers -> null, never an invented number."""
+    absent row / other viewers -> null, never an invented number.
+
+    bags: {bag_photo_id: (BagPhoto, unit)} for the items' photos (#810)."""
+    shown = (bags or {}) if viewer in ("farmer", "shop", "admin") else {}
+    def bag(i):
+        if i.bag_photo_id not in shown: return None
+        photo, unit = shown[i.bag_photo_id]
+        return {**bag_photo_out(photo, signed=True), "unit": unit}
     def stock_fields(i):
         row = (stock_by_product or {}).get(i.product_id) if viewer == "shop" else None
         qty = row.qty if row else None
@@ -126,7 +145,7 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None,
                 "stock_out_of_stock": out, "stockOutOfStock": out}
     items = [{"product_id": i.product_id, "productId": i.product_id, "product_name": i.product_name,
               "productName": i.product_name, "qty": i.qty, "price_paise": i.price_paise, "pricePaise": i.price_paise,
-              "weight_kg": i.weight_kg, "weightKg": i.weight_kg, **stock_fields(i)} for i in o.items]
+              "weight_kg": i.weight_kg, "weightKg": i.weight_kg, "bagPhoto": bag(i), **stock_fields(i)} for i in o.items]
     full = viewer in ("farmer", "admin")
     offer = viewer == "driver_offer"
     pickup = o.pickup_code if (full or (viewer == "driver" and o.state in

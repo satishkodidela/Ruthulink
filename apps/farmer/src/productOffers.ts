@@ -6,12 +6,13 @@
  */
 export interface OfferLike {
   shop: { id: string; isOpen: boolean };
-  stock: { outOfStock: boolean; qty: number; pricePaise: number };
+  stock: { outOfStock: boolean; qty: number; pricePaise: number; companyUnknown?: boolean };
 }
 
 export function offerOrderable(offer: OfferLike): boolean {
   return offer.shop.isOpen && !offer.stock.outOfStock
-    && offer.stock.qty > 0 && offer.stock.pricePaise > 0;
+    && offer.stock.qty > 0 && offer.stock.pricePaise > 0
+    && !offer.stock.companyUnknown; // the server refuses it too (#814)
 }
 
 /** Offers exist but none can take the order (#782): every listed shop is
