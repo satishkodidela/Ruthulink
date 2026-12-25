@@ -5,6 +5,7 @@ for their own taps. Same rules as farmer_alerts: one table, plain English and
 Telugu, and no codes, phone numbers or addresses, because an alert can show
 on a locked phone.
 """
+from .door_payment import REFUSE_REASONS, fee_first, refund_amount
 from .farmer_alerts import LANGS, clock, rupees
 
 TEXT = {
@@ -24,6 +25,22 @@ TEXT = {
     "shop_driver_found": {
         "en": ("Driver found", "The farmer can now pay you ₹{amount}. Keep the bags until the money comes."),
         "te": ("డ్రైవర్ దొరికారు", "రైతు ఇప్పుడు మీకు ₹{amount} చెల్లించవచ్చు. డబ్బు వచ్చే వరకు బస్తాలు ఉంచండి.")},
+    # Fee first, bags at the door (door_payment.py).
+    "shop_driver_found_door": {
+        "en": ("Driver found", "The farmer pays the driver first. Wait for our next message before you pack."),
+        "te": ("డ్రైవర్ దొరికారు", "రైతు ముందు డ్రైవర్‌కు చెల్లిస్తారు. ప్యాక్ చేసే ముందు మా తర్వాతి సందేశం కోసం వేచి ఉండండి.")},
+    "shop_pack_now": {
+        "en": ("Pack this order now", "The driver is coming. The farmer pays you ₹{amount} at the door, after checking the bags."),
+        "te": ("ఈ ఆర్డర్ ఇప్పుడు ప్యాక్ చేయండి", "డ్రైవర్ వస్తున్నారు. రైతు బస్తాలు చూసి, ఇంటి దగ్గర మీకు ₹{amount} చెల్లిస్తారు.")},
+    "shop_paid_door": {
+        "en": ("Check your UPI app now", "The farmer says they paid ₹{amount}. The driver is waiting at the door for your answer."),
+        "te": ("ఇప్పుడే మీ UPI యాప్ చూడండి", "₹{amount} చెల్లించినట్లు రైతు చెబుతున్నారు. మీ జవాబు కోసం డ్రైవర్ అక్కడే వేచి ఉన్నారు.")},
+    "shop_refused_fault": {
+        "en": ("The farmer sent the bags back", "They say a bag is bad or wrong. Check it when it arrives. You then owe the delivery fee."),
+        "te": ("రైతు బస్తాలు తిరిగి పంపారు", "బస్తా బాగాలేదని లేదా వేరేదని చెబుతున్నారు. వచ్చాక చూడండి. అప్పుడు డెలివరీ ఫీజు మీరు ఇవ్వాలి.")},
+    "shop_refused": {
+        "en": ("The farmer did not take the bags", "The driver is bringing them back. You owe nothing."),
+        "te": ("రైతు బస్తాలు తీసుకోలేదు", "డ్రైవర్ వాటిని తిరిగి తెస్తున్నారు. మీరు ఏమీ ఇవ్వనవసరం లేదు.")},
     "shop_new_driver": {
         "en": ("New driver found", "A new driver will come for this order."),
         "te": ("కొత్త డ్రైవర్ దొరికారు", "ఈ ఆర్డర్ కోసం కొత్త డ్రైవర్ వస్తారు.")},
@@ -61,6 +78,21 @@ TEXT = {
     "driver_paid": {
         "en": ("The farmer has paid", "Go to {shop} for the bags. Open the trip for the way."),
         "te": ("రైతు చెల్లించారు", "బస్తాల కోసం {shop} దగ్గరకు వెళ్లండి. దారి కోసం ట్రిప్ తెరవండి.")},
+    "driver_fee_sent": {
+        "en": ("The farmer says the fee is paid", "₹{fee} by UPI. Check your UPI app, then open the trip."),
+        "te": ("ఫీజు చెల్లించినట్లు రైతు చెబుతున్నారు", "UPI ద్వారా ₹{fee}. మీ UPI యాప్ చూసి, తర్వాత ట్రిప్ తెరవండి.")},
+    "driver_fee_unchecked": {
+        "en": ("Fee not checked", "You have not answered about a farmer's fee. The RythuLink team will look at it."),
+        "te": ("ఫీజు చూడలేదు", "రైతు ఫీజు గురించి మీరు స్పందించలేదు. RythuLink బృందం దీన్ని చూస్తుంది.")},
+    "driver_bags_paid": {
+        "en": ("The shop got the bag money", "Ask the farmer for the code, then hand over the bags."),
+        "te": ("బస్తాల డబ్బు దుకాణానికి చేరింది", "రైతును కోడ్ అడిగి, తర్వాత బస్తాలు ఇవ్వండి.")},
+    "driver_bags_not_paid": {
+        "en": ("Do not leave the bags yet", "The shop says the bag money has not come. Ask the farmer to check their UPI app."),
+        "te": ("బస్తాలు ఇప్పుడే ఇవ్వకండి", "బస్తాల డబ్బు రాలేదని దుకాణం చెబుతోంది. రైతును UPI యాప్ చూడమని అడగండి.")},
+    "driver_refused": {
+        "en": ("Take the bags back", "The farmer did not take them. Take them to {shop}. You keep your fee."),
+        "te": ("బస్తాలు తిరిగి తీసుకెళ్లండి", "రైతు వాటిని తీసుకోలేదు. {shop} దగ్గరకు తీసుకెళ్లండి. మీ ఫీజు మీదే.")},
     "driver_ready": {
         "en": ("The bags are ready", "Collect them from {shop}."),
         "te": ("బస్తాలు సిద్ధంగా ఉన్నాయి", "{shop} దగ్గర తీసుకోండి.")},
@@ -90,7 +122,7 @@ TEXT = {
 
 def render(key, lang, params):
     title, body = TEXT[key][lang if lang in LANGS else "en"]
-    return title, body.format(**{"shop": "", "amount": "", "time": "", **(params or {})})
+    return title, body.format(**{"shop": "", "amount": "", "fee": "", "time": "", **(params or {})})
 
 
 def _instruction(user_id, key, params=None, order_id=None):
@@ -104,7 +136,8 @@ def trade_note(user_id, key, order, shop=None):
     """One notification instruction for this order's shop owner or driver."""
     name = " ".join((shop.name if shop else "").split())[:40] or "the shop"
     return _instruction(user_id, key, {
-        "shop": name, "amount": rupees(order.item_total_paise), "time": clock(order.shop_deadline)}, order.id)
+        "shop": name, "amount": rupees(refund_amount(order) if key == "shop_cancelled_refund" else order.item_total_paise),
+        "fee": rupees(order.delivery_fee_paise), "time": clock(order.shop_deadline)}, order.id)
 
 
 def status_note(user_id, who, status):
@@ -116,9 +149,13 @@ def shop_alert(order, old, state, event_type=None, by_farmer=False):
     """The alert for a change somebody else made, or None when the shop has
     nothing to do or learn from it."""
     if state == "cancelled": return "shop_cancelled_refund" if order.refund_status == "due" else "shop_cancelled"
-    if state == "returning": return "shop_bags_back"
+    if state == "returning":
+        if not order.refuse_reason: return "shop_bags_back"
+        return "shop_refused_fault" if REFUSE_REASONS[order.refuse_reason] else "shop_refused"
     if state == "disputed": return "shop_problem"  # old already reads "disputed" here
     if old == "disputed": return "shop_problem_answered"
+    if fee_first(order) and state == "paid": return "shop_pack_now"
+    if fee_first(order) and event_type == "order.driver_accepted.v1": return "shop_driver_found_door"
     if event_type == "order.driver_accepted.v1":
         return "shop_driver_found" if state == "awaiting_payment" else "shop_new_driver"
     # The only step a farmer takes into these states is "I will collect it".
@@ -129,7 +166,7 @@ def shop_alert(order, old, state, event_type=None, by_farmer=False):
 
 def driver_alert(order, old, state):
     """The same for the driver on the trip."""
-    if state == "returning": return "driver_take_back"
+    if state == "returning": return "driver_refused" if order.refuse_reason else "driver_take_back"
     if state == "cancelled": return "driver_cancelled"
     if state == "disputed": return "driver_problem"
     if state == "delivered": return None  # the driver did that; a later complaint is not theirs to act on

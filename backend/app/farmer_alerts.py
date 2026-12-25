@@ -6,10 +6,13 @@ phone, so no codes, phone numbers or addresses here.
 """
 from datetime import timedelta, timezone
 
+from .door_payment import amount_due, fee_first, refund_amount
+
+FEE_RETURNED = "order.fee_returned.v1"
 IST = timezone(timedelta(hours=5, minutes=30))
 LANGS = ("en", "te")
 # Pointless, or wrong, once the farmer has paid or the order moved on.
-PAY_ALERTS = ("pay_now", "driver_found", "pay_soon")
+PAY_ALERTS = ("pay_now", "driver_found", "driver_found_fee", "pay_soon")
 
 TEXT = {
     "pay_now": {
@@ -19,6 +22,31 @@ TEXT = {
         "en": ("Driver found. Time to pay", "Pay the shop ₹{amount} by {time}. You pay the driver at delivery."),
         "te": ("డ్రైవర్ దొరికారు. చెల్లించే సమయం",
                "{time} లోపు దుకాణానికి ₹{amount} చెల్లించండి. డ్రైవర్‌కు డెలివరీ సమయంలో ఇవ్వండి.")},
+    # Fee first, bags at the door (door_payment.py).
+    "driver_found_fee": {
+        "en": ("Driver found. Pay the delivery fee", "Pay the driver ₹{amount} by {time}. You pay for the bags at the door, after checking them."),
+        "te": ("డ్రైవర్ దొరికారు. డెలివరీ ఫీజు చెల్లించండి",
+               "{time} లోపు డ్రైవర్‌కు ₹{amount} చెల్లించండి. బస్తాలు చూసిన తర్వాత, ఇంటి దగ్గరే వాటికి చెల్లించండి.")},
+    "fee_confirmed": {
+        "en": ("The driver got the fee", "{shop} is packing your order. You pay for the bags at the door."),
+        "te": ("డెలివరీ ఫీజు డ్రైవర్‌కు చేరింది", "{shop} మీ ఆర్డర్ ప్యాక్ చేస్తోంది. బస్తాలకు ఇంటి దగ్గర చెల్లించండి.")},
+    "fee_refused": {
+        "en": ("The driver says the fee has not come", "Check your UPI app, then open the order to pay, cancel or report it."),
+        "te": ("ఫీజు రాలేదని డ్రైవర్ చెబుతున్నారు",
+               "మీ UPI యాప్ చూడండి. తర్వాత చెల్లించడానికి, రద్దు చేయడానికి లేదా సమస్య తెలపడానికి ఆర్డర్ తెరవండి.")},
+    "fee_unchecked": {
+        "en": ("Your payment is being checked", "The driver has not answered. The RythuLink team will look at it."),
+        "te": ("మీ చెల్లింపును పరిశీలిస్తున్నాం", "డ్రైవర్ స్పందించలేదు. RythuLink బృందం దీన్ని చూస్తుంది.")},
+    "driver_left_fee": {
+        "en": ("Looking for another driver", "The first driver says your fee was sent back. If it has not come, open the order and report it."),
+        "te": ("మరో డ్రైవర్ కోసం వెతుకుతున్నాం", "మీ ఫీజు తిరిగి పంపామని మొదటి డ్రైవర్ చెబుతున్నారు. రాకపోతే ఆర్డర్ తెరిచి తెలపండి.")},
+    "on_the_way_door": {
+        "en": ("Your order is on the way", "Check the bags at the door. Then pay {shop} ₹{amount} by UPI to get the code for the driver."),
+        "te": ("మీ ఆర్డర్ బయలుదేరింది",
+               "ఇంటి దగ్గర బస్తాలు చూడండి. తర్వాత {shop}కు UPI ద్వారా ₹{amount} చెల్లిస్తే డ్రైవర్‌కు ఇచ్చే కోడ్ వస్తుంది.")},
+    "bags_paid": {
+        "en": ("The shop got your money", "Open the order and give the driver the code. Then take your bags."),
+        "te": ("మీ డబ్బు దుకాణానికి చేరింది", "ఆర్డర్ తెరిచి డ్రైవర్‌కు కోడ్ చెప్పండి. తర్వాత మీ బస్తాలు తీసుకోండి.")},
     "pay_soon": {
         "en": ("Only a few minutes left to pay",
                "Pay ₹{amount} by {time} or the order closes. If you paid, open the order and tap I have paid."),
@@ -102,6 +130,9 @@ TEXT = {
     "expired_driver": {
         "en": ("No driver was found", "This order is closed. You have not paid anything."),
         "te": ("డ్రైవర్ దొరకలేదు", "ఈ ఆర్డర్ ముగిసింది. మీరు ఏమీ చెల్లించలేదు.")},
+    "expired_driver_fee": {
+        "en": ("No driver was found", "This order is closed. If your delivery fee has not come back, open the order and report it."),
+        "te": ("డ్రైవర్ దొరకలేదు", "ఈ ఆర్డర్ ముగిసింది. మీ డెలివరీ ఫీజు తిరిగి రాకపోతే ఆర్డర్ తెరిచి తెలపండి.")},
 }
 
 
@@ -131,7 +162,8 @@ def farmer_note(order, key, shop=None):
     """One notification instruction for this order's farmer. The language is
     looked up when it is sent; the English text is stored as a fallback."""
     name = " ".join((shop.name if shop else "").split())[:40] or "The shop"
-    params = {"shop": name, "amount": rupees(order.item_total_paise), "time": clock(order.payment_deadline)}
+    paise = refund_amount(order) if "refund" in key and key != "fee_refused" else amount_due(order)
+    params = {"shop": name, "amount": rupees(paise), "time": clock(order.payment_deadline)}
     title, body = render(key, "en", params)
     return {"user_id": order.farmer_id, "title": title, "body": body,
             "order_id": order.id, "msg": key, "params": params}
@@ -142,7 +174,13 @@ def alert_for_change(order, old, state, event_type=None):
     farmer needs none (the next step's alert says it better)."""
     due = order.refund_status == "due"
     if old == "disputed": return "report_refund" if due else "report_answered"
-    if state == "awaiting_driver": return "finding_driver" if old == "accepted" else "driver_left"
+    if state == "awaiting_driver":
+        if old == "accepted": return "finding_driver"
+        return "driver_left_fee" if event_type == FEE_RETURNED else "driver_left"
+    if fee_first(order):
+        if state == "awaiting_payment": return "driver_found_fee"
+        if state == "paid": return "fee_confirmed"
+        if state == "out_for_delivery": return "on_the_way_door"
     # A trip handed back after payment goes on where it was.
     if state in ("paid", "ready") and event_type == "order.driver_accepted.v1": return "new_driver"
     if state == "awaiting_payment": return "driver_found" if order.driver_id else "pay_now"
