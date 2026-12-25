@@ -148,7 +148,9 @@ export default function Index() {
             onPress={() => { setError(''); setLinkFailed(false); setPassword(''); setMode('reset'); }} />
         ) : null}
       </FadeInView>
-      <Banner index={3} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />
+      {/* Driver pitch, not farmer promo copy (#792, cf. #784): promoTitle
+          ("Licensed shops, honest prices") pitches shop prices to the driver. */}
+      <Banner index={3} icon="truck-delivery-outline" title={t('driverPromoTitle')} subtitle={t('deliveryHomeSub')} />
     </Screen>
   );
 }

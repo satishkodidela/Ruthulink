@@ -24,10 +24,21 @@ def haversine_km(lat1, lng1, lat2, lng2):
     a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
     return round(2*R*math.asin(math.sqrt(a)), 2)
 
-# Two-wheeler trips (#53): small seed/pesticide orders only. The cap is
-# enforced server-side on driver register/patch so a bike cannot declare
-# trolley capacity and take bag orders it cannot carry safely.
-VEHICLE_CAPACITY_CAPS_KG = {"Two-wheeler": 40.0}
+# Capacity caps enforced server-side on driver register/patch. The
+# two-wheeler cap (#53) keeps bikes to small seed/pesticide orders so a
+# bike cannot declare trolley capacity and take bag orders it cannot
+# carry safely. The other caps (#775) are generous product sanity
+# bounds — NOT legal load limits — that stop a typo (extra zero)
+# declaring capacity trip matching would trust; they sit well above
+# what these vehicles carry in practice. Mirrored in the delivery app
+# (VEHICLE_CAPACITY_CAPS_KG in apps/delivery/src/lib.ts).
+VEHICLE_CAPACITY_CAPS_KG = {
+    "Tractor trolley": 10000.0,
+    "Mini truck": 5000.0,
+    "Auto rickshaw": 1000.0,
+    "Pickup van": 2500.0,
+    "Two-wheeler": 40.0,
+}
 
 # Canonical vehicle types, mirroring VEHICLE_TYPES in the delivery app.
 # vehicle_type used to be free text, so "two-wheeler"/"Bike"/"" bypassed

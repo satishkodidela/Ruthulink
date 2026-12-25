@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   AppHeader, Body, Caption, Card, Chip, EmptyState, Notice, PrimaryButton, Row, Screen, SearchBar,
-  SecondaryButton, Stepper, TextField, Title, Banner, type IconName,
+  SecondaryButton, Stepper, TextField, Title, type IconName,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
@@ -214,7 +214,9 @@ export default function Register() {
         disabled={busy || uploading} onPress={handleSubmit(submit)} />
     )}>
       <AppHeader eyebrow={t('welcome')} title={t('shopRegisterTitle')} subtitle={t('shopHomeSub')} />
-      <Banner index={1} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
+      {/* No farmer promo Banner here (#784, cf. #595): promoSub ("You
+          pay the shop directly") contradicted the FreeJoinNotice below
+          it on who pays whom. The notice is the single pitch. */}
       <FreeJoinNotice />
       <Field control={control} name="shopName" labelKey="shopName" icon="storefront-outline"
         autoCapitalize="words" error={err('shopName')} />
