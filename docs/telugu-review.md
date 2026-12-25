@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**874 strings** · **336 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**895 strings** · **349 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -373,6 +373,19 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errFeeBackFirst` | Shop app — orders, stock & sales | money; error |
 | `state_awaiting_fee` | Orders, tracking, codes & ratings | money |
 | `state_fee_paid` | Orders, tracking, codes & ratings | money |
+| `stepWaitFee` | Shop app — orders, stock & sales | money |
+| `stepCheckDoorMoney` | Shop app — orders, stock & sales | money |
+| `waitingForFee` | Other (new strings — please still review) | money |
+| `waitFeeHint` | Other (new strings — please still review) | money |
+| `waitingForDoorMoney` | Other (new strings — please still review) | money |
+| `packUnpaid` | Other (new strings — please still review) | money |
+| `doorMoneyHint` | Other (new strings — please still review) | money |
+| `farmerPaidDoor` | Shop app — orders, stock & sales | money |
+| `doorMoneyNotComeHint` | Other (new strings — please still review) | money |
+| `doorMoneyDone` | Other (new strings — please still review) | money |
+| `refusedNoFault` | Other (new strings — please still review) | money |
+| `refusedFault` | Other (new strings — please still review) | money |
+| `shopCancelFeeNote` | Other (new strings — please still review) | money |
 
 ## App, language & common actions (45)
 
@@ -822,7 +835,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (134)
+## Shop app — orders, stock & sales (139)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -960,6 +973,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errBagMoneyFirst` | The shop has not got the bag money yet. Do not leave the bags. | బస్తాల డబ్బు ఇంకా దుకాణానికి చేరలేదు. బస్తాలు ఇవ్వకండి. | money; error |  |
 | `errBagsSaidPaid` | The farmer says the bags are paid. Call the shop and ask them to check first. | బస్తాలకు చెల్లించినట్లు రైతు చెబుతున్నారు. ముందు దుకాణానికి కాల్ చేసి చూడమని అడగండి. | money; error |  |
 | `errFeeBackFirst` | Send the fee back to the farmer first. | ముందు ఫీజును రైతుకు తిరిగి పంపండి. | money; error |  |
+| `stepWaitFee` | The farmer pays the driver first. Do not pack yet. | రైతు ముందు డ్రైవర్‌కు చెల్లిస్తారు. ఇప్పుడే ప్యాక్ చేయకండి. | money |  |
+| `stepPackDoor` | Next: pack the order. The driver is coming. | తర్వాత: ఆర్డర్ ప్యాక్ చేయండి. డ్రైవర్ వస్తున్నారు. |  |  |
+| `stepCheckDoorMoney` | Now: check your UPI app. They are waiting at the door. | ఇప్పుడు: మీ UPI యాప్ చూడండి. వారు ఇంటి దగ్గర వేచి ఉన్నారు. | money |  |
+| `stepWaitDoorMoney` | On the way. The farmer pays you at the door. | దారిలో ఉంది. రైతు ఇంటి దగ్గర మీకు చెల్లిస్తారు. |  |  |
+| `farmerPaidDoor` | The farmer says they paid ₹{amount}. Check your UPI app now. The driver is waiting for your answer. | ₹{amount} చెల్లించినట్లు రైతు చెబుతున్నారు. ఇప్పుడే మీ UPI యాప్ చూడండి. డ్రైవర్ మీ జవాబు కోసం వేచి ఉన్నారు. | money |  |
 
 ## Delivery app (49)
 
@@ -1015,7 +1033,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (283)
+## Other (new strings — please still review) (299)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1302,3 +1320,19 @@ at a fertiliser shop matter more than textbook Telugu.
 | `driverUpiRight` | Yes, save it | అవును, సేవ్ చేయండి | money |  |
 | `driverUpiFix` | No, correct it | కాదు, సరిచేస్తాను | money |  |
 | `upiNeededHome` | Add your UPI ID to accept trips. Farmers pay your fee there before you start. | ట్రిప్‌లు అంగీకరించడానికి మీ UPI ID చేర్చండి. మీరు బయలుదేరే ముందు రైతులు ఫీజు అక్కడికి చెల్లిస్తారు. | money |  |
+| `waitingForFee` | Waiting for the delivery fee | డెలివరీ ఫీజు కోసం వేచి ఉన్నాం | money |  |
+| `waitFeeHint` | We will tell you when to pack. | ఎప్పుడు ప్యాక్ చేయాలో మేము చెబుతాం. | money |  |
+| `waitingForDoorMoney` | Waiting for payment at the door | ఇంటి దగ్గర చెల్లింపు కోసం వేచి ఉన్నాం | money |  |
+| `packUnpaid` | These bags are not paid yet. The farmer pays you ₹{amount} at the door, after checking them. | ఈ బస్తాలకు ఇంకా చెల్లించలేదు. రైతు వాటిని చూసి, ఇంటి దగ్గర మీకు ₹{amount} చెల్లిస్తారు. | money |  |
+| `doorMoneyHint` | The farmer checks the bags, then pays you ₹{amount} by UPI. The driver does not leave the bags before that. | రైతు బస్తాలు చూసి, UPI ద్వారా మీకు ₹{amount} చెల్లిస్తారు. అంతకు ముందు డ్రైవర్ బస్తాలు ఇవ్వరు. | money |  |
+| `doorMoneyNotComeHint` | Check your UPI app first. We will tell the farmer and the driver, and the bags stay with the driver. | ముందు మీ UPI యాప్ చూడండి. మేము రైతుకు, డ్రైవర్‌కు చెబుతాం. బస్తాలు డ్రైవర్ దగ్గరే ఉంటాయి. | money |  |
+| `doorMoneyConfirmed` | Confirmed. The driver can hand over the bags. | ఖాయం చేశారు. డ్రైవర్ బస్తాలు ఇవ్వవచ్చు. |  |  |
+| `doorMoneyDone` | You have the bag money. The driver is handing over the bags. | బస్తాల డబ్బు మీకు చేరింది. డ్రైవర్ బస్తాలు ఇస్తున్నారు. | money |  |
+| `refusedTitle` | The farmer did not take the bags | రైతు బస్తాలు తీసుకోలేదు |  |  |
+| `refuse_damaged` | A bag is torn, wet or damaged | బస్తా చిరిగింది, తడిసింది లేదా పాడైంది |  |  |
+| `refuse_wrong_item` | This is not what I ordered | నేను ఆర్డర్ చేసింది ఇది కాదు |  |  |
+| `refuse_expired` | A bag is too old or past its date | బస్తా పాతది లేదా గడువు ముగిసింది |  |  |
+| `refuse_changed_mind` | I do not want them any more | నాకు ఇవి ఇక వద్దు |  |  |
+| `refusedNoFault` | The driver keeps the delivery fee. You owe nothing. | డెలివరీ ఫీజు డ్రైవర్‌దే. మీరు ఏమీ ఇవ్వనవసరం లేదు. | money |  |
+| `refusedFault` | The driver keeps the delivery fee. When the bags are back, you give the farmer ₹{fee} for it. | డెలివరీ ఫీజు డ్రైవర్‌దే. బస్తాలు తిరిగి వచ్చాక, దాని కోసం మీరు రైతుకు ₹{fee} ఇవ్వాలి. | money |  |
+| `shopCancelFeeNote` | The farmer has paid the driver ₹{amount}. The driver keeps it, so you give that much back to the farmer yourself. | రైతు డ్రైవర్‌కు ₹{amount} చెల్లించారు. అది డ్రైవర్‌దే. కాబట్టి అంత డబ్బు మీరే రైతుకు తిరిగి ఇవ్వాలి. | money |  |

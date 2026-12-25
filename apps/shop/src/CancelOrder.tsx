@@ -14,7 +14,7 @@ export interface ShopCancelBody { reason: string; payment_received?: boolean }
 
 /** The request for POST /orders/{id}/shop-cancel, or the field still missing. */
 export function cancelBody(
-  order: Pick<Order, 'state' | 'paymentDeclared'>, reasonText: string, moneyCame: boolean | null,
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'payPlan' | 'feeReceived'>, reasonText: string, moneyCame: boolean | null,
 ): { body: ShopCancelBody } | { missing: 'reason' | 'money' } {
   const text = reasonText.trim();
   if (!text) return { missing: 'reason' };
@@ -32,7 +32,7 @@ export function cancelBody(
 /** Second step of "Cancel this order" (#710): why, what happens to the
  *  money and to the bags, then the actual cancel. */
 export function CancelOrderCard({ order, busy, onCancel, onBack }: {
-  order: Pick<Order, 'state' | 'paymentDeclared' | 'itemTotalPaise'>;
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'itemTotalPaise' | 'payPlan' | 'feeReceived' | 'deliveryFeePaise'>;
   busy: boolean; onCancel: (body: ShopCancelBody) => void; onBack: () => void;
 }) {
   const { t } = useT();
@@ -73,6 +73,11 @@ export function CancelOrderCard({ order, busy, onCancel, onBack }: {
       ) : null}
       {step === 'owed' || moneyCame === true ? (
         <Notice tone="warn" icon="cash-refund">{t('shopCancelRefundNote', { amount })}</Notice>
+      ) : null}
+      {step === 'fee' ? (
+        <Notice tone="warn" icon="cash-refund">
+          {t('shopCancelFeeNote', { amount: money(order.deliveryFeePaise).replace('₹', '') })}
+        </Notice>
       ) : null}
       <Caption>{t(cancelRestocks(rejectReasonCode(reason)) ? 'shopCancelRestock' : 'shopCancelNoRestock')}</Caption>
       <SecondaryButton label={t('shopCancelOrder')} icon="close" danger disabled={busy} onPress={submit} />

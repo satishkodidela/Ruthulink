@@ -2,8 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { Badge, Body, Card, Caption, Icon, PulseDot, Row, Title, tokens, useTheme } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
-import { orderBags, type Order } from '@rythulink/api';
-import { money, stateKey, stateTone } from './lib';
+import { orderBags, orderStateKey, type Order } from '@rythulink/api';
+import { money, stateTone } from './lib';
 import { knownOrderWeightKg, minutesLeft, needsShopAction, nextStepKey } from './orders';
 import { orderCardA11yLabel } from './order-card-a11y';
 import { lineStockStates, type LineStock } from './order-stock';
@@ -122,7 +122,7 @@ export function OrderCard({ order, onPress, index }: {
       ) : null}
 
       <Row>
-        <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
+        <Badge label={t(orderStateKey(order))} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={isDelivery ? t('delivery') : t('pickup')} tone="neutral"
           icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
         <Badge label={weightKg === null

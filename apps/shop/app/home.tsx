@@ -17,7 +17,7 @@ import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
 import { FirstStockChecklist, shouldShowFirstStockChecklist } from '../src/first-stock-checklist';
 import { ordersLoadState, showStaleOrdersNotice } from '../src/orders-load-state';
 import {
-  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
+  isSale, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -57,7 +57,7 @@ export default function Home() {
   const salesToday = hasServerSales
     ? serverWeek[serverWeek.length - 1]!.paise
     : orders
-      .filter((o) => SALE_STATES.includes(o.state) && isToday(o.createdAt))
+      .filter((o) => isSale(o) && isToday(o.createdAt))
       .reduce((sum, o) => sum + o.itemTotalPaise, 0);
   const licenceDays = daysUntil(profile?.authorisationExpiry);
   const weekSales = hasServerSales ? serverWeek : salesByDay(orders);

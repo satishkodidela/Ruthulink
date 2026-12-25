@@ -1,6 +1,6 @@
-import { orderBags, type Order } from '@rythulink/api';
+import { orderBags, orderStateKey, type Order } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
-import { money, stateKey } from './lib';
+import { money } from './lib';
 import { nextStepKey } from './orders';
 import { lineStockStates } from './order-stock';
 
@@ -33,7 +33,7 @@ export function orderCardA11yLabel(
             : t('orderStockOnHand', { count: s.have ?? 0 })))
       : []),
     ...(step ? [t(step)] : []),
-    t(stateKey[order.state]),
+    t(orderStateKey(order)),
     t(order.fulfilment === 'delivery' ? 'delivery' : 'pickup'),
     t('bags', { count: orderBags(order) }),
     ...(acceptMins !== null
