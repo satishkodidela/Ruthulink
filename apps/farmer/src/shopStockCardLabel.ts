@@ -14,6 +14,8 @@ export function shopStockCardLabel(parts: {
   perLabel?: string;
   savingsLabel?: string;
   updatedLabel?: string;
+  /** Company, batch and printed price from the shop's bag photo. */
+  bagLabel?: string;
 }): string {
   return [
     parts.name,
@@ -22,5 +24,6 @@ export function shopStockCardLabel(parts: {
     parts.perLabel,
     parts.savingsLabel,
     parts.updatedLabel,
+    parts.bagLabel,
   ].filter((part): part is string => Boolean(part)).join(', ');
 }

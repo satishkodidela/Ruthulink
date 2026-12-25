@@ -646,6 +646,11 @@ async def products(response: Response, session: AsyncSession = Depends(get_sessi
                 best[p.id] = cand
     return [product_out(p, best.get(p.id)) for p in rows]
 
+async def live_bag_photos(session, *where):
+    """{(shop_id, product_id): photo} in one query, however long the list."""
+    rows = (await session.execute(select(BagPhoto).where(BagPhoto.state == "live", *where))).scalars().all()
+    return {(b.shop_id, b.product_id): b for b in rows}
+
 @router.get("/products/{product_id}/shops")
 async def product_shops(product_id: str, session: AsyncSession = Depends(get_session),
                         village_id: str = None,
@@ -655,11 +660,12 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
     olat, olng = await listing_origin(session, village_id, lat, lng)
     rows = (await session.execute(select(ShopStock, Shop).join(Shop, Shop.id == ShopStock.shop_id)
             .where(ShopStock.product_id == product_id))).all()
+    bags = await live_bag_photos(session, BagPhoto.product_id == product_id)
     out = []
     for st, shop in rows:
         if not shop_visible(shop): continue
         dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat is not None else 0.0
-        out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
+        out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st, bags.get((shop.id, product_id))), "distance_km": dist, "distanceKm": dist,
                     "price_paise": st.price_paise, "qty": st.qty, "stock_updated_at": iso(st.updated_at)})
     _rank = {"exact": 0, "village": 1, "mandal": 2}
     out.sort(key=lambda x: (round(x["distance_km"] * 2) / 2,
@@ -1706,7 +1712,8 @@ async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: Async
 async def shop_stock(user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
     rows = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id))).scalars().all()
-    return [stock_out(r) for r in rows]
+    bags = await live_bag_photos(session, BagPhoto.shop_id == shop.id)
+    return [stock_out(r, bags.get((shop.id, r.product_id))) for r in rows]
 
 @router.put("/shops/me/stock/{product_id}")
 async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
@@ -1717,6 +1724,11 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
         raise HTTPException(422, "Urea is availability-only; use Telangana Fertilizer Booking App or MeeSeva")
     if product.mrp_paise is not None and body.price_paise > product.mrp_paise:
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
+    # Most products have no MRP in the catalogue; the shop's own bag has one.
+    bag = (await live_bag_photos(session, BagPhoto.shop_id == shop.id, BagPhoto.product_id == product_id)
+           ).get((shop.id, product_id))
+    if bag and body.price_paise > bag.printed_price_paise:
+        raise HTTPException(422, f"Price above the price printed on the bag ({bag.printed_price_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,
           ShopStock.product_id == product_id))).scalars().first()
     if not st:
@@ -1724,7 +1736,7 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     st.qty = body.qty; st.price_paise = body.price_paise; st.out_of_stock = body.out_of_stock; st.updated_at = now()
     await audit(session, user, "shop.stock_update", "shop_stock", f"{shop.id}:{product_id}", f"qty={body.qty} price={body.price_paise}")
     await session.commit(); await session.refresh(st)
-    return stock_out(st)
+    return stock_out(st, bag)
 
 # ---- Bag photos (#798) ----
 # The camera screen uploads and saves in one go, so anything older is an old
@@ -1782,6 +1794,8 @@ async def bag_photo_create(product_id: str, body: BagPhotoIn, user: User = Depen
     stock = (await session.execute(select(ShopStock).where(
         ShopStock.shop_id == shop.id, ShopStock.product_id == product.id))).scalars().first()
     if not stock: raise HTTPException(422, "Save this product in your stock first")
+    if stock.price_paise > body.printed_price_paise:
+        raise HTTPException(422, f"Price above the price printed on the bag ({body.printed_price_paise} paise)")
     # A branded listing already names its company; only plain names ask.
     company = product.manufacturer or body.company
     if len(company) < 2: raise HTTPException(422, "Choose the company printed on the bag")
@@ -1909,7 +1923,8 @@ async def shop_public_stock(shop_id: str, session: AsyncSession = Depends(get_se
                   case((Product.brand != "", 0), else_=1),
                   Product.category, Product.name, Product.id)
         .limit(limit).offset(offset))).all()
-    return [{"product": product_out(p), "stock": stock_out(st)} for st, p in rows]
+    bags = await live_bag_photos(session, BagPhoto.shop_id == shop_id)
+    return [{"product": product_out(p), "stock": stock_out(st, bags.get((shop_id, p.id)))} for st, p in rows]
 
 # ---- Driver ----
 @router.post("/drivers/register", status_code=201)

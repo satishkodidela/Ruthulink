@@ -12,11 +12,13 @@ export function productOfferA11yLabel(parts: {
   priceLabel: string;
   stockLabel: string;
   openLabel: string;
+  /** Company, batch and printed price from the shop's bag photo. */
+  bagLabel?: string;
   selectedLabel?: string;
 }): string {
   return [
     parts.name, parts.selectedLabel, parts.place,
-    parts.priceLabel, parts.stockLabel, parts.openLabel,
+    parts.priceLabel, parts.stockLabel, parts.openLabel, parts.bagLabel,
   ]
     .map((p) => p?.trim())
     .filter((p): p is string => Boolean(p))

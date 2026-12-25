@@ -3,7 +3,9 @@
 // the returned query; pull-to-refresh calls refetch.
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DEMO_MODE, fetchMyShop, fetchMyStock, fetchOrders, fetchShopSales, useSession } from '@rythulink/api';
+import {
+  DEMO_MODE, fetchMyBagPhotos, fetchMyShop, fetchMyStock, fetchOrders, fetchProducts, fetchShopSales, useSession,
+} from '@rythulink/api';
 import { useShop } from './store';
 import { countNewRequests, ringNewOrder } from './alerts';
 
@@ -72,5 +74,31 @@ export function useShopSales() {
     queryKey: ['shop-sales'],
     enabled: loggedIn && !DEMO_MODE,
     queryFn: () => fetchShopSales(7),
+  });
+}
+
+/** The catalogue plus this shop's stock, shared by Stock and the bag photo.
+ *  `fresh` asks the server again on opening: a product or price saved seconds
+ *  ago in Stock is not in the cached copy yet. */
+export function useShopStock({ fresh = false } = {}) {
+  const loggedIn = useSession((s) => s.loggedIn);
+  return useQuery({
+    queryKey: ['shop-stock'],
+    ...(fresh ? { staleTime: 0 } : {}),
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: async () => {
+      const [products, myStock] = await Promise.all([fetchProducts(), fetchMyStock()]);
+      return { products, myStock };
+    },
+  });
+}
+
+/** This shop's newest bag photo per product (#803), hidden ones included. */
+export function useMyBagPhotos() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  return useQuery({
+    queryKey: ['bag-photos'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: fetchMyBagPhotos,
   });
 }
