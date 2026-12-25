@@ -3,21 +3,23 @@ import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText,
   AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
-  Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, ToggleRow,
+  Screen, SecondaryButton, SectionTitle, SkeletonCard, Stepper, TextField, ToggleRow,
   Caption, Banner, TicketCard, ProgressStepper, useTheme,
 } from '@rythulink/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, fetchOrder, isQueued, orderBags, rupees, serverUrl, useSession,
+  DEMO_MODE, fetchOrder, isFeeFirst, isQueued, orderBags, orderStateKey, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateTone,
   syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
 import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, ShareLocationCard, type AddressFlag } from '../../src/components';
+import { FeeFirstCard } from '../../src/FeeFirstCard';
 import { progressFor, useDelivery } from '../../src/store';
 import { canCallShop } from '../../src/call-shop';
+import { allBagsCounted, clampCounted, countedBagTotal } from '../../src/bag-count';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
@@ -53,7 +55,8 @@ export default function Trip() {
   const [showOther, setShowOther] = useState(false);
   // #502: choosing a problem only asks; nothing is sent until confirmed.
   const [confirmReport, setConfirmReport] = useState<ReportKind | null>(null);
-  const [checked, setChecked] = useState<Record<number, boolean>>({});
+  // #771: bags counted one by one per line, not one tick per line.
+  const [counted, setCounted] = useState<Record<number, number>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
   const [, setTick] = useState(0);
@@ -117,11 +120,18 @@ export default function Trip() {
   };
   const toFarmer = order.state === 'out_for_delivery';
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
+  // Fee first, bags at the door: the fee is settled before the trip, and
+  // the bags stay with the driver until the shop has its money.
+  const feeFirst = isFeeFirst(order);
+  const waitsForFee = feeFirst && order.state === 'awaiting_payment';
+  const waitsForBagMoney = feeFirst && toFarmer && !order.bagsPaidAt;
+  const feeToReturn = feeFirst && (order.feeReceived || (waitsForFee && order.paymentDeclared))
+    ? rupees(order.deliveryFeePaise) : undefined;
   const paid = order.state === 'paid' || order.state === 'ready';
-  const allChecked = order.items.length > 0 && order.items.every((_, n) => checked[n]);
+  const allChecked = allBagsCounted(order.items, counted);
   const waitLeftMin = returnWaitLeftMin(order);
   const offerLeftMin = order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
-  const payLeftMin = order.state === 'awaiting_payment' && stage !== 'offer'
+  const payLeftMin = order.state === 'awaiting_payment' && !feeFirst && stage !== 'offer'
     ? minutesUntil(order.paymentDeadline) : null;
   const expiredUnpaid = order.state === 'expired' && Boolean(order.driverName);
 
@@ -168,7 +178,7 @@ export default function Trip() {
   };
   const release = (reason: string) => {
     // Needs the network: a hand-back must reach the server to free the trip.
-    runSync(`/orders/${order.id}/driver-release`, { reason }, {
+    runSync(`/orders/${order.id}/driver-release`, { reason, ...(feeToReturn ? { fee_returned: true } : {}) }, {
       queue: false,
       onDone: (o) => {
         if (o.result !== 'ok') return;
@@ -178,6 +188,10 @@ export default function Trip() {
         router.replace('/trips');
       },
     });
+  };
+  const answerFee = (came: boolean) => {
+    // Not queued: the farmer and the shop act on this answer at once.
+    runSync(`/orders/${order.id}/${came ? 'confirm-fee' : 'fee-not-received'}`, undefined, { queue: false });
   };
   const confirmBags = () => {
     runSync(`/orders/${order.id}/loaded`, { bags_counted: bags, photo_url: photoUrl ?? undefined }, {
@@ -313,6 +327,7 @@ export default function Trip() {
             icon="check-circle-outline" disabled={busy || order.capacityFits === false} onPress={accept} />
         );
       case 'toShop':
+        if (waitsForFee) return <PrimaryButton label={t('waitForFee')} icon="timer-sand" disabled onPress={() => undefined} />;
         return <PrimaryButton label={t('atShop')} icon="storefront-outline" onPress={() => setProgress(order.id, { stage: 'bags' })} />;
       case 'bags':
         return order.loadedAt
@@ -324,6 +339,7 @@ export default function Trip() {
             />
           );
       case 'handover':
+        if (waitsForBagMoney) return <PrimaryButton label={t('waitForBagMoney')} icon="timer-sand" disabled onPress={() => undefined} />;
         return pendingDelivery
           ? <PrimaryButton label={t('deliveryPendingSync')} icon="cloud-upload-outline" disabled onPress={() => undefined} />
           : <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy || photoState === 'uploading'} onPress={handover} />;
@@ -356,7 +372,7 @@ export default function Trip() {
       <AppHeader eyebrow={`${order.villageName} · ${localiseTime(lang, order.createdAt)}`}
         title={t('tripOffers')} subtitle={order.shopName}>
         <Row>
-          <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
+          <Badge label={t(orderStateKey(order))} tone={stateTone(order.state)} icon="clock-outline" />
           {tripDistanceKm(order) > 0 ? (
             <Badge label={t('shopToVillageKm', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
           ) : null}
@@ -405,7 +421,7 @@ export default function Trip() {
           <AppText style={{ fontSize: 27, fontWeight: '800', color: theme.accent, lineHeight: 35 }}>
             {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
-          <Caption>{`${t('total')}: ${money(order.itemTotalPaise)} · ${t('deliveryFeeNote')}`}</Caption>
+          <Caption>{`${t('total')}: ${money(order.itemTotalPaise)} · ${t(feeFirst ? 'feeFirstNote' : 'deliveryFeeNote')}`}</Caption>
         </View>
       </Card>
 
@@ -431,8 +447,10 @@ export default function Trip() {
         />
       ) : null}
 
-      {stage === 'offer' ? (
-        <Banner index={3} icon="truck-check-outline" title={t('driverBeforePay')} />
+      {/* Accept-first from the driver's side (#792), as on Home. */}
+      {stage === 'offer' ? (feeFirst
+          ? <Banner index={3} icon="truck-check-outline" title={t('driverAcceptFeeFirst')} />
+          : <Banner index={3} icon="truck-check-outline" title={t('driverAcceptBeforePay')} />
       ) : null}
       {stage === 'offer' && offerLeftMin !== null ? (
         <Notice tone={offerLeftMin <= 5 ? 'warn' : 'info'} icon="timer-sand">
@@ -443,6 +461,11 @@ export default function Trip() {
         <Notice tone={payLeftMin > 0 ? 'info' : 'warn'} icon="clock-outline">
           {payLeftMin > 0 ? t('farmerNotPaidYet', { min: payLeftMin }) : t('farmerPayTimeUp')}
         </Notice>
+      ) : null}
+
+      {feeFirst ? (
+        <FeeFirstCard index={2} order={order} busy={busy} onAnswer={answerFee}
+          minutesLeft={minutesUntil(order.paymentDeadline)} />
       ) : null}
 
       {stage === 'toShop' || stage === 'bags' || stage === 'handover' ? <PriorAddressNotice order={order} /> : null}
@@ -457,12 +480,25 @@ export default function Trip() {
           <SectionTitle>{t('bagCheckTitle')}</SectionTitle>
           {!paid ? <Notice tone="info" icon="clock-outline">{t('state_awaiting_payment')}</Notice> : null}
           <Caption>{t('bagCheckHint')}</Caption>
-          {order.items.map((item, n) => (
-            <ToggleRow key={`check-${item.productId}-${n}`}
-              label={`${item.productName} × ${item.qty}`}
-              value={!!checked[n]}
-              onChange={(v) => setChecked((c) => ({ ...c, [n]: v }))} />
-          ))}
+          <Caption>{t('bagsCountedOf', { counted: countedBagTotal(order.items, counted), total: bags })}</Caption>
+          {order.items.map((item, n) => {
+            const lineCounted = clampCounted(counted[n], item.qty);
+            return (
+              <View key={`check-${item.productId}-${n}`}>
+                <Body>{`${item.productName} × ${item.qty}`}</Body>
+                <Row>
+                  <View style={{ flex: 1, minWidth: 100 }}>
+                    <Caption>{t('bagsCountedOf', { counted: lineCounted, total: item.qty })}</Caption>
+                  </View>
+                  <Stepper value={lineCounted} min={0} max={item.qty}
+                    onChange={(v) => setCounted((c) => ({ ...c, [n]: clampCounted(v, item.qty) }))}
+                    decreaseLabel={t('bagCountRemove', { name: item.productName })}
+                    increaseLabel={t('bagCountAdd', { name: item.productName })}
+                    valueLabel={t('bagCountValue', { name: item.productName, counted: lineCounted, total: item.qty })} />
+                </Row>
+              </View>
+            );
+          })}
           <SecondaryButton label={t('loadingPhoto')} icon="camera-outline"
             disabled={photoState === 'uploading'} onPress={pickPhoto} />
           {photoLine ? <Caption>{photoLine}</Caption> : null}
@@ -496,7 +532,7 @@ export default function Trip() {
       {stage === 'handover' && !pendingDelivery && !arrivingSent && order.reportKind !== 'farmer_unavailable' ? (
         <SecondaryButton label={t('arrivingButton')} icon="bell-ring-outline" disabled={busy} onPress={sendArriving} />
       ) : null}
-      {stage === 'handover' && !pendingDelivery ? (
+      {stage === 'handover' && !pendingDelivery && !waitsForBagMoney ? (
         <Card index={3}>
           <SectionTitle>{t('handoverTitle')}</SectionTitle>
           <TextField
@@ -512,8 +548,10 @@ export default function Trip() {
           <SecondaryButton label={t('handoverPhoto')} icon="camera-outline"
             disabled={photoState === 'uploading'} onPress={pickPhoto} />
           <Caption>{photoLine || t('handoverPhotoHint')}</Caption>
-          <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
-          {progress.feeReceived ? feeMethodChips : null}
+          {feeFirst ? null : (
+            <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
+          )}
+          {!feeFirst && progress.feeReceived ? feeMethodChips : null}
         </Card>
       ) : null}
 
@@ -535,9 +573,11 @@ export default function Trip() {
 
       {stage === 'done' ? (
         <Card index={3}>
-          <Notice tone="ok" icon="check-circle-outline">{t(stateKey[order.state])}</Notice>
-          <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
-          {progress.feeReceived ? feeMethodChips : null}
+          <Notice tone="ok" icon="check-circle-outline">{t(orderStateKey(order))}</Notice>
+          {feeFirst ? null : (
+            <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
+          )}
+          {!feeFirst && progress.feeReceived ? feeMethodChips : null}
         </Card>
       ) : null}
 
@@ -547,13 +587,13 @@ export default function Trip() {
 
       {stage === 'closed' ? (
         <Notice tone="warn" icon="information-outline">
-          {expiredUnpaid ? t('tripExpiredUnpaid') : t(stateKey[order.state])}
+          {expiredUnpaid ? t('tripExpiredUnpaid') : t(orderStateKey(order))}
         </Notice>
       ) : null}
 
       {canRelease ? (
         showRelease ? (
-          <HandBackCard index={6} busy={busy}
+          <HandBackCard index={6} busy={busy} {...(feeToReturn ? { feeToReturn } : {})}
             onConfirm={release} onCancel={() => setShowRelease(false)} />
         ) : (
           <SecondaryButton label={t('handBackTrip')} icon="truck-remove-outline" danger

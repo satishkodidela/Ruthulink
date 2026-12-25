@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   AppHeader, Body, Caption, Card, Chip, EmptyState, Notice, PrimaryButton, Row, Screen, SearchBar,
-  SecondaryButton, Stepper, TextField, Title, Banner, type IconName,
+  SecondaryButton, Stepper, TextField, Title, type IconName,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
@@ -18,6 +18,7 @@ import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 import { registerLocationPayload, type ShopLocation } from '../src/register-location';
 import { MANDAL_PAGE_SIZE, mandalMatches, mandalPage } from '../src/mandalSearch';
+import { claimPhoneValid } from '../src/claim-validation';
 import { FreeJoinNotice } from '../src/free-join-notice';
 
 const schema = z.object({
@@ -31,6 +32,11 @@ const schema = z.object({
     if (error) ctx.addIssue({ code: 'custom', message: error });
   }),
   upiId: z.string().trim().regex(/^[\w.\-]{2,}@[a-zA-Z]{2,}$/),
+  // Optional like claim (#796): empty falls back to the account phone on
+  // the server, but a typed number must be a real mobile — the backend
+  // 422s anything else. Without this field a Google sign-in owner (no
+  // session phone) registered with no number farmers could call.
+  phone: z.string().refine(claimPhoneValid),
 });
 type Values = z.infer<typeof schema>;
 
@@ -39,6 +45,7 @@ const ERROR_KEY: Record<keyof Values, TranslationKey> = {
   authorisationNo: 'requiredField',
   authorisationExpiry: 'expiryInvalid',
   upiId: 'upiInvalid',
+  phone: 'invalidPhone',
 };
 
 function Field({ control, name, labelKey, placeholder, error, icon, keyboardType, format, autoCapitalize }: {
@@ -48,7 +55,7 @@ function Field({ control, name, labelKey, placeholder, error, icon, keyboardType
   placeholder?: string;
   error?: string;
   icon?: IconName;
-  keyboardType?: 'default' | 'numeric' | 'email-address';
+  keyboardType?: 'default' | 'numeric' | 'email-address' | 'phone-pad';
   format?: (v: string) => string;
   autoCapitalize?: 'none' | 'sentences' | 'words';
 }) {
@@ -95,8 +102,12 @@ export default function Register() {
       authorisationNo: MY_SHOP.authorisationNo,
       authorisationExpiry: MY_SHOP.authorisationExpiry ?? '',
       upiId: MY_SHOP.upiId,
+      phone: MY_SHOP.phone,
     } : {
       shopName: '', authorisationNo: '', authorisationExpiry: '', upiId: '',
+      // Prefill the login number; Google sign-in has none, so the owner
+      // can add the counter number here instead of registering phoneless.
+      phone: session.phone ?? '',
     },
   });
   const err = (name: keyof Values) => {
@@ -181,7 +192,7 @@ export default function Register() {
             close_hour: closeHour,
             // Mandal pick = mandal centre, labelled as such (#446); GPS = exact.
             ...registerLocationPayload(location),
-            phone: session.phone || undefined,
+            phone: values.phone.trim() || undefined,
             document_url: photo?.url ?? undefined,
           }),
         });
@@ -203,7 +214,9 @@ export default function Register() {
         disabled={busy || uploading} onPress={handleSubmit(submit)} />
     )}>
       <AppHeader eyebrow={t('welcome')} title={t('shopRegisterTitle')} subtitle={t('shopHomeSub')} />
-      <Banner index={1} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
+      {/* No farmer promo Banner here (#784, cf. #595): promoSub ("You
+          pay the shop directly") contradicted the FreeJoinNotice below
+          it on who pays whom. The notice is the single pitch. */}
       <FreeJoinNotice />
       <Field control={control} name="shopName" labelKey="shopName" icon="storefront-outline"
         autoCapitalize="words" error={err('shopName')} />
@@ -228,6 +241,10 @@ export default function Register() {
       {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check"
         autoCapitalize="none" keyboardType="email-address" error={err('upiId')} />
+      <Field control={control} name="phone" labelKey="shopPhone" icon="cellphone"
+        placeholder={t('phonePlaceholder')} keyboardType="phone-pad"
+        format={(v) => v.replace(/[^0-9+]/g, '').slice(0, 13)} error={err('phone')} />
+      <Caption>{t('shopPhoneHint')}</Caption>
 
       <Card index={2}>
         <Title>{t('openingHours')}</Title>

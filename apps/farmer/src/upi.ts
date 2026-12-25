@@ -1,16 +1,12 @@
+import { isUpiId } from '@rythulink/api';
+
+export { isUpiId };
+
 /**
  * Standard UPI payment link (NPCI "upi://pay" scheme) so the farmer's own
  * UPI app opens with the shop's id and the exact amount filled in (#138).
  * The app itself charges nothing; the UPI app handles the payment.
  */
-
-// handle@psp, e.g. ramu.agro@okaxis. Kept strict so a malformed id never
-// reaches the UPI app.
-const VPA = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/;
-
-export function isUpiId(value: string | undefined | null): value is string {
-  return Boolean(value && VPA.test(value.trim()));
-}
 
 /** "1234.50" from paise; UPI wants rupees with up to two decimals. */
 export function upiAmount(paise: number): string {

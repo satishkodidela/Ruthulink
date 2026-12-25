@@ -6,10 +6,12 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, update
 from .config import settings
 from .db import SessionLocal, init_db
-from .models import Dispute, Order, Shop
+from .door_payment import fee_first
+from .models import Dispute, Driver, Order, Shop
 from .services import release_stock, audit, aware
 from .events import emit_order, note, relay_once
 from .farmer_alerts import farmer_note
+from .trade_alerts import trade_note
 
 log = logging.getLogger("rythulink.worker")
 
@@ -66,7 +68,7 @@ async def run_timeouts(session, now=None):
                 await release_stock(session, o)
                 await audit(session, None, "order.expired", "order", o.id, "driver timeout, no farmer choice")
                 await emit_order(session, o, "order.expired.v1", reason="driver_timeout_no_choice",
-                                 notifications=[farmer_note(o, "expired_driver")])
+                                 notifications=[farmer_note(o, "expired_driver_fee" if o.fee_back_at else "expired_driver")])
                 counts["driver_timeout"] += 1
             elif not o.driver_timeout_offer:
                 if not await _claim(session, o, t.c.state == "awaiting_driver",
@@ -105,6 +107,13 @@ async def run_timeouts(session, now=None):
             session.add(Dispute(order_id=o.id, reason="payment_not_checked"))
             await audit(session, None, "order.disputed", "order", o.id, "shop did not check the payment")
             shop = await session.get(Shop, o.shop_id)
+            if fee_first(o):
+                drv = await session.get(Driver, o.driver_id) if o.driver_id else None
+                await emit_order(session, o, "order.disputed.v1", reason="payment_not_checked", notifications=[
+                    farmer_note(o, "fee_unchecked"),
+                    trade_note(drv.user_id if drv else None, "driver_fee_unchecked", o, shop)])
+                counts["payment_unchecked"] += 1
+                continue
             await emit_order(session, o, "order.disputed.v1", reason="payment_not_checked", notifications=[
                 farmer_note(o, "payment_unchecked"),
                 note(shop.owner_id if shop else None, "Payment not checked", "You have not answered about a farmer's payment. The RUTHU team will look at it.", o.id)])

@@ -51,6 +51,17 @@ describe('farmer screen copy (audit defect 12)', () => {
       checkout.indexOf("t('reservedNote')"),
     );
   });
+
+  // #794: empty-cart Checkout's one action said "All products" but routed
+  // to /home (same label/destination mismatch fixed on the shop page in
+  // #386). It must land on /products like Cart/Orders, via replace so Back
+  // does not return to the empty checkout.
+  it('empty-cart Checkout All products goes to /products, not Home', () => {
+    expect(checkout).toContain(
+      "<PrimaryButton label={t('allProducts')} icon=\"apps\" onPress={() => router.replace('/products')} />",
+    );
+    expect(checkout).not.toContain("router.replace('/home')");
+  });
 });
 
 const productPage = readFileSync(join(__dirname, '..', 'app', 'product', '[id].tsx'), 'utf8');
@@ -68,6 +79,21 @@ describe('urea product page (#382)', () => {
   it('availability-only page offers a Nearby shops next step', () => {
     expect(productPage).toContain("{product.availabilityOnly ? (\n        <>\n          <Notice icon=\"information-outline\">{t('ureaAvailabilityOnly')}</Notice>");
     expect(productPage).toContain("<SecondaryButton label={t('nearbyShops')} icon=\"storefront-outline\"\n            onPress={() => router.push('/shops')} />");
+  });
+
+  // #769 (#722 part 2 follow-up): nearest directory shops + call-to-check
+  // inline on the urea page, still never orderable.
+  it('shows nearest shops inline with call-to-check, no order action', () => {
+    expect(productPage).toContain('nearbyRealShops(session).slice(0, 3)');
+    expect(productPage).toContain("t('ureaCallToCheck')");
+    expect(productPage).toContain('ureaShops.map((shop, i)');
+    expect(productPage).toContain("shop.phone ? (");
+    expect(productPage).toContain("t('phoneNotListed')");
+    // No order-here/status badge (would imply urea is orderable), and the
+    // offers query + bottom add-to-cart bar stay off for urea.
+    expect(productPage).not.toContain('shopStatusBadge');
+    expect(productPage).toContain('enabled: Boolean(product) && !product?.availabilityOnly');
+    expect(productPage).toContain('bottom={product.availabilityOnly ? undefined : (');
   });
 });
 

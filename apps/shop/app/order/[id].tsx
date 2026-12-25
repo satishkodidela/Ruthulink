@@ -9,18 +9,20 @@ import {
 } from '@rythulink/ui';
 import { useT, disputeReasonText, localiseTime, rejectReasonCode, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, useSession, type OrderState,
+  DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, isFeeFirst, orderBags, orderStateKey, rupees, useSession, type OrderState,
 } from '@rythulink/api';
 import {
-  money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
+  money, MY_SHOP, pickPhoto, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
-import { canAccept, canShopCancel, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { bagsUnpaid, canAccept, cancelMoneyStep, canShopCancel, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
 import { showStaleOrderDetailNotice } from '../../src/orders-load-state';
 import { openOrderLink } from '../../src/order-link';
 import { nextDocumentPhoto, type DocumentPhoto } from '../../src/document-photo';
 import { useShop } from '../../src/store';
 import { CancelOrderCard } from '../../src/CancelOrder';
+import { OrderStockLine } from '../../src/components';
+import { lineStockStates } from '../../src/order-stock';
 import { ShopRefundCard } from '../../src/ShopRefundCard';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -122,6 +124,9 @@ export default function OrderDetail() {
   const shopTracking = isDelivery ? driverTracking(order) : null;
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
   const acceptOpen = canAccept(order);
+  // Fee first: the shop packs before it is paid, and is paid at the door.
+  const feeFirst = isFeeFirst(order);
+  const atDoor = feeFirst && order.state === 'out_for_delivery';
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
   const weightKg = knownOrderWeightKg(order);
@@ -139,7 +144,7 @@ export default function OrderDetail() {
       state: order.state, rejectReason: order.rejectReason, cancelReason: order.cancelReason,
       cancelledBy: order.cancelledBy, paymentDeclared: order.paymentDeclared,
       paymentRefused: order.paymentRefused, paymentDeadline: order.paymentDeadline,
-      refundStatus: order.refundStatus, refundPaise: order.refundPaise, refundMethod: order.refundMethod,
+      bagsPaidAt: order.bagsPaidAt, refundStatus: order.refundStatus, refundPaise: order.refundPaise, refundMethod: order.refundMethod,
     };
     updateOrder(order.id, { state, ...patch });
     void syncActionDetailed(path, 'POST', body).then((outcome) => {
@@ -178,16 +183,17 @@ export default function OrderDetail() {
   // Shop calls off an accepted order (#710). The refund line is set by the
   // same rule as the server: owed only when the farmer's money came.
   const cancelByShop = (body: { reason: string; payment_received?: boolean }) => {
-    const owed = order.state === 'paid' || order.state === 'ready' || body.payment_received === true;
+    const money = cancelMoneyStep(order);
+    const owed = money === 'owed' || money === 'fee' || body.payment_received === true;
     setShowCancel(false);
     move('cancelled', `/orders/${order.id}/shop-cancel`, body, {
       cancelReason: body.reason, cancelledBy: 'shop',
-      ...(owed ? { refundStatus: 'due', refundPaise: order.itemTotalPaise } : {}),
+      ...(owed ? { refundStatus: 'due', refundPaise: money === 'fee' ? order.deliveryFeePaise : order.itemTotalPaise } : {}),
     }, undefined, 'shopOrderCancelled');
   };
   const moneyNotCome = () => {
     setAskNoMoney(false);
-    move('awaiting_payment', `/orders/${order.id}/payment-not-received`, undefined,
+    move(order.state, `/orders/${order.id}/payment-not-received`, undefined,
       { paymentDeclared: false, paymentRefused: true, paymentDeadline: undefined }, undefined, 'moneyNotComeSent');
   };
   const refundGiven = (method: 'upi' | 'cash') => move(
@@ -259,6 +265,7 @@ export default function OrderDetail() {
           <PrimaryButton label={t('timeUp')} icon="timer-sand" disabled />
         );
       case 'awaiting_payment':
+        if (feeFirst) return <PrimaryButton label={t('waitingForFee')} icon="timer-sand" disabled />;
         // The server refuses confirmation until the farmer declares payment;
         // say so up front instead of failing after the tap.
         return order.paymentDeclared || order.paymentRefused ? (
@@ -280,6 +287,15 @@ export default function OrderDetail() {
         );
       case 'ready':
         return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy || !isCompletePickupCode(code)} onPress={confirmHandover} />;
+      case 'out_for_delivery':
+        if (!bagsUnpaid(order)) return <PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />;
+        return order.paymentDeclared || order.paymentRefused ? (
+          <PrimaryButton
+            label={busy ? t('loading') : t('confirmPayment')} icon="cash-check" disabled={busy}
+            onPress={() => move('out_for_delivery', `/orders/${order.id}/confirm-payment`, undefined,
+              { bagsPaidAt: new Date().toISOString(), paymentRefused: false }, undefined, 'doorMoneyConfirmed')}
+          />
+        ) : <PrimaryButton label={t('waitingForDoorMoney')} icon="timer-sand" disabled />;
       case 'returning':
         // Failed delivery: the driver is bringing the bags back.
         return (
@@ -301,7 +317,7 @@ export default function OrderDetail() {
         subtitle={`${money(order.itemTotalPaise)} · ${t('bags', { count: orderBags(order) })}`}>
         <Row>
           {order.state === 'requested' ? <PulseDot /> : null}
-          <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
+          <Badge label={t(orderStateKey(order))} tone={stateTone(order.state)} icon="clock-outline" />
           <Badge label={isDelivery ? t('delivery') : t('pickup')}
             tone="amber" icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
         </Row>
@@ -338,15 +354,36 @@ export default function OrderDetail() {
         </Notice>
       ) : null}
 
+      {feeFirst && ['paid', 'ready'].includes(order.state) ? (
+        <Notice tone="warn" icon="cash-clock">{t('packUnpaid', { amount: rupees(order.itemTotalPaise) })}</Notice>
+      ) : null}
+      {atDoor && order.bagsPaidAt ? (
+        <Notice tone="ok" icon="cash-check">{t('doorMoneyDone')}</Notice>
+      ) : null}
+      {order.refuseReason ? (
+        <Card index={1}>
+          <Title>{t('refusedTitle')}</Title>
+          <Body>{t(`refuse_${order.refuseReason}`)}</Body>
+          {order.refuseNote ? <Body muted>{order.refuseNote}</Body> : null}
+          {order.refuseReason === 'changed_mind'
+            ? <Caption>{t('refusedNoFault')}</Caption>
+            : <Caption>{t('refusedFault', { fee: rupees(order.deliveryFeePaise) })}</Caption>}
+        </Card>
+      ) : null}
       <ShopRefundCard order={order} busy={busy} onGiven={refundGiven} />
 
       <Card index={1}>
         <SectionTitle>{t('billDetails')}</SectionTitle>
         {order.items.map((item, n) => (
-          <Row key={`${item.productId}-${n}`}>
-            <View style={{ flex: 1 }}><Body>{`${item.productName} × ${item.qty}`}</Body></View>
-            <Body bold>{money(item.pricePaise * item.qty)}</Body>
-          </Row>
+          <View key={`${item.productId}-${n}`} style={{ gap: 2 }}>
+            <Row>
+              <View style={{ flex: 1 }}><Body>{`${item.productName} × ${item.qty}`}</Body></View>
+              <Body bold>{money(item.pricePaise * item.qty)}</Body>
+            </Row>
+            {/* #773: before Accept, stock on hand vs ordered qty per line. */}
+            {order.state === 'requested'
+              ? <OrderStockLine stock={lineStockStates(order)[n]!} /> : null}
+          </View>
         ))}
         <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
         <Row>
@@ -437,14 +474,20 @@ export default function OrderDetail() {
         <Banner index={2} icon="truck-check-outline" title={t('shopDriverSearch')} subtitle={t('shopDriverSearchHint')} />
       ) : null}
 
-      {order.state === 'awaiting_payment' ? (
+      {feeFirst && order.state === 'awaiting_payment' ? (
+        <Notice icon="clock-outline">{t('waitFeeHint')}</Notice>
+      ) : null}
+      {(order.state === 'awaiting_payment' && !feeFirst) || (atDoor && !order.bagsPaidAt) ? (
         <Card index={2}>
           {order.paymentDeclared ? (
             <Notice tone="ok" icon="cash-check">
-              {order.paymentMethod === 'cash' ? t('farmerPaidCash') : t('farmerPaidUpi')}
+              {order.paymentMethod === 'cash' ? t('farmerPaidCash')
+                : atDoor ? t('farmerPaidDoor', { amount: rupees(order.itemTotalPaise) }) : t('farmerPaidUpi')}
             </Notice>
           ) : order.paymentRefused ? (
             <Notice tone="warn" icon="cash-remove">{t('moneyNotComeWaiting')}</Notice>
+          ) : atDoor ? (
+            <Notice icon="clock-outline">{t('doorMoneyHint', { amount: rupees(order.itemTotalPaise) })}</Notice>
           ) : (
             <Notice icon="clock-outline">
               {payMins !== null
@@ -461,7 +504,7 @@ export default function OrderDetail() {
               onPress={() => setAskNoMoney(true)} />
           ) : (
             <>
-              <Body>{t('moneyNotComeHint')}</Body>
+              <Body>{t(atDoor ? 'doorMoneyNotComeHint' : 'moneyNotComeHint')}</Body>
               <SecondaryButton label={t('moneyNotCome')} icon="cash-remove" danger disabled={busy} onPress={moneyNotCome} />
               <SecondaryButton label={t('back')} icon="arrow-left" disabled={busy} onPress={() => setAskNoMoney(false)} />
             </>
@@ -508,7 +551,7 @@ export default function OrderDetail() {
       {path.includes(order.state) ? (
         <Card index={3}>
           <SectionTitle>{t('orderProgress')}</SectionTitle>
-          <ProgressStepper steps={path.map((st) => t(stateKey[st]))} current={path.indexOf(order.state)} />
+          <ProgressStepper steps={path.map((st) => t(orderStateKey({ state: st, ...(order.payPlan ? { payPlan: order.payPlan } : {}) })))} current={path.indexOf(order.state)} />
         </Card>
       ) : null}
     </Screen>

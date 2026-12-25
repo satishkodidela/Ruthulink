@@ -13,6 +13,7 @@ import {
 } from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
 import { unitLabelKeys } from '../src/unitLabel';
+import { cartAddMoreLabel, cartAddMoreTarget } from '../src/cartAddMore';
 
 export default function Cart() {
   const { t, lang } = useT();
@@ -116,7 +117,12 @@ export default function Cart() {
               ? `${t('totalWeight')}: ${t('weightKg', { kg: knownCartWeightKg(cart)! })} · `
               : ''}{t('reservedNote')}</Body>
           </Card>
-          <SecondaryButton label={t('addMore')} icon="plus-circle-outline" onPress={() => router.push('/home')} />
+          {/* #788: back to this cart's shop stock, not Home — one shop
+              per order, and Home browsing risks a cart-switch. */}
+          <SecondaryButton
+            label={(() => { const l = cartAddMoreLabel(cartShopName); return l.key === 'addMoreFromShop' ? t(l.key, { shop: l.shop }) : t(l.key); })()}
+            icon="plus-circle-outline"
+            onPress={() => router.push(cartAddMoreTarget(cartShopId) as never)} />
         </>
       )}
     </Screen>
