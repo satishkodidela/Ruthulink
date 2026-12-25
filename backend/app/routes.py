@@ -67,6 +67,15 @@ def with_address_flags(d, o, prior, viewer):
     d["prior_address_flag"] = d["priorAddressFlag"] = prior.get(o.id)
     return d
 
+async def order_bags(session, orders):
+    """{bag_photo_id: (photo, unit)} for the items of these orders, whatever
+    the photo's state now: it is what the farmer was shown (#810)."""
+    ids = {i.bag_photo_id for o in orders for i in o.items if i.bag_photo_id}
+    if not ids: return {}
+    rows = (await session.execute(select(BagPhoto, Product.unit)
+            .join(Product, Product.id == BagPhoto.product_id).where(BagPhoto.id.in_(ids)))).all()
+    return {b.id: (b, unit) for b, unit in rows}
+
 async def shop_stock_map(session, orders, viewer):
     """#773: {(shop_id, product_id): ShopStock} for the shop viewer only,
     so requested orders can show stock on hand vs ordered qty before
@@ -90,10 +99,11 @@ async def enrich(session, o, viewer=None):
     prior = await prior_address_flags(session, [o], viewer)
     stock = stock_for(await shop_stock_map(session, [o], viewer), o)
     return with_address_flags(order_out(o, farmer, shop, village, driver, viewer=viewer,
-                                        stock_by_product=stock), o, prior, viewer)
+                                        stock_by_product=stock,
+                                        bags=await order_bags(session, [o])), o, prior, viewer)
 
 async def enrich_many(session, orders, viewer=None):
-    """Batched enrich: 4 IN queries total instead of 4 per order."""
+    """Batched enrich: a fixed number of IN queries instead of 5 per order."""
     if not orders: return []
     async def by_id(model, ids):
         ids = {i for i in ids if i}
@@ -105,10 +115,11 @@ async def enrich_many(session, orders, viewer=None):
     villages = await by_id(Village, [o.village_id for o in orders])
     drivers = await by_id(Driver, [o.driver_id for o in orders])
     prior = await prior_address_flags(session, orders, viewer)
+    bags = await order_bags(session, orders)
     stock_map = await shop_stock_map(session, orders, viewer)
     return [with_address_flags(order_out(o, farmers.get(o.farmer_id), shops.get(o.shop_id),
                                          villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer,
-                                         stock_by_product=stock_for(stock_map, o)),
+                                         stock_by_product=stock_for(stock_map, o), bags=bags),
                                o, prior, viewer)
             for o in orders]
 
@@ -646,6 +657,11 @@ async def products(response: Response, session: AsyncSession = Depends(get_sessi
                 best[p.id] = cand
     return [product_out(p, best.get(p.id)) for p in rows]
 
+async def live_bag_photos(session, *where):
+    """{(shop_id, product_id): photo} in one query, however long the list."""
+    rows = (await session.execute(select(BagPhoto).where(BagPhoto.state == "live", *where))).scalars().all()
+    return {(b.shop_id, b.product_id): b for b in rows}
+
 @router.get("/products/{product_id}/shops")
 async def product_shops(product_id: str, session: AsyncSession = Depends(get_session),
                         village_id: str = None,
@@ -655,11 +671,12 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
     olat, olng = await listing_origin(session, village_id, lat, lng)
     rows = (await session.execute(select(ShopStock, Shop).join(Shop, Shop.id == ShopStock.shop_id)
             .where(ShopStock.product_id == product_id))).all()
+    bags = await live_bag_photos(session, BagPhoto.product_id == product_id)
     out = []
     for st, shop in rows:
         if not shop_visible(shop): continue
         dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat is not None else 0.0
-        out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
+        out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st, bags.get((shop.id, product_id))), "distance_km": dist, "distanceKm": dist,
                     "price_paise": st.price_paise, "qty": st.qty, "stock_updated_at": iso(st.updated_at)})
     _rank = {"exact": 0, "village": 1, "mandal": 2}
     out.sort(key=lambda x: (round(x["distance_km"] * 2) / 2,
@@ -780,6 +797,7 @@ async def create_order(body: OrderCreate, response: Response, user: User = Depen
     if any(q > 1000 for q in merged.values()):
         raise HTTPException(422, "Quantity per product is too large")
     items, total = [], 0
+    bags = await live_bag_photos(session, BagPhoto.shop_id == shop.id, BagPhoto.product_id.in_(merged))
     for product_id, qty in merged.items():
         it = type("It", (), {"product_id": product_id, "qty": qty})()
         product = await session.get(Product, it.product_id)
@@ -795,9 +813,14 @@ async def create_order(body: OrderCreate, response: Response, user: User = Depen
             raise HTTPException(422, f"{product.name} is out of stock at this shop")
         if stock.price_paise <= 0: raise HTTPException(422, f"{product.name} has no price set at this shop")
         if product.mrp_paise is not None and stock.price_paise > product.mrp_paise: raise HTTPException(422, "Price above MRP")
+        bag = bags.get((shop.id, product.id))
+        # Saving already refuses this; a photo and a price saved at the same moment could slip past.
+        if bag and stock.price_paise > bag.printed_price_paise:
+            raise HTTPException(422, f"Price above the price printed on the bag ({bag.printed_price_paise} paise)")
         total += stock.price_paise * it.qty
         items.append(OrderItem(product_id=product.id, product_name=product.name, qty=it.qty,
-                               price_paise=stock.price_paise, weight_kg=product.weight_kg))
+                               price_paise=stock.price_paise, weight_kg=product.weight_kg,
+                               bag_photo_id=bag.id if bag else None))
     fee = 0
     if body.fulfilment == "delivery":
         village = await session.get(Village, village_id) if village_id else None
@@ -1706,7 +1729,8 @@ async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: Async
 async def shop_stock(user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
     rows = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id))).scalars().all()
-    return [stock_out(r) for r in rows]
+    bags = await live_bag_photos(session, BagPhoto.shop_id == shop.id)
+    return [stock_out(r, bags.get((shop.id, r.product_id))) for r in rows]
 
 @router.put("/shops/me/stock/{product_id}")
 async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
@@ -1717,6 +1741,11 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
         raise HTTPException(422, "Urea is availability-only; use Telangana Fertilizer Booking App or MeeSeva")
     if product.mrp_paise is not None and body.price_paise > product.mrp_paise:
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
+    # Most products have no MRP in the catalogue; the shop's own bag has one.
+    bag = (await live_bag_photos(session, BagPhoto.shop_id == shop.id, BagPhoto.product_id == product_id)
+           ).get((shop.id, product_id))
+    if bag and body.price_paise > bag.printed_price_paise:
+        raise HTTPException(422, f"Price above the price printed on the bag ({bag.printed_price_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,
           ShopStock.product_id == product_id))).scalars().first()
     if not st:
@@ -1724,7 +1753,7 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     st.qty = body.qty; st.price_paise = body.price_paise; st.out_of_stock = body.out_of_stock; st.updated_at = now()
     await audit(session, user, "shop.stock_update", "shop_stock", f"{shop.id}:{product_id}", f"qty={body.qty} price={body.price_paise}")
     await session.commit(); await session.refresh(st)
-    return stock_out(st)
+    return stock_out(st, bag)
 
 # ---- Bag photos (#798) ----
 # The camera screen uploads and saves in one go, so anything older is an old
@@ -1764,13 +1793,8 @@ async def bag_upload(session, user, shop, upload_id):
 def bag_photo_owner_out(b):
     """The shop's own view: its state, and links that also open a photo that
     is not public (held or hidden)."""
-    d = bag_photo_out(b)
-    d.update(state=b.state, hideReason=b.hide_reason, unclear=b.unclear)
-    if b.state != "live":
-        front = upload_urls(b.front_upload_id)[1]
-        d.update(frontUrl=front, thumbUrl=front,
-                 labelUrl=upload_urls(b.label_upload_id)[1] if b.label_upload_id else None)
-    return d
+    return {**bag_photo_out(b, signed=b.state != "live"),
+            "state": b.state, "hideReason": b.hide_reason, "unclear": b.unclear}
 
 @router.post("/shops/me/stock/{product_id}/bag-photo", status_code=201)
 async def bag_photo_create(product_id: str, body: BagPhotoIn, user: User = Depends(SHOP),
@@ -1782,6 +1806,8 @@ async def bag_photo_create(product_id: str, body: BagPhotoIn, user: User = Depen
     stock = (await session.execute(select(ShopStock).where(
         ShopStock.shop_id == shop.id, ShopStock.product_id == product.id))).scalars().first()
     if not stock: raise HTTPException(422, "Save this product in your stock first")
+    if stock.price_paise > body.printed_price_paise:
+        raise HTTPException(422, f"Price above the price printed on the bag ({body.printed_price_paise} paise)")
     # A branded listing already names its company; only plain names ask.
     company = product.manufacturer or body.company
     if len(company) < 2: raise HTTPException(422, "Choose the company printed on the bag")
@@ -1856,13 +1882,16 @@ async def my_bag_photos(user: User = Depends(SHOP), session: AsyncSession = Depe
     return [bag_photo_owner_out(b) for b in newest.values()]
 
 @router.get("/bag-photos/{photo_id}/{size}")
-async def bag_photo_file(photo_id: str, size: str, session: AsyncSession = Depends(get_session)):
+async def bag_photo_file(photo_id: str, size: str, token: str = "", session: AsyncSession = Depends(get_session)):
     """Public, like the price beside it: only live photos of visible shops.
+    With a signed link (an order's photo, or the shop's own) in any state.
     Reads nothing but bag photos, so no licence or bill can be reached here."""
     b = await session.get(BagPhoto, photo_id)
-    if size not in ("thumb", "front", "label") or not b or b.state != "live": raise HTTPException(404, "Photo not found")
-    shop = await session.get(Shop, b.shop_id)
-    if not shop_visible(shop): raise HTTPException(404, "Photo not found")
+    if size not in ("thumb", "front", "label") or not b: raise HTTPException(404, "Photo not found")
+    signed = verify_file_token(b.id, token, purpose="bag")
+    if not signed:
+        shop = await session.get(Shop, b.shop_id)
+        if b.state != "live" or not shop_visible(shop): raise HTTPException(404, "Photo not found")
     path = b.thumb_path
     if size != "thumb":
         up = await session.get(Upload, b.front_upload_id if size == "front" else b.label_upload_id or "")
@@ -1871,7 +1900,8 @@ async def bag_photo_file(photo_id: str, size: str, session: AsyncSession = Depen
     if data is None: raise HTTPException(404, "Photo not found")
     # The bytes behind an id never change, so slow phones need not refetch.
     # Kept to an hour because an admin can hide a photo.
-    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+    return Response(content=data, media_type="image/jpeg", headers={
+        "Cache-Control": "private, max-age=86400" if signed else "public, max-age=3600"})
 
 @router.get("/shops/{shop_id}")
 async def shop_detail(shop_id: str, user: User = Depends(optional_user), session: AsyncSession = Depends(get_session)):
@@ -1909,7 +1939,8 @@ async def shop_public_stock(shop_id: str, session: AsyncSession = Depends(get_se
                   case((Product.brand != "", 0), else_=1),
                   Product.category, Product.name, Product.id)
         .limit(limit).offset(offset))).all()
-    return [{"product": product_out(p), "stock": stock_out(st)} for st, p in rows]
+    bags = await live_bag_photos(session, BagPhoto.shop_id == shop_id)
+    return [{"product": product_out(p), "stock": stock_out(st, bags.get((shop_id, p.id)))} for st, p in rows]
 
 # ---- Driver ----
 @router.post("/drivers/register", status_code=201)
@@ -2523,6 +2554,73 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     await audit(session, user, "admin.dispute_resolve", "dispute", d.id, body.resolution)
     await session.commit()
     return {"id": d.id, "order_id": d.order_id, "status": d.status, "resolution": d.resolution}
+
+# ---- Bag photos (#812): shops publish them, so the team can see and hide them ----
+async def admin_bag_out(session, rows):
+    """Rows for the admin page, with what helps to judge them. Fixed queries."""
+    if not rows: return []
+    shas = {b.source_sha256 for b in rows}
+    twins = (await session.execute(select(BagPhoto.source_sha256, BagPhoto.shop_id, Shop.name)
+             .join(Shop, Shop.id == BagPhoto.shop_id).where(BagPhoto.source_sha256.in_(shas)).distinct())).all()
+    shops = {s.id: s for s in (await session.execute(select(Shop).where(
+        Shop.id.in_({b.shop_id for b in rows})))).scalars()}
+    products = {p.id: p for p in (await session.execute(select(Product).where(
+        Product.id.in_({b.product_id for b in rows})))).scalars()}
+    prices = {(s.shop_id, s.product_id): s.price_paise for s in (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id.in_({b.shop_id for b in rows}), ShopStock.product_id.in_({b.product_id for b in rows})))).scalars()}
+    return [{**bag_photo_out(b, signed=True), "state": b.state, "hideReason": b.hide_reason, "unclear": b.unclear,
+             "shopName": shops[b.shop_id].name, "productName": products[b.product_id].name,
+             "shopPricePaise": prices.get((b.shop_id, b.product_id)),
+             "sameAsShops": sorted({name for sha, shop_id, name in twins
+                                    if sha == b.source_sha256 and shop_id != b.shop_id})} for b in rows]
+
+@router.get("/admin/bag-photos")
+async def admin_bag_photos(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                           check: bool = False,
+                           limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
+    """Newest first. check=true: only photos worth a look: held back, or live and unclear."""
+    stmt = select(BagPhoto).order_by(BagPhoto.created_at.desc(), BagPhoto.id)
+    if check:
+        stmt = stmt.where((BagPhoto.state == "held") | ((BagPhoto.state == "live") & (BagPhoto.unclear == True)))  # noqa: E712
+    return await admin_bag_out(session, (await session.execute(stmt.limit(limit).offset(offset))).scalars().all())
+
+@router.post("/admin/bag-photos/{photo_id}/hide")
+async def admin_bag_photo_hide(photo_id: str, body: BagPhotoHideIn, user: User = Depends(ADMIN),
+                               session: AsyncSession = Depends(get_session)):
+    b = (await session.execute(select(BagPhoto).where(BagPhoto.id == photo_id).with_for_update())).scalars().first()
+    if not b: raise HTTPException(404, "Photo not found")
+    if b.state not in ("live", "held"): raise HTTPException(409, f"This photo is already {b.state}")
+    b.state = "hidden"; b.hide_reason = body.note if body.reason == "other" else body.reason
+    shop = await session.get(Shop, b.shop_id)
+    await audit(session, user, "admin.bag_photo_hide", "bag_photo", b.id, f"{b.shop_id}:{b.product_id} {b.hide_reason}")
+    if shop.owner_id:
+        await emit(session, "bag_photo.hidden.v1", "bag_photo", b.id, payload={"shop_id": b.shop_id},
+                   notifications=[status_note(shop.owner_id, "shop", "bag_hidden")])
+    await session.commit()
+    return (await admin_bag_out(session, [b]))[0]
+
+@router.post("/admin/bag-photos/{photo_id}/show")
+async def admin_bag_photo_show(photo_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+    """Let farmers see a held photo, or one hidden by mistake. Says nothing about the product."""
+    b = (await session.execute(select(BagPhoto).where(BagPhoto.id == photo_id).with_for_update())).scalars().first()
+    if not b: raise HTTPException(404, "Photo not found")
+    if b.state not in ("held", "hidden"): raise HTTPException(409, f"This photo is already {b.state}")
+    same = (BagPhoto.shop_id == b.shop_id, BagPhoto.product_id == b.product_id)
+    if (await session.execute(select(BagPhoto.id).where(*same, BagPhoto.created_at > b.created_at).limit(1))).first():
+        raise HTTPException(409, "The shop has a newer photo of this product")
+    stock = (await session.execute(select(ShopStock).where(
+        ShopStock.shop_id == b.shop_id, ShopStock.product_id == b.product_id))).scalars().first()
+    if stock and stock.price_paise > b.printed_price_paise:
+        raise HTTPException(409, "The shop's price is above the price printed on this bag")
+    await session.execute(update(BagPhoto).where(*same, BagPhoto.state == "live").values(state="replaced"))
+    b.state = "live"; b.hide_reason = None
+    try: await session.flush()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(409, "The shop saved a new photo at the same moment. Refresh and look again")
+    await audit(session, user, "admin.bag_photo_show", "bag_photo", b.id, f"{b.shop_id}:{b.product_id}")
+    await session.commit()
+    return (await admin_bag_out(session, [b]))[0]
 
 @router.get("/admin/audit-log")
 async def admin_audit(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),

@@ -125,7 +125,8 @@ update: stock never goes negative, two orders never take the same stock.
   document_url?, lat, lng, phone?} ; GET /shops/me ;
   PATCH /shops/me {is_open, name, upi_id, opening_hours, open_hour, close_hour}
 - GET /shops/me/stock ; PUT /shops/me/stock/{product_id} {qty, price_paise,
-  out_of_stock} (price > MRP rejected 422)
+  out_of_stock} (price > MRP rejected 422; price > the price printed on the
+  live bag photo rejected 422, #801)
 
 ## Driver
 - POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?, village_id?}
@@ -171,5 +172,15 @@ update: stock never goes negative, two orders never take the same stock.
 - GET /shops/me/bag-photos -> newest photo per product, with state and reason
 - GET /bag-photos/{id}/{thumb|front|label} -> public JPEG, live photos only.
   Company, batch and price are the shop's words: never show them as verified
+- Every `stock` object (shop offers, public shop stock, own stock) carries
+  `bagPhoto`: the live photo, or null (#801)
+- GET /admin/bag-photos?check&limit&offset -> newest first, any state, with
+  shopName, productName, shopPricePaise, unclear, sameAsShops[] (#812)
+- POST /admin/bag-photos/{id}/hide {reason: unreadable | wrong_product |
+  copied | other, note?} (note is needed for other; the shop reads it)
+- POST /admin/bag-photos/{id}/show -> live again, if still the shop's newest
+- Every order item carries `bagPhoto` for the farmer, the shop and admin: the
+  photo that was live when the farmer ordered, or null, plus `unit`. Its links
+  are signed, made fresh on each read, and open in any photo state (#810)
 - POST /uploads {filename, content_type} -> {upload_url, file_url}
   (private storage; mock returns local URL when no keys)

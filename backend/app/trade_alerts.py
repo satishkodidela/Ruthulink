@@ -74,6 +74,9 @@ TEXT = {
     "shop_suspended": {
         "en": ("Your shop is paused", "Farmers cannot order from you now. Open the app to see more."),
         "te": ("మీ దుకాణం ఆపివేయబడింది", "రైతులు ఇప్పుడు మీ దగ్గర ఆర్డర్ చేయలేరు. వివరాలకు యాప్ తెరవండి.")},
+    "shop_bag_hidden": {
+        "en": ("A bag photo is hidden", "Farmers cannot see one of your bag photos. Open Stock to see why."),
+        "te": ("బస్తా ఫోటో దాచబడింది", "మీ బస్తా ఫోటోల్లో ఒకటి రైతులకు కనిపించదు. ఎందుకో తెలుసుకోవడానికి నిల్వ తెరవండి.")},
     # ---- driver ----
     "driver_paid": {
         "en": ("The farmer has paid", "Go to {shop} for the bags. Open the trip for the way."),
@@ -141,7 +144,8 @@ def trade_note(user_id, key, order, shop=None):
 
 
 def status_note(user_id, who, status):
-    """A shop ("shop") or driver ("driver") was approved or suspended."""
+    """A shop ("shop") or driver ("driver") was approved or suspended, or a
+    shop's bag photo was hidden ("bag_hidden")."""
     return _instruction(user_id, f"{who}_{status}")
 
 

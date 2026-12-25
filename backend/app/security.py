@@ -62,6 +62,15 @@ def sign_file(upload_id, purpose="file", ttl_seconds=30 * 24 * 3600):
                    f"{purpose}:{upload_id}:{exp}".encode(), hashlib.sha256).hexdigest()[:32]
     return f"{exp}.{sig}"
 
+def sign_day_link(item_id, purpose, days=7):
+    """A token that stays the same all day and lasts at least `days`. Made
+    fresh on every read, so it never goes stale in a record, while an app
+    that polls keeps one address and doesn't download the photo again."""
+    import time
+    day = 24 * 3600
+    now_s = int(time.time())
+    return sign_file(item_id, purpose, (now_s // day + days + 1) * day - now_s)
+
 def verify_file_token(upload_id, token, purpose="file"):
     import time
     try:
