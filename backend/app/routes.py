@@ -1,10 +1,11 @@
-import hmac, secrets
+import hmac, os, secrets
 from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select, func, delete, update, and_, or_, case
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import set_committed_value
 from .config import settings
 from .db import get_session
 from .models import *
@@ -18,7 +19,7 @@ from .farmer_alerts import FEE_RETURNED, alert_for_change, farmer_note
 from .door_payment import REFUSE_REASONS, clear_payment, code_visible, fee_first, paying_bags, refund_amount
 from .trade_alerts import driver_alert, shop_alert, status_note, trade_note
 from .sms import send_sms_otp, SmsError
-from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
+from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition, file_id
 from .config import log
 from .payments import adapter_status
 from .bag_photos import clean_photo, UnreadablePhoto, PHOTO_TYPES
@@ -1227,13 +1228,54 @@ async def refund_received(order_id: str, body: RefundReceivedIn, user: User = De
                      notifications=[note(shop.owner_id, *text, o.id)] if shop and shop.owner_id else [])
     await session.commit(); return await enrich(session, o, viewer="farmer")
 
+# Some bills (subsidised DAP, for one) are printed only when the farmer is at
+# the counter, so the photo can also come after the bags have left.
+BILL_BEFORE_HANDOVER = ("paid", "ready")
+BILL_STATES = BILL_BEFORE_HANDOVER + ("out_for_delivery", "collected", "delivered", "disputed")
+
+async def check_bill_upload(session, user, url):
+    """The bill must be a photo this shop owner uploaded. Order screens hand
+    out a fresh link for it, so someone else's file id must never get in."""
+    up = await session.get(Upload, file_id(url) or "")
+    if not up or up.owner_id != user.id or not up.stored_path:
+        raise HTTPException(422, "Upload the bill photo again")
+
+@router.post("/orders/{order_id}/bill")
+async def add_bill(order_id: str, body: BillIn, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+    """Shop adds the photo of its own bill, also after handover. Until the
+    bags leave, a new photo replaces the old one. After that the bill is the
+    farmer's proof: a missing one can be added once, never swapped."""
+    shop = await my_shop(session, user); o = await get_order(session, order_id)
+    if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if o.state not in BILL_STATES: raise HTTPException(409, f"Cannot add a bill in {o.state}")
+    if o.bill_photo_url == body.bill_photo_url:  # the same request again (lost reply)
+        return await enrich(session, o, viewer="shop")
+    await check_bill_upload(session, user, body.bill_photo_url)
+    t = Order.__table__
+    # updated_at says when the order last moved; a bill photo does not move it.
+    res = await session.execute(update(t).where(
+        t.c.id == o.id, t.c.state.in_(BILL_STATES),
+        or_(t.c.state.in_(BILL_BEFORE_HANDOVER), t.c.bill_photo_url == None))  # noqa: E711
+        .values(bill_photo_url=body.bill_photo_url, updated_at=t.c.updated_at))
+    if res.rowcount != 1:
+        await session.rollback(); raise HTTPException(409, "This order already has its bill")
+    set_committed_value(o, "bill_photo_url", body.bill_photo_url)
+    await audit(session, user, "order.bill_added", "order", o.id, f"in {o.state}")
+    # Before handover the "order is ready" alert already brings the farmer in.
+    late = o.state not in BILL_BEFORE_HANDOVER
+    await emit_order(session, o, "order.bill_added.v1",
+                     notifications=[farmer_note(o, "bill_added", shop)] if late else [])
+    await session.commit(); return await enrich(session, o, viewer="shop")
+
 @router.post("/orders/{order_id}/ready")
 async def ready_order(order_id: str, body: ReadyIn = Body(default_factory=ReadyIn),
                       user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state != "paid": raise HTTPException(409, f"Cannot mark ready from {o.state}")
-    if body.bill_photo_url: o.bill_photo_url = body.bill_photo_url
+    if body.bill_photo_url:
+        await check_bill_upload(session, user, body.bill_photo_url)
+        o.bill_photo_url = body.bill_photo_url
     await claim_state(session, o, ("paid",), "ready")
     await transition(session, o, "ready", user)
     await session.commit(); return await enrich(session, o, viewer="shop")
@@ -2613,4 +2655,7 @@ async def download_file(upload_id: str, token: str = "", session: AsyncSession =
             raise HTTPException(503, "Could not load the file right now. Please try again.")
         if data is None: raise HTTPException(404, "File not found")
         return Response(content=data, media_type=up.content_type, headers=headers)
+    # The server's own disk is wiped on restart until object storage is set up:
+    # a lost file is "not found", not a server error.
+    if not os.path.isfile(up.stored_path): raise HTTPException(404, "File not found")
     return FileResponse(up.stored_path, media_type=up.content_type, headers=headers)

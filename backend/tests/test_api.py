@@ -2,7 +2,7 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select
-from tests.conftest import login
+from tests.conftest import login, upload_photo
 from app.models import Order, ShopStock, OtpCode
 from app.worker import run_timeouts
 from app.config import settings
@@ -41,7 +41,7 @@ async def test_pickup_happy_path(ctx, farmer, shop):
     r = await c.post(f"/api/v1/orders/{o['id']}/confirm-payment", headers=shop)
     assert r.json()["state"] == "paid"
     r = await c.post(f"/api/v1/orders/{o['id']}/ready", headers=shop,
-                     json={"bill_photo_url": "/api/v1/files/0b7c6e2e-1111-4a2b-9c3d-123456789abc?token=abc123"})
+                     json={"bill_photo_url": await upload_photo(c, shop)})
     assert r.json()["state"] == "ready"
     bad = await c.post(f"/api/v1/orders/{o['id']}/collect", headers=shop, json={"code": "0000-wrong"})
     assert bad.status_code == 422

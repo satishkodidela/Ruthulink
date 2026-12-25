@@ -122,6 +122,11 @@ class ReadyIn(BaseModel):
     @field_validator("bill_photo_url")
     @classmethod
     def _own_photo(cls, v): return own_file_url(v)
+class BillIn(BaseModel):
+    bill_photo_url: str = Field(min_length=1, max_length=1024)
+    @field_validator("bill_photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class CollectIn(BaseModel): code: str = Field(max_length=12)
 class DeliverIn(BaseModel):
     otp: str = Field(max_length=12); fee_received: bool = False

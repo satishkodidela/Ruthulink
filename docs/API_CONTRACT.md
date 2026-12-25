@@ -102,6 +102,8 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
 - POST /orders/{id}/pay {method: upi|cash} (farmer declares; cash pickup only)
 - POST /orders/{id}/confirm-payment (shop) -> paid
 - POST /orders/{id}/ready {bill_photo_url?} (shop)
+- POST /orders/{id}/bill {bill_photo_url} (shop; paid, ready, out_for_delivery, collected, delivered or disputed). Before handover a new photo replaces the old one; after handover a missing bill can be added once, never replaced (409). The farmer is told when it is added after handover. The photo must be the shop owner's own upload (422).
+- `bill_photo_url` on an order is a link that works for one to two days, made fresh on every read for that farmer, shop and admin, so an old order's bill still opens. The assigned driver gets the stored link, which ends 30 days after the upload.
 - POST /orders/{id}/collect {code} (shop enters pickup/driver code;
   delivery -> out_for_delivery, pickup -> collected)
 - POST /orders/{id}/deliver {otp, fee_received: bool} (driver)

@@ -2,6 +2,7 @@ from datetime import timedelta as _timedelta
 from .config import settings as _settings
 from .services import haversine_km, aware as _aware
 
+from .storage import fresh_file_url as _fresh_file_url
 from .door_payment import code_visible, paying_fee, refund_amount
 def iso(dt): return dt.isoformat() if dt else None
 
@@ -140,7 +141,11 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None,
     farmer_name = (farmer.name or "") if (farmer and not offer) else ""
     address = o.address if (full or viewer == "driver") else None
     shop_upi = (shop.upi_id or "") if (shop and viewer in ("farmer", "admin", "shop")) else ""
-    bill = o.bill_photo_url if not offer else None
+    # The farmer keeps the bill as proof for the whole season, so the people it
+    # belongs to get a link that works today. The driver only needs it on the
+    # road and keeps the stored link, which ends 30 days after the upload.
+    bill = None if offer else (_fresh_file_url(o.bill_photo_url) if viewer in ("farmer", "shop", "admin")
+                               else o.bill_photo_url)
     # Navigation: shop pin for everyone who may drive there; the exact drop
     # pin only once the trip is the viewer's (offers get the village centre
     # via distance only, never the farmer's own pin).

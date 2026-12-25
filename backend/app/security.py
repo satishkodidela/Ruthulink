@@ -62,14 +62,15 @@ def sign_file(upload_id, purpose="file", ttl_seconds=30 * 24 * 3600):
                    f"{purpose}:{upload_id}:{exp}".encode(), hashlib.sha256).hexdigest()[:32]
     return f"{exp}.{sig}"
 
-def verify_file_token(upload_id, token, purpose="file"):
+def verify_file_token(upload_id, token, purpose="file", allow_expired=False):
+    """allow_expired answers "did we issue this link?", never "may it open?"."""
     import time
     try:
         exp_s, sig = (token or "").split(".", 1)
         exp = int(exp_s)
     except (ValueError, AttributeError):
         return False
-    if exp < int(time.time()):
+    if exp < int(time.time()) and not allow_expired:
         return False
     expected = hmac.new(settings.jwt_secret.encode(),
                         f"{purpose}:{upload_id}:{exp}".encode(), hashlib.sha256).hexdigest()[:32]

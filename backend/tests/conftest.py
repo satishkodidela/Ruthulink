@@ -43,6 +43,14 @@ async def login(client, phone, role):
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
+async def upload_photo(client, headers, name="bill.jpg", data=b"\xff\xd8\xff\xe0bill"):
+    """Upload a small JPEG as this user; returns the file link the apps attach."""
+    up = (await client.post("/api/v1/uploads", headers=headers,
+                            json={"filename": name, "content_type": "image/jpeg"})).json()
+    r = await client.put(up["upload_url"], content=data)
+    assert r.status_code == 200, r.text
+    return r.json()["file_url"]
+
 @pytest_asyncio.fixture
 async def farmer(ctx): return await login(ctx["client"], "9000000020", "farmer")
 @pytest_asyncio.fixture

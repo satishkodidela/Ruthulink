@@ -17,13 +17,15 @@ import hashlib
 import hmac
 import os
 import pathlib
+import re
+import time
 from dataclasses import dataclass
 from urllib.parse import quote, urlsplit
 
 import httpx
 
 from .config import settings, log
-from .security import sign_file
+from .security import sign_file, verify_file_token
 
 S3_PREFIX = "s3://"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
@@ -82,6 +84,33 @@ def upload_urls(upload_id):
     dl = sign_file(upload_id, purpose="file", ttl_seconds=30 * 24 * 3600)
     return (f"/api/v1/uploads/{upload_id}/content?token={up}",
             f"/api/v1/files/{upload_id}?token={dl}")
+
+
+_FILE_URL = re.compile(r"^/api/v1/files/([A-Za-z0-9-]{1,64})\?token=(.+)$")
+_DAY = 24 * 3600
+
+
+def file_id(url: str | None) -> str | None:
+    """The upload id inside one of our own file links, else None."""
+    m = _FILE_URL.match(url or "")
+    return m.group(1) if m else None
+
+
+def fresh_file_url(stored: str | None) -> str | None:
+    """A working link for a stored file link whose 30 days may be over.
+
+    Orders keep the link the upload returned, so a bill stopped opening after
+    a month. Call this only where the reader's right to the file was already
+    checked (order_out). The new link lives one to two days, and stays the
+    same within a day so a polling screen does not load the photo again.
+    Only a link this server really issued is renewed: a made-up token must
+    not turn into a real one."""
+    m = _FILE_URL.match(stored or "")
+    if not m or not verify_file_token(m.group(1), m.group(2), allow_expired=True):
+        return stored
+    now = int(time.time())
+    ttl = (now // _DAY + 2) * _DAY - now
+    return f"/api/v1/files/{m.group(1)}?token={sign_file(m.group(1), ttl_seconds=ttl)}"
 
 
 def _safe_name(filename: str) -> str:
