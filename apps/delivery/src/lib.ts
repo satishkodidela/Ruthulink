@@ -16,6 +16,25 @@ export type VehicleType = (typeof VEHICLE_TYPES)[number];
 export const TWO_WHEELER: VehicleType = 'Two-wheeler';
 /** Server-enforced cap (#53): a two-wheeler takes small orders only. */
 export const TWO_WHEELER_MAX_KG = 40;
+/**
+ * Generous per-type sanity caps (#775), mirrored server-side in
+ * VEHICLE_CAPACITY_CAPS_KG. These are product bounds that stop a typo
+ * (extra zero) declaring capacity trip matching would trust — they are
+ * NOT legal load limits, and sit well above what these vehicles carry
+ * in practice so real drivers are not blocked.
+ */
+export const VEHICLE_CAPACITY_CAPS_KG: Record<VehicleType, number> = {
+  'Tractor trolley': 10000,
+  'Mini truck': 5000,
+  'Auto rickshaw': 1000,
+  'Pickup van': 2500,
+  'Two-wheeler': TWO_WHEELER_MAX_KG,
+};
+/** True when a declared capacity is positive and within the type's cap. */
+export function capacityWithinCap(vehicleType: VehicleType | null, capacityKg: number): boolean {
+  return vehicleType !== null && Number.isFinite(capacityKg)
+    && capacityKg > 0 && capacityKg <= VEHICLE_CAPACITY_CAPS_KG[vehicleType];
+}
 
 export const money = (paise: number) => `₹${rupees(paise)}`;
 
@@ -129,6 +148,11 @@ export function errorKey(status: number | undefined, message = ''): TranslationK
   if (status === undefined) return 'errNoNetwork';
   if (status === 429) return 'errTooManyAttempts';
   if (m.includes('wrong code')) return 'wrongOtp';
+  if (m.includes('upi id')) return 'errAddUpiId';
+  if (m.includes('bag money')) return 'errBagMoneyFirst';
+  if (m.includes('bags are paid')) return 'errBagsSaidPaid';
+  if (m.includes('fee back')) return 'errFeeBackFirst';
+  if (m.includes('capacity cannot exceed')) return 'errVehicleCapacityTooHigh';
   if (m.includes('capacity')) return 'errVehicleTooSmall';
   if (m.includes('not approved')) return 'errNotApproved';
   if (m.includes('go online')) return 'errGoOnline';
@@ -199,16 +223,37 @@ interface ImagePickerModule {
 
 export interface PickedPhoto { uri: string; name: string; mimeType: string; }
 
+/** Where a photo comes from (#765): the Register licence photo offers both. */
+export type PhotoSource = 'camera' | 'gallery';
+
+/**
+ * Outcome of a photo pick (#765). `cancelled` is a deliberate choice and
+ * stays quiet; `failed` (permission denied for the chosen source, or the
+ * picker itself failing) must be announced — it used to return the same
+ * `null` as a cancel, so the tap looked dead.
+ */
+export type PhotoPickOutcome =
+  | { kind: 'picked'; photo: PickedPhoto }
+  | { kind: 'cancelled' }
+  | { kind: 'failed' };
+
 /**
  * Pick a photo and upload it to the backend's private storage. Returns the
- * stored file URL to send to the server, or null if cancelled or failed.
- * Demo mode returns the file name without uploading.
+ * stored file URL to send to the server, or null if cancelled or failed;
+ * `pickFailed` separates "could not open camera/photos" (permission denied)
+ * from an upload failure so the screen can say which. Demo mode returns
+ * the file name without uploading. No `source` keeps the old behaviour for
+ * existing callers (trip photos): camera first, gallery only when the
+ * camera is refused or errors.
  */
-export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancelled: boolean }> {
-  const photo = await pickPhotoAsset();
-  if (!photo) return { url: null, cancelled: true };
-  if (DEMO_MODE) return { url: photo.name, cancelled: false };
-  return { url: await uploadFile(photo), cancelled: false };
+export async function pickAndUploadPhoto(
+  source?: PhotoSource,
+): Promise<{ url: string | null; cancelled: boolean; pickFailed: boolean }> {
+  const outcome = await pickPhotoAsset(source);
+  if (outcome.kind === 'cancelled') return { url: null, cancelled: true, pickFailed: false };
+  if (outcome.kind === 'failed') return { url: null, cancelled: false, pickFailed: true };
+  if (DEMO_MODE) return { url: outcome.photo.name, cancelled: false, pickFailed: false };
+  return { url: await uploadFile(outcome.photo), cancelled: false, pickFailed: false };
 }
 
 /**
@@ -216,39 +261,56 @@ export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancel
  * A failed replacement upload (url null, not cancelled) keeps the photo
  * already uploaded — clearing it blocked Submit with "licence photo
  * required" until the driver uploaded again from scratch. Cancelling
- * likewise keeps the current photo.
+ * likewise keeps the current photo. A pick failure (#765, permission
+ * denied for the chosen camera/gallery) also keeps it, but reports
+ * `pickFailed` so Register shows the permission notice, not silence.
  */
 export function nextLicencePhoto(
   current: string | null,
-  result: { url: string | null; cancelled: boolean },
-): { photo: string | null; state: '' | 'failed' } {
+  result: { url: string | null; cancelled: boolean; pickFailed?: boolean },
+): { photo: string | null; state: '' | 'failed' | 'pickFailed' } {
   if (result.cancelled) return { photo: current, state: '' };
   if (result.url) return { photo: result.url, state: '' };
-  return { photo: current, state: 'failed' };
+  return { photo: current, state: result.pickFailed ? 'pickFailed' : 'failed' };
 }
 
-/** Photo pick returning the local uri and type, for upload. */
-export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
+/**
+ * Photo pick returning the local uri and type, for upload. With a `source`
+ * (#765) only that source is opened — cancelling it is a quiet cancel, not
+ * a fall-through to the other source. Without one, the old camera-first
+ * flow with gallery fallback on camera refusal/error is kept.
+ */
+export async function pickPhotoAsset(source?: PhotoSource): Promise<PhotoPickOutcome> {
   try {
     const ImagePicker = require('expo-image-picker') as ImagePickerModule;
     let result: { canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] } | null = null;
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
-    } catch { result = null; }
-    if (!result) {
+    if (source === 'gallery') {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (perm.status !== 'granted') return null;
+      if (perm.status !== 'granted') return { kind: 'failed' };
       result = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 });
+    } else {
+      try {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
+        else if (source === 'camera') return { kind: 'failed' };
+      } catch {
+        if (source === 'camera') return { kind: 'failed' };
+        result = null;
+      }
+      if (!result) {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (perm.status !== 'granted') return { kind: 'failed' };
+        result = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 });
+      }
     }
-    if (result.canceled) return null;
+    if (result.canceled) return { kind: 'cancelled' };
     const asset = result.assets?.[0];
-    if (!asset) return null;
+    if (!asset) return { kind: 'failed' };
     const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
     const mimeType = inferMimeType(name, asset.mimeType);
-    return { uri: asset.uri, name, mimeType };
+    return { kind: 'picked', photo: { uri: asset.uri, name, mimeType } };
   } catch {
-    return null;
+    return { kind: 'failed' };
   }
 }
 

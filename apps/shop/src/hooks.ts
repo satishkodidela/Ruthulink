@@ -47,6 +47,25 @@ export function useLiveShopProfile() {
   return query;
 }
 
+/** This shop's listed stock for Home's first-stock checklist (#759).
+ *  The Stock screen fetches catalogue + stock under its own key and also
+ *  writes the store, so a save there hides the checklist at once; Home
+ *  only needs to know whether anything is listed with quantity > 0.
+ *  Demo is a no-op (seeded store). */
+export function useLiveShopStock() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  const setStock = useShop((s) => s.setStock);
+  const query = useQuery({
+    queryKey: ['shop-my-stock'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: fetchMyStock,
+  });
+  useEffect(() => {
+    if (query.data) setStock(query.data);
+  }, [query.data, setStock]);
+  return query;
+}
+
 /** Server 7-day sales for History (#351); demo/offline falls back to the
  *  orders listed on screen, labelled as such. */
 export function useShopSales() {

@@ -129,12 +129,14 @@ export default function History() {
         />
       </Card>
       ) : null}
-      <Body muted>{t('deliveryFeeNote')}</Body>
+      <Body muted>{t('feeFirstNote')}</Body>
       {showHistoryEmpty({
         demoMode: DEMO_MODE, knownOrders: orders.length,
         isLoading: query.isLoading, isError: query.isError, pastCount: past.length,
       }) ? (
-        <EmptyState title={t('noTrips')} kind="truck" />
+        <EmptyState title={t('noPastTrips')} hint={t('noPastTripsHint')} kind="truck"
+          actionLabel={t('tripOffers')} actionIcon="truck-delivery-outline"
+          onAction={() => router.push('/trips')} />
       ) : past.map((order, i) => (
         <TripCard key={order.id} index={i + 2} order={order}
           onPress={() => router.push(`/trip/${order.id}`)} />

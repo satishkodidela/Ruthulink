@@ -43,7 +43,7 @@ class OtpVerify(BaseModel):
     name: Optional[str] = Field(default=None, max_length=120)
     village_id: Optional[str] = Field(default=None, max_length=80)
 class PushToken(BaseModel):
-    """token registers this phone. lang (farmer app, #711) picks the language
+    """token registers this phone. lang (#711) picks the language
     of the alerts and may come alone, when the phone has no token yet. off
     stops pushes to this account."""
     token: Optional[str] = Field(default=None, min_length=1, max_length=512)
@@ -89,6 +89,9 @@ class OrderCreate(BaseModel):
     drop_lng: Optional[float] = Field(default=None, ge=-180, le=180)
     # Optional preferred delivery window (#50): asap|morning|evening.
     delivery_slot: Optional[str] = Field(default=None, max_length=16)
+    # Delivery only: the fee before the trip, the bags at the door. Older
+    # apps send none and keep paying the shop first.
+    pay_plan: Optional[Literal["fee_first"]] = None
     # Contact mobile for the driver, needed on delivery when the farmer's
     # account has no phone (Google sign-in, #269). Ignored otherwise.
     contact_phone: Optional[str] = Field(default=None, max_length=20)
@@ -148,7 +151,13 @@ class SupportCodeIn(BaseModel):
     def _reason_not_blank(cls, v): return required_text(3)(v)
 class FeeReceivedIn(BaseModel):
     received: bool = True; method: Optional[str] = Field(default=None, max_length=8)
-class ReleaseIn(BaseModel): reason: str = Field(default="", max_length=200)
+class ReleaseIn(BaseModel):
+    reason: str = Field(default="", max_length=200)
+    # Fee-first trips: the driver has sent the farmer's fee back.
+    fee_returned: bool = False
+class RefuseIn(BaseModel):
+    reason: Literal["damaged", "wrong_item", "expired", "changed_mind"]
+    note: Optional[str] = Field(default=None, max_length=300)
 class LoadedIn(BaseModel):
     bags_counted: int = Field(ge=0, le=10_000)
     photo_url: Optional[str] = Field(default=None, max_length=1024)
@@ -236,7 +245,15 @@ class BagPhotoIn(BaseModel):
     @field_validator("company", "batch_no")
     @classmethod
     def _trim(cls, v): return " ".join(v.split()) if isinstance(v, str) else v
+def optional_upi(v):
+    v = (v or "").strip()
+    if v and not re.fullmatch(r"[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,63}", v): raise ValueError("Enter a valid UPI ID")
+    return v or None
 class DriverRegister(BaseModel):
+    upi_id: Optional[str] = Field(default=None, max_length=80)
+    @field_validator("upi_id")
+    @classmethod
+    def _upi(cls, v): return optional_upi(v)
     name: str = Field(default="", max_length=120); vehicle_type: str = Field(default="", max_length=60)
     # Required and > 0: admin approval refuses capacity <= 0, so accepting
     # 0 here would register a driver who can never be approved (#223).
@@ -255,6 +272,10 @@ class DriverRegister(BaseModel):
     @classmethod
     def _name_stripped(cls, v): return optional_name(v)
 class DriverPatch(BaseModel):
+    upi_id: Optional[str] = Field(default=None, max_length=80)
+    @field_validator("upi_id")
+    @classmethod
+    def _upi(cls, v): return optional_upi(v)
     is_online: Optional[bool] = None
     # gt=0: admin approval refuses capacity_kg <= 0, so PATCH must not be
     # able to zero it afterwards (online but never matchable, #197).
