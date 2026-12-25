@@ -114,7 +114,12 @@ export default function History() {
               actionLabel={t('orders')} actionIcon="receipt-text-outline"
               onAction={() => router.push('/orders')} />
           ) : (
-            <EmptyState title={t('noOrders')} kind="basket" />
+            // #779: no orders ever — point a first-time owner at today's
+            // stock/prices instead of a dead end (same as Orders).
+            <EmptyState title={t('noOrders')} kind="basket"
+              hint={t('stockReminder')}
+              actionLabel={t('updateStock')} actionIcon="package-variant-closed"
+              onAction={() => router.push('/stock')} />
           )
         ) : null
       ) : past.map((order, i) => (
