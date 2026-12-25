@@ -199,6 +199,25 @@ async def test_shop_says_no_money_came_and_the_farmer_can_answer(ctx, floor):
     assert (await floor.f("dispute", reason="I have the UPI slip")).status_code == 200
 
 
+async def test_serializer_exposes_payment_confirmed(ctx, floor):
+    # #763: the shop app must know the payment was already confirmed —
+    # including awaiting_driver after paid (waiting for a new driver) — so
+    # its cancel card shows the refund note instead of asking about money.
+    await floor.upto("declared")
+    seen = await floor.seen("shop")
+    assert seen["payment_declared"] is True and seen["payment_confirmed"] is False
+    assert seen["paymentConfirmed"] is False
+    await floor.s("confirm-payment")
+    await edit(ctx, floor.id, state="awaiting_driver", previous_state="paid")
+    seen = await floor.seen("shop")
+    assert seen["state"] == "awaiting_driver" and seen["payment_confirmed"] is True
+    assert seen["paymentConfirmed"] is True
+    # And cancelling then needs no payment_received answer: refund is due.
+    r = await floor.s("shop-cancel", reason="shop_closed")
+    assert r.status_code == 200, r.text
+    assert r.json()["refund_status"] == "due"
+
+
 async def test_shop_cannot_unsay_a_confirmed_payment(ctx, floor):
     await floor.upto("paid")
     assert (await floor.s("shop-cancel", reason="x", payment_received=False)).status_code == 409

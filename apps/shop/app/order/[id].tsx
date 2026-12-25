@@ -140,6 +140,7 @@ export default function OrderDetail() {
     const previous = {
       state: order.state, rejectReason: order.rejectReason, cancelReason: order.cancelReason,
       cancelledBy: order.cancelledBy, paymentDeclared: order.paymentDeclared,
+      paymentConfirmed: order.paymentConfirmed,
       paymentRefused: order.paymentRefused, paymentDeadline: order.paymentDeadline,
       refundStatus: order.refundStatus, refundPaise: order.refundPaise, refundMethod: order.refundMethod,
     };
@@ -180,7 +181,7 @@ export default function OrderDetail() {
   // Shop calls off an accepted order (#710). The refund line is set by the
   // same rule as the server: owed only when the farmer's money came.
   const cancelByShop = (body: { reason: string; payment_received?: boolean }) => {
-    const owed = order.state === 'paid' || order.state === 'ready' || body.payment_received === true;
+    const owed = order.paymentConfirmed || order.state === 'paid' || order.state === 'ready' || body.payment_received === true;
     setShowCancel(false);
     move('cancelled', `/orders/${order.id}/shop-cancel`, body, {
       cancelReason: body.reason, cancelledBy: 'shop',
@@ -266,7 +267,7 @@ export default function OrderDetail() {
         return order.paymentDeclared || order.paymentRefused ? (
           <PrimaryButton
             label={busy ? t('loading') : t('confirmPayment')} icon="cash-check" disabled={busy}
-            onPress={() => move('paid', `/orders/${order.id}/confirm-payment`, undefined, undefined, undefined, 'paymentConfirmed')}
+            onPress={() => move('paid', `/orders/${order.id}/confirm-payment`, undefined, { paymentConfirmed: true }, undefined, 'paymentConfirmed')}
           />
         ) : (
           <PrimaryButton label={t('waitingForPayment')} icon="timer-sand" disabled />

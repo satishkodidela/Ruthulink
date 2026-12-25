@@ -14,7 +14,7 @@ export interface ShopCancelBody { reason: string; payment_received?: boolean }
 
 /** The request for POST /orders/{id}/shop-cancel, or the field still missing. */
 export function cancelBody(
-  order: Pick<Order, 'state' | 'paymentDeclared'>, reasonText: string, moneyCame: boolean | null,
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'paymentConfirmed'>, reasonText: string, moneyCame: boolean | null,
 ): { body: ShopCancelBody } | { missing: 'reason' | 'money' } {
   const text = reasonText.trim();
   if (!text) return { missing: 'reason' };
@@ -32,7 +32,7 @@ export function cancelBody(
 /** Second step of "Cancel this order" (#710): why, what happens to the
  *  money and to the bags, then the actual cancel. */
 export function CancelOrderCard({ order, busy, onCancel, onBack }: {
-  order: Pick<Order, 'state' | 'paymentDeclared' | 'itemTotalPaise'>;
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'paymentConfirmed' | 'itemTotalPaise'>;
   busy: boolean; onCancel: (body: ShopCancelBody) => void; onBack: () => void;
 }) {
   const { t } = useT();
