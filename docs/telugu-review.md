@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**803 strings** · **284 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**811 strings** · **288 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -102,6 +102,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `pricePerBag` | Shop app — orders, stock & sales | money |
 | `pricePerPack` | Other (new strings — please still review) | money |
 | `priceAboveMrp` | Shop app — orders, stock & sales | money; error |
+| `priceAtMrpNotice` | Other (new strings — please still review) | money |
 | `confirmPayment` | Shop app — orders, stock & sales | money |
 | `uploadBill` | Shop app — orders, stock & sales | money |
 | `enterPickupCode` | Shop app — orders, stock & sales | code/OTP |
@@ -214,6 +215,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errPriceAboveMrp` | Shop app — orders, stock & sales | money; error |
 | `errOrderChanged` | Shop app — orders, stock & sales | error |
 | `shopClosedBanner` | Shop app — orders, stock & sales | error |
+| `firstStockBody` | Shop app — orders, stock & sales | money |
+| `firstStockStepStock` | Shop app — orders, stock & sales | money |
+| `firstStockAction` | Shop app — orders, stock & sales | money |
 | `licenceExpiredRenew` | Shop app — orders, stock & sales | error; legal/support |
 | `licenceExpiresSoon` | Shop app — orders, stock & sales | legal/support |
 | `alertsDenied` | Shop app — orders, stock & sales | error |
@@ -764,7 +768,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (124)
+## Shop app — orders, stock & sales (129)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -825,6 +829,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `newOrderAlertBody` | {count} new order(s) waiting for you | మీ కోసం {count} కొత్త ఆర్డర్(లు) వేచి ఉన్నాయి |  |  |
 | `shopClosedBanner` | Your shop is closed. Farmers cannot order from you. | మీ దుకాణం మూసి ఉంది. రైతులు మీ దగ్గర ఆర్డర్ చేయలేరు. | error |  |
 | `openShopNow` | Open shop now | ఇప్పుడు దుకాణం తెరవండి |  |  |
+| `firstStockTitle` | Add your first stock | మీ మొదటి నిల్వను జోడించండి |  |  |
+| `firstStockBody` | Farmers can order only products you list with a price and quantity. | ధర, పరిమాణంతో మీరు పెట్టిన ఉత్పత్తులను మాత్రమే రైతులు ఆర్డర్ చేయగలరు. | money |  |
+| `firstStockStepStock` | Add price and quantity for the products you sell. | మీరు అమ్మే ఉత్పత్తులకు ధర, పరిమాణం పెట్టండి. | money |  |
+| `firstStockStepOpen` | Keep your shop open so farmers can order. | రైతులు ఆర్డర్ చేయడానికి దుకాణం తెరిచి ఉంచండి. |  |  |
+| `firstStockAction` | Add stock and prices | నిల్వ, ధరలు పెట్టండి | money |  |
 | `licenceExpiredRenew` | Your licence has expired. Renew it to keep getting orders. | మీ లైసెన్స్ గడువు ముగిసింది. ఆర్డర్లు రావాలంటే పునరుద్ధరించండి. | error; legal/support |  |
 | `licenceExpiresSoon` | Your licence expires in {days} days. | మీ లైసెన్స్ గడువు {days} రోజుల్లో ముగుస్తుంది. | legal/support |  |
 | `alertsDenied` | Notifications are off for this app. Turn them on in phone settings to hear new orders. | ఈ యాప్‌కు నోటిఫికేషన్లు ఆపి ఉన్నాయి. కొత్త ఆర్డర్లు వినడానికి ఫోన్ సెట్టింగ్స్‌లో ఆన్ చేయండి. | error |  |
@@ -944,7 +953,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (231)
+## Other (new strings — please still review) (234)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -971,10 +980,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `cancelConfirmHint` | The shop will stop preparing it and you will have to order again. | దుకాణం దీన్ని సిద్ధం చేయడం ఆపేస్తుంది, మీరు మళ్ళీ ఆర్డర్ చేయాలి. |  |  |
 | `yesCancelOrder` | Yes, cancel order | అవును, ఆర్డర్ రద్దు చేయండి |  |  |
 | `keepOrder` | Keep my order | నా ఆర్డర్ ఉంచండి |  |  |
+| `takePhoto` | Take photo | ఫోటో తీయండి |  |  |
+| `chooseFromGallery` | Choose from gallery | గ్యాలరీ నుండి ఎంచుకోండి |  |  |
 | `shopFreeJoin` | Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours. | ప్రస్తుతం చేరడం ఉచితం — కమిషన్ లేదు. రైతులు UPI ద్వారా నేరుగా మీ దుకాణానికే చెల్లిస్తారు; RythuLink మీ డబ్బును ఎప్పుడూ తన వద్ద ఉంచుకోదు, బిల్లు మీదే. | money |  |
 | `alreadyClaimedHint` | Tap to see what to do | ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి |  |  |
 | `alreadyClaimedHelp` | Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it. | ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము. | legal/support |  |
 | `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
+| `priceAtMrpNotice` | This is the maximum price (MRP). Lower it if you sell for less. | ఇది గరిష్ఠ ధర (MRP). తక్కువకు అమ్మితే ధర తగ్గించండి. | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
