@@ -149,7 +149,11 @@ export default function Index() {
             onPress={() => { setError(''); setLinkFailed(false); setPassword(''); setMode('reset'); }} />
         ) : null}
       </FadeInView>
-      <Banner index={3} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
+      {/* Shop-owner pitch, not farmer promo copy (#784, cf. #595):
+          promoSub ("You pay the shop directly") talks to the owner as
+          if they were the farmer. shopFreeJoin is the same free /
+          no-commission / direct-UPI line claim and register show. */}
+      <Banner index={3} icon="storefront-outline" title={t('promoTitle')} subtitle={t('shopFreeJoin')} />
     </Screen>
   );
 }

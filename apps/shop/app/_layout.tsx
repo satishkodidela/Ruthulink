@@ -97,6 +97,7 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ['shop-orders'] });
       void queryClient.invalidateQueries({ queryKey: ['shop-profile'] });
       void queryClient.invalidateQueries({ queryKey: ['shop-stock'] });
+      void queryClient.invalidateQueries({ queryKey: ['shop-my-stock'] });
     });
     const timer = setInterval(() => { void flushQueue().catch(() => undefined); }, 20_000);
     return () => { off(); clearInterval(timer); };
