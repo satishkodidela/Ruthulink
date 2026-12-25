@@ -69,6 +69,21 @@ describe('urea product page (#382)', () => {
     expect(productPage).toContain("{product.availabilityOnly ? (\n        <>\n          <Notice icon=\"information-outline\">{t('ureaAvailabilityOnly')}</Notice>");
     expect(productPage).toContain("<SecondaryButton label={t('nearbyShops')} icon=\"storefront-outline\"\n            onPress={() => router.push('/shops')} />");
   });
+
+  // #769 (#722 part 2 follow-up): nearest directory shops + call-to-check
+  // inline on the urea page, still never orderable.
+  it('shows nearest shops inline with call-to-check, no order action', () => {
+    expect(productPage).toContain('nearbyRealShops(session).slice(0, 3)');
+    expect(productPage).toContain("t('ureaCallToCheck')");
+    expect(productPage).toContain('ureaShops.map((shop, i)');
+    expect(productPage).toContain("shop.phone ? (");
+    expect(productPage).toContain("t('phoneNotListed')");
+    // No order-here/status badge (would imply urea is orderable), and the
+    // offers query + bottom add-to-cart bar stay off for urea.
+    expect(productPage).not.toContain('shopStatusBadge');
+    expect(productPage).toContain('enabled: Boolean(product) && !product?.availabilityOnly');
+    expect(productPage).toContain('bottom={product.availabilityOnly ? undefined : (');
+  });
 });
 
 const cart = readFileSync(join(__dirname, '..', 'app', 'cart.tsx'), 'utf8');
