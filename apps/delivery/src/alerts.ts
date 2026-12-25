@@ -57,7 +57,7 @@ function easProjectId(): string | undefined {
 }
 
 async function postToken(token: string): Promise<void> {
-  await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token }) });
+  await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token, lang: useLangStore.getState().lang }) });
 }
 
 /** Get this device's Expo push token and send it to the backend. */

@@ -149,6 +149,8 @@ class Driver(Base):
     vehicle_number: Mapped[str] = mapped_column(String, default="")
     licence_number: Mapped[str] = mapped_column(String, default="")
     licence_expiry: Mapped[date|None] = mapped_column(Date, nullable=True)
+    # Where farmers send the delivery fee when it is paid first. NULL: none yet.
+    upi_id: Mapped[str|None] = mapped_column(String, nullable=True)
     # Average of real farmer ratings (#48); NULL until the first one, never seeded.
     rating: Mapped[float|None] = mapped_column(Float, nullable=True)
     rating_count: Mapped[int|None] = mapped_column(Integer, nullable=True)
@@ -222,6 +224,16 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     client_key: Mapped[str|None] = mapped_column(String, nullable=True)
+    # "fee_first": the fee before the trip, the bags at the door (door_payment.py).
+    # NULL: the farmer pays the shop for the bags before they leave.
+    pay_plan: Mapped[str|None] = mapped_column(String, nullable=True)
+    bags_paid_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A driver handed the trip back and said the fee was sent back to the farmer.
+    fee_back_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    refuse_reason: Mapped[str|None] = mapped_column(String, nullable=True)
+    refuse_note: Mapped[str|None] = mapped_column(Text, nullable=True)
+    # The shop owes the farmer the delivery fee (bad bag, or it cancelled).
+    fee_refund: Mapped[bool|None] = mapped_column(Boolean, nullable=True)
     # Cancelled after the shop accepted, or money to give back (#710). RUTHU
     # never holds money: the shop gives it back and both sides record it.
     cancel_reason: Mapped[str|None] = mapped_column(Text, nullable=True)

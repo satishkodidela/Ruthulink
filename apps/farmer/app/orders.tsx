@@ -8,7 +8,7 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, refundOpen, rupees, useCatalogue, useSession, type Order,
+  DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, orderStateKey, refundOpen, rupees, useCatalogue, useSession, type Order,
 } from '@rythulink/api';
 import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from '../src/orderHistory';
 import { useFarmer } from '../src/store';
@@ -96,7 +96,7 @@ export default function Orders() {
           const shop = o.shopName || t('shop');
           const date = localiseTime(lang, o.createdAt);
           const items = o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ');
-          const state = t(`state_${o.state}` as TranslationKey);
+          const state = t(orderStateKey(o));
           const spokenState = refundOpen(o) ? `${state}, ${t('refundBadgeFarmer')}` : state;
           const total = `₹${rupees(o.itemTotalPaise)}`;
           return (

@@ -1,14 +1,14 @@
 """An order line keeps the bag photo the farmer was shown (#810).
 
 One nullable column: orders made before this simply have no photo. Guarded
-like 0004-0023: fresh DBs get it from create_all metadata.
-Revision ID: 0024
+like 0004-0026: fresh DBs get it from create_all metadata.
+Revision ID: 0027
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0024"
-down_revision = "0023"
+revision = "0027"
+down_revision = "0026"
 branch_labels = None
 depends_on = None
 

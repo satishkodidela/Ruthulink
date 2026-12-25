@@ -150,9 +150,9 @@ def test_migration_adds_the_column_to_an_old_database(tmp_path):
     con = sqlite3.connect(db)
     cols = lambda: {r[1] for r in con.execute("PRAGMA table_info(order_items)")}
     keys = lambda: {(r[3], r[2]) for r in con.execute("PRAGMA foreign_key_list(order_items)")}
-    # 0001 builds from today's models; stepping back below 0024 gives an old table.
+    # 0001 builds from today's models; stepping back below 0027 gives an old table.
     run("upgrade", "head"); assert "bag_photo_id" in cols()
-    run("downgrade", "0023"); assert "bag_photo_id" not in cols()
+    run("downgrade", "0026"); assert "bag_photo_id" not in cols()
     with Session(create_engine(f"sqlite:///{db}")) as s:  # a real order, so the keys hold
         s.add_all([m.User(id="f", role="farmer"), m.Product(id="p1", name="DAP")]); s.flush()
         s.add(m.Shop(id="s", name="S")); s.flush()

@@ -13,6 +13,8 @@ export interface OrderBody {
   village_id?: string;
   address?: string;
   delivery_slot?: string;
+  /** Delivery: the fee before the trip, the bags at the door. */
+  pay_plan?: 'fee_first';
   contact_phone?: string;
   drop_lat?: number;
   drop_lng?: number;
@@ -23,7 +25,8 @@ export interface OrderAttempt { key: string; fingerprint: string }
 
 /** Same cart and same delivery details = same attempt. The map pin is left
  *  out: it is not kept when the app closes, and a retry after a restart must
- *  still count as the same order. */
+ *  still count as the same order. The payment plan is the same for every
+ *  delivery, so it is left out too. */
 export function orderFingerprint(body: OrderBody): string {
   return JSON.stringify([
     body.shop_id, body.fulfilment, body.village_id ?? '', body.address ?? '',

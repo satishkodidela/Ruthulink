@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone, date
 import httpx
 from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
-from . import farmer_alerts
+from . import farmer_alerts, trade_alerts
 from .config import settings
 from .models import AuditLog, Driver, Notification, Order, ShopStock, User, Village
 from .security import norm_phone
@@ -24,10 +24,21 @@ def haversine_km(lat1, lng1, lat2, lng2):
     a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
     return round(2*R*math.asin(math.sqrt(a)), 2)
 
-# Two-wheeler trips (#53): small seed/pesticide orders only. The cap is
-# enforced server-side on driver register/patch so a bike cannot declare
-# trolley capacity and take bag orders it cannot carry safely.
-VEHICLE_CAPACITY_CAPS_KG = {"Two-wheeler": 40.0}
+# Capacity caps enforced server-side on driver register/patch. The
+# two-wheeler cap (#53) keeps bikes to small seed/pesticide orders so a
+# bike cannot declare trolley capacity and take bag orders it cannot
+# carry safely. The other caps (#775) are generous product sanity
+# bounds — NOT legal load limits — that stop a typo (extra zero)
+# declaring capacity trip matching would trust; they sit well above
+# what these vehicles carry in practice. Mirrored in the delivery app
+# (VEHICLE_CAPACITY_CAPS_KG in apps/delivery/src/lib.ts).
+VEHICLE_CAPACITY_CAPS_KG = {
+    "Tractor trolley": 10000.0,
+    "Mini truck": 5000.0,
+    "Auto rickshaw": 1000.0,
+    "Pickup van": 2500.0,
+    "Two-wheeler": 40.0,
+}
 
 # Canonical vehicle types, mirroring VEHICLE_TYPES in the delivery app.
 # vehicle_type used to be free text, so "two-wheeler"/"Bike"/"" bypassed
@@ -161,12 +172,12 @@ async def notify(session, user_id, title, body="", order_id=None, sound=None, ch
     role (shop alerts ring on "orders"). Pushes are sent only after the
     session commits (see _after_commit), in batches and off the request
     path: a slow Expo call can't hold the caller's transaction open, and a
-    rolled-back change never sends a phantom alert. msg/params name a farmer
-    alert (farmer_alerts.TEXT), shown in the language chosen in the app."""
+    rolled-back change never sends a phantom alert. msg/params name an
+    alert (farmer_alerts.TEXT, trade_alerts.TEXT), shown in the language chosen in the app."""
     if not user_id: return
     user = await session.get(User, user_id)
-    if msg in farmer_alerts.TEXT:
-        title, body = farmer_alerts.render(msg, user.lang if user else None, params)
+    for words in (farmer_alerts, trade_alerts):
+        if msg in words.TEXT: title, body = words.render(msg, user.lang if user else None, params)
     channel = "mock"
     if user and user.push_token:
         channel = "expo"

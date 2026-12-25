@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { AppText,
-  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme,
+  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme, ToggleRow,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { orderBags, rupees, type Order } from '@rythulink/api';
-import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
+import { isFeeFirst, orderBags, orderStateKey, rupees, type Order } from '@rythulink/api';
+import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index, acceptBusy, accepting }: {
@@ -31,7 +31,7 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
   const a11yLabel = [
     order.shopName || t('shop'),
     `${t('village')}: ${order.villageName}`,
-    t(stateKey[order.state]),
+    t(orderStateKey(order)),
     t('bags', { count: orderBags(order) }),
     offerMin !== null
       ? (offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')) : null,
@@ -58,7 +58,7 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
       </Row>
       <Body>{order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}</Body>
       <Row>
-        <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
+        <Badge label={t(orderStateKey(order))} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
         {weightKg !== null ? (
           <Badge label={t('weightKg', { kg: weightKg })} tone="neutral" icon="weight-kilogram" />
@@ -76,7 +76,7 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
           <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
             {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
-          <Caption>{t('deliveryFeeNote')}</Caption>
+          <Caption>{t(isFeeFirst(order) ? 'feeFirstNote' : 'deliveryFeeNote')}</Caption>
         </View>
       </Row>
       {onAccept && order.capacityFits === false ? (
@@ -125,7 +125,7 @@ export function BatchCard({ batch, onAcceptAll, index, acceptBusy, accepting }: 
         <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
           {t('tripFee', { fee: rupees(batch.orders.reduce((sum, o) => sum + o.deliveryFeePaise, 0)) })}
         </AppText>
-        <Caption>{t('deliveryFeeNote')}</Caption>
+        <Caption>{t(batch.orders.every(isFeeFirst) ? 'feeFirstNote' : 'deliveryFeeNote')}</Caption>
       </View>
       {batch.fits ? (
         <PrimaryButton
@@ -243,14 +243,17 @@ export const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
  * mis-tap lost the trip with no undo. Chips now only select (as they do for
  * the address flag); nothing is sent until the explicit confirm button.
  */
-export function HandBackCard({ busy, onConfirm, onCancel, index }: {
+export function HandBackCard({ busy, onConfirm, onCancel, index, feeToReturn }: {
   busy?: boolean;
+  /** Fee first: the farmer's fee ("100") this driver must send back first. */
+  feeToReturn?: string;
   onConfirm: (reason: string) => void;
   onCancel: () => void;
   index?: number;
 }) {
   const { t } = useT();
   const [reason, setReason] = useState<string | null>(null);
+  const [feeSent, setFeeSent] = useState(false);
   return (
     <Card {...(index !== undefined ? { index } : {})}>
       <SectionTitle>{t('handBackReason')}</SectionTitle>
@@ -262,8 +265,14 @@ export function HandBackCard({ busy, onConfirm, onCancel, index }: {
             onPress={() => setReason(r.value)} />
         ))}
       </View>
+      {feeToReturn ? (
+        <>
+          <Notice tone="warn" icon="cash-refund">{t('feeBackFirst', { fee: feeToReturn })}</Notice>
+          <ToggleRow label={t('feeBackSent', { fee: feeToReturn })} value={feeSent} onChange={setFeeSent} />
+        </>
+      ) : null}
       <PrimaryButton label={busy ? t('loading') : t('handBackTrip')} icon="truck-remove-outline"
-        disabled={busy || !reason}
+        disabled={busy || !reason || (Boolean(feeToReturn) && !feeSent)}
         onPress={() => { if (reason) onConfirm(reason); }} />
       <SecondaryButton label={t('cancel')} icon="close" disabled={busy} onPress={onCancel} />
     </Card>
