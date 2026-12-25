@@ -11,6 +11,7 @@ import {
   DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, orderStateKey, refundOpen, rupees, useCatalogue, useSession, type Order,
 } from '@rythulink/api';
 import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from '../src/orderHistory';
+import { billUrl } from '../src/bill';
 import { useFarmer } from '../src/store';
 import { orderStateBadge } from '../src/orderActions';
 import { orderItemDisplayName } from '../src/orderItemName';
@@ -97,7 +98,8 @@ export default function Orders() {
           const date = localiseTime(lang, o.createdAt);
           const items = o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ');
           const state = t(orderStateKey(o));
-          const spokenState = refundOpen(o) ? `${state}, ${t('refundBadgeFarmer')}` : state;
+          const spokenState = [state, refundOpen(o) ? t('refundBadgeFarmer') : '', billUrl(o) ? t('billPhoto') : '']
+            .filter(Boolean).join(', ');
           const total = `₹${rupees(o.itemTotalPaise)}`;
           return (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}
@@ -123,6 +125,7 @@ export default function Orders() {
           <Row>
             <Badge label={state} {...orderStateBadge(o.state)} />
             {refundOpen(o) ? <Badge label={t('refundBadgeFarmer')} tone="warn" icon="cash-refund" /> : null}
+            {billUrl(o) ? <Badge label={t('billPhoto')} tone="neutral" icon="receipt-text-outline" /> : null}
             <View style={{ flex: 1 }} />
             <Body bold>{total}</Body>
           </Row>

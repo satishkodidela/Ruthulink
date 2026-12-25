@@ -188,6 +188,12 @@ export const en = {
   orderAgain: 'Order again', details: 'Details', call: 'Call',
   feePaidToDriver: 'Delivery fee (pay driver) ₹{fee}',
   billPhoto: 'Bill photo', viewBill: 'View bill',
+  shopBill: 'Shop\'s bill', shareBill: 'Share bill',
+  billNotAdded: 'The shop has not added a bill photo. Ask the shop for your bill and keep it safe.',
+  billOpenFailed: 'The bill photo did not open. Check your internet and try again, or ask the shop for the bill.',
+  billShareFailed: 'The bill was not shared. Check your internet and try again.',
+  billShareHint: 'A bill can show your name and phone number. Send it only to people you trust.',
+  billBigger: 'Make it bigger', billSmaller: 'Make it smaller',
 
   welcome: 'Welcome', greeting: 'Namaste',
   login: 'Log in', guestTitle: 'You are browsing as a guest',

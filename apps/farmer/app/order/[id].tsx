@@ -20,6 +20,7 @@ import { openDriverMap } from '../../src/driverMap';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canCancelNotPaid, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, stopPolling, type CancelStep } from '../../src/orderActions';
 import { FeeFirstPay } from '../../src/FeeFirstPay';
+import { BillCard } from '../../src/BillCard';
 import { RefundCard } from '../../src/RefundCard';
 import { AlertPrompt } from '../../src/AlertPrompt';
 import { openCallShop } from '../../src/callShop';
@@ -308,6 +309,11 @@ export default function OrderPage() {
         ) : null}
         {order.driverName ? <Caption>{`${t('driver')}: ${order.driverName}`}</Caption> : null}
       </Card>
+
+      <BillCard order={order} index={2} onView={() => router.push(`/bill/${order.id}` as never)}>
+        {showCallShop ? null : callShop}
+        {!showCallShop && callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
+      </BillCard>
 
       {order.state === 'awaiting_driver' ? (
         <Card index={3}>

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**929 strings** · **374 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**937 strings** · **380 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -129,6 +129,12 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feePaidToDriver` | Cart, checkout & payment | money |
 | `billPhoto` | Cart, checkout & payment | money |
 | `viewBill` | Cart, checkout & payment | money |
+| `shopBill` | Other (new strings — please still review) | money |
+| `shareBill` | Other (new strings — please still review) | money |
+| `billNotAdded` | Other (new strings — please still review) | money |
+| `billOpenFailed` | Other (new strings — please still review) | money; error |
+| `billShareFailed` | Other (new strings — please still review) | money; error |
+| `billShareHint` | Other (new strings — please still review) | money |
 | `promoTitle` | Home, search, shops & products | money |
 | `promoSub` | Home, search, shops & products | money |
 | `bestPrice` | Home, search, shops & products | money |
@@ -1062,7 +1068,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (329)
+## Other (new strings — please still review) (337)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1112,6 +1118,14 @@ at a fertiliser shop matter more than textbook Telugu.
 | `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
 | `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
 | `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `shopBill` | Shop's bill | దుకాణం బిల్లు | money |  |
+| `shareBill` | Share bill | బిల్లు పంపండి | money |  |
+| `billNotAdded` | The shop has not added a bill photo. Ask the shop for your bill and keep it safe. | దుకాణం బిల్లు ఫోటో జోడించలేదు. దుకాణాన్ని మీ బిల్లు అడిగి జాగ్రత్తగా ఉంచుకోండి. | money |  |
+| `billOpenFailed` | The bill photo did not open. Check your internet and try again, or ask the shop for the bill. | బిల్లు ఫోటో తెరవలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి, లేదా దుకాణాన్ని బిల్లు అడగండి. | money; error |  |
+| `billShareFailed` | The bill was not shared. Check your internet and try again. | బిల్లు పంపలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి. | money; error |  |
+| `billShareHint` | A bill can show your name and phone number. Send it only to people you trust. | బిల్లులో మీ పేరు, ఫోన్ నంబర్ ఉండవచ్చు. మీరు నమ్మే వారికి మాత్రమే పంపండి. | money |  |
+| `billBigger` | Make it bigger | పెద్దగా చూడండి |  |  |
+| `billSmaller` | Make it smaller | చిన్నగా చూడండి |  |  |
 | `addMoreFromShop` | Add more from {shop} | {shop} నుండి మరిన్ని వేయండి |  |  |
 | `noOrderableShop` | No shop here can take this order now | ఇక్కడ ఏ దుకాణం ఇప్పుడు ఈ ఆర్డర్ తీసుకోలేదు |  |  |
 | `noOrderableShort` | Cannot order now | ఇప్పుడు ఆర్డర్ చేయలేరు | error |  |

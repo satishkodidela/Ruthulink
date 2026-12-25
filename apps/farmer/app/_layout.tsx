@@ -15,6 +15,7 @@ import { api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStore
 import { useFarmer } from '../src/store';
 import { AlertsWatcher } from '../src/AlertsWatcher';
 import { initAppPersistence } from '../src/persist';
+import { clearSharedBills } from '../src/bill';
 import { clearPrivateFarmerDataOnLogout } from '../src/logoutCache';
 import { appendRejectionNotice, queuedRejectionMessage } from '../src/queuedOrder';
 
@@ -42,10 +43,11 @@ function FarmerWatcher() {
   const loggedIn = useSession((s) => s.loggedIn);
   const wasLoggedIn = useRef(loggedIn);
   useEffect(() => {
-    clearPrivateFarmerDataOnLogout(
+    const left = clearPrivateFarmerDataOnLogout(
       wasLoggedIn.current, loggedIn, queryClient,
       (orders) => useFarmer.getState().setOrders(orders),
     );
+    if (left) clearSharedBills();
     wasLoggedIn.current = loggedIn;
   }, [loggedIn, queryClient]);
   return null;
