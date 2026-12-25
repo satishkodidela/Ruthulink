@@ -180,7 +180,11 @@ export default function Checkout() {
       {showEmptyCart ? (
         <>
           <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket" />
-          <PrimaryButton label={t('allProducts')} icon="apps" onPress={() => router.replace('/home')} />
+          {/* #794: label says All products, so land on /products like the
+              Cart/Orders/shop-page empty states (#386) — not Home, which
+              made the farmer hunt for "View all products" again. Replace,
+              so Back does not return to this empty checkout. */}
+          <PrimaryButton label={t('allProducts')} icon="apps" onPress={() => router.replace('/products')} />
         </>
       ) : cart.length === 0 ? null : (
         <>

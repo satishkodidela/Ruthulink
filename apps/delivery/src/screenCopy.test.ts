@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 // Audit defect 12 (2026-12-20): delivery Trips repeated "Trip offers" in the
@@ -173,5 +173,51 @@ describe('delivery offline empty-state title (#799)', () => {
     expect(trips).toContain("<EmptyState title={t('noTripsOffline')} hint={t('goOnlineHint')}");
     expect(trips.match(/title=\{t\('noTrips'\)\}/g)).toHaveLength(1);
     expect(trips).toContain("actionLabel={t('goOnline')}");
+  });
+});
+
+// #792: login/register Banners showed the farmer pitch promoTitle
+// ("Licensed shops, honest prices") and Home / trip-offer Banners showed
+// driverBeforePay ("A driver is confirmed before you pay") — farmer copy
+// to the driver, who does not pay. Scan every delivery screen so the
+// farmer keys cannot creep back in one file at a time (cf. shop #784).
+describe('delivery banner copy (#792)', () => {
+  const appDir = join(__dirname, '..', 'app');
+  const screens = readdirSync(appDir, { recursive: true })
+    .filter((f): f is string => typeof f === 'string' && f.endsWith('.tsx'))
+    .map((f) => ({ file: f, src: readFileSync(join(appDir, f), 'utf8') }));
+
+  it('no delivery screen renders the farmer promo/before-pay keys', () => {
+    for (const { file, src } of screens) {
+      expect(`${file}: ${src}`).not.toContain("t('promoTitle')");
+      expect(`${file}: ${src}`).not.toContain("t('promoSub')");
+      expect(`${file}: ${src}`).not.toContain("t('driverBeforePay')");
+    }
+  });
+
+  it('login and register banners use the driver pitch', () => {
+    for (const name of ['index.tsx', 'register.tsx']) {
+      const src = screens.find((s) => s.file === name)!.src;
+      expect(src).toContain("title={t('driverPromoTitle')} subtitle={t('deliveryHomeSub')}");
+    }
+  });
+
+  it('Home and trip-offer banners use accept-first driver copy', () => {
+    const home = screens.find((s) => s.file === 'home.tsx')!.src;
+    expect(home).toContain("title={t('driverAcceptBeforePay')}");
+    expect(trip).toContain("title={t('driverAcceptBeforePay')}");
+  });
+});
+
+// #786: History reused the offer empty copy ("No trips right now. Stay
+// online.") for past trips, with no hint and no action — a dead end.
+describe('delivery History empty state (#786)', () => {
+  const history = readFileSync(join(__dirname, '..', 'app', 'history.tsx'), 'utf8');
+  it('uses past-trip copy with a hint and a Trips action, never noTrips', () => {
+    expect(history).toContain("title={t('noPastTrips')}");
+    expect(history).toContain("hint={t('noPastTripsHint')}");
+    expect(history).toContain("actionLabel={t('tripOffers')}");
+    expect(history).toContain("onAction={() => router.push('/trips')}");
+    expect(history).not.toContain("t('noTrips')");
   });
 });

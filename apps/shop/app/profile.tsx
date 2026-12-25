@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import {
   Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SecondaryButton, SkeletonCard,
@@ -16,10 +17,12 @@ import {
   daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
 import { shopPhoneDraft } from '../src/profile-phone';
+import { LicenceRenewalNotice } from '../src/licence-renewal-notice';
 import { profileDraftChangedDuringSave, type ProfileDraft } from '../src/profile-save';
 
 export default function Profile() {
   const { t, lang } = useT();
+  const router = useRouter();
   const isOpen = useShop((s) => s.isOpen);
   const setOpen = useShop((s) => s.setOpen);
   const shopName = useShop((s) => s.shopName);
@@ -178,11 +181,10 @@ export default function Profile() {
           {shop.authorisationExpiry ? (
             <Caption>{`${t('authorisationExpiry')}: ${licenceExpiryLabel(shop.authorisationExpiry, lang)}`}</Caption>
           ) : null}
-          {expiryDays !== null && expiryDays < 0 ? (
-            <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpiredRenew')}</Notice>
-          ) : expiryDays !== null && expiryDays <= 30 ? (
-            <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpiresSoon', { days: expiryDays })}</Notice>
-          ) : null}
+          {/* #790: warning + honest next step + support action; the app
+              cannot record a renewed licence itself yet. */}
+          <LicenceRenewalNotice daysLeft={expiryDays}
+            onSupport={() => router.push('/support')} />
           {/* Editable (#450): this is the number farmers call; a shop with
               no/old phone must be able to fix it here. */}
           <TextField

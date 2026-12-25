@@ -38,6 +38,8 @@ jest.mock('@rythulink/api', () => {
     SURYAPET_MANDALS: [{ name: 'Suryapet', lat: 17.15, lng: 79.62 }],
     nearestMandal: () => ({ name: 'Suryapet', lat: 17.15, lng: 79.62 }),
     isNetworkError: (e: unknown) => !(e instanceof ApiError),
+    // claim-validation's phone rule, same regex as packages/api rules.ts.
+    isValidIndianPhone: (p: string) => /^[6-9]\d{9}$/.test(p.replace(/[^0-9]/g, '').replace(/^91(?=\d{10}$)/, '')),
     api: (...args: unknown[]) => mockApi(...args),
     useSession: () => ({ phone: '', set: mockSessionSet }),
   };
@@ -48,7 +50,7 @@ jest.mock('@rythulink/api', () => {
 jest.mock('../src/lib', () => ({
   MY_SHOP: {
     name: 'Demo Shop', authorisationNo: 'DEMO123', authorisationExpiry: '2099-01-01',
-    upiId: 'demo@okbank', lat: 17.15, lng: 79.62, villageName: 'Suryapet',
+    upiId: 'demo@okbank', phone: '9000000000', lat: 17.15, lng: 79.62, villageName: 'Suryapet',
   },
   pickPhoto: jest.fn(async () => ({ kind: 'cancelled' })),
   uploadPhoto: jest.fn(async () => null),
@@ -59,7 +61,7 @@ const { ApiError } = jest.requireMock('@rythulink/api') as {
   ApiError: new (status: number, message: string) => Error;
 };
 
-async function renderAndSubmit() {
+async function renderAndSubmit(phone?: string) {
   const view = await render(
     <SafeAreaProvider initialMetrics={{
       frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -82,6 +84,9 @@ async function renderAndSubmit() {
     fireEvent.changeText(view.getByLabelText('Expiry date'), expiryDigits);
     fireEvent.changeText(
       view.getByLabelText('Your UPI ID (farmers pay you directly)'), 'testagro@okbank');
+    if (phone !== undefined) {
+      fireEvent.changeText(view.getByLabelText('Shop phone number'), phone);
+    }
     fireEvent.press(view.getByLabelText('Suryapet'));
   });
   expect(view.getByText('Location set to Suryapet mandal')).toBeTruthy();
@@ -118,6 +123,42 @@ describe('shop register submit (#462)', () => {
     expect(mockApi).toHaveBeenCalledWith('/shops/register', expect.objectContaining({
       method: 'POST',
     }));
+  });
+
+  // #796: Register never asked for the shop phone, so a Google sign-in
+  // owner (session phone '' in this mock) registered with no number
+  // farmers could call, and a counter number different from the login
+  // number could not be given at all. Claim already asks; Register now
+  // matches it.
+  it('asks for the shop phone with the farmers-call hint, empty without a session phone', async () => {
+    mockApi.mockResolvedValue({ id: 'shop-1', status: 'pending' });
+    await renderAndSubmit();
+    expect(screen.getByLabelText('Shop phone number').props.value).toBe('');
+    expect(screen.getByText(
+      'Farmers call this number to check stock. You can change it later in Profile.'))
+      .toBeTruthy();
+    // Empty stays allowed: omitted from the payload so the backend
+    // account-phone fallback still applies.
+    const body = JSON.parse(mockApi.mock.calls[0][1].body as string) as Record<string, unknown>;
+    expect(body.phone).toBeUndefined();
+  });
+
+  it('sends the entered shop phone in the register payload', async () => {
+    mockApi.mockResolvedValue({ id: 'shop-1', status: 'pending' });
+    await renderAndSubmit('9876543210');
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/waiting'));
+    const body = JSON.parse(mockApi.mock.calls[0][1].body as string) as Record<string, unknown>;
+    expect(body.phone).toBe('9876543210');
+  });
+
+  it('invalid shop phone blocks submit with a field error, no API call', async () => {
+    mockApi.mockResolvedValue({ id: 'shop-1', status: 'pending' });
+    await renderAndSubmit('12345');
+    await waitFor(() => {
+      expect(screen.getByText('Enter a valid 10-digit mobile number.')).toBeTruthy();
+    });
+    expect(mockApi).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalledWith('/waiting');
   });
 
   it('already registered (409): routes to waiting, no error shown', async () => {
