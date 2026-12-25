@@ -23,6 +23,7 @@ import { useShop } from '../../src/store';
 import { CancelOrderCard } from '../../src/CancelOrder';
 import { OrderStockLine } from '../../src/components';
 import { lineStockStates } from '../../src/order-stock';
+import { ShopBillCard } from '../../src/ShopBillCard';
 import { ShopRefundCard } from '../../src/ShopRefundCard';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -529,6 +530,11 @@ export default function OrderDetail() {
           ) : null}
         </Card>
       ) : null}
+
+      {order.state === 'paid' ? null : (
+        <ShopBillCard order={order} index={2}
+          onSaved={(url) => { updateOrder(order.id, { billPhotoUrl: url }); void query.refetch(); }} />
+      )}
 
       {order.state === 'ready' ? (
         <Card index={2}>

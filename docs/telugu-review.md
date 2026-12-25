@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**937 strings** · **380 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**945 strings** · **388 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -245,6 +245,14 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerPaidCash` | Shop app — orders, stock & sales | money |
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
 | `retakeBill` | Shop app — orders, stock & sales | money |
+| `shopBillMissing` | Other (new strings — please still review) | money; error |
+| `shopBillCheckReady` | Other (new strings — please still review) | money |
+| `shopBillCheck` | Other (new strings — please still review) | money; error |
+| `shopBillSend` | Other (new strings — please still review) | money |
+| `shopBillSent` | Other (new strings — please still review) | money |
+| `shopBillFixed` | Other (new strings — please still review) | money; error |
+| `shopBillHide` | Other (new strings — please still review) | money |
+| `shopBillOpenFailed` | Other (new strings — please still review) | money; error |
 | `uploadFailed` | Shop app — orders, stock & sales | error |
 | `photoPickFailed` | Other (new strings — please still review) | error |
 | `driverCodeHint` | Shop app — orders, stock & sales | code/OTP |
@@ -1068,7 +1076,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (337)
+## Other (new strings — please still review) (345)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1179,6 +1187,14 @@ at a fertiliser shop matter more than textbook Telugu.
 | `licenceRenewalNextStep` | After renewing, contact support with your renewed licence so we can update it here — the app cannot update it yet. Orders stay paused until the updated licence is recorded. | పునరుద్ధరించిన తర్వాత, కొత్త లైసెన్స్‌తో మద్దతును సంప్రదించండి — ఇక్కడ నవీకరిస్తాము. యాప్‌లో ఇంకా నవీకరించలేరు. నవీకరించిన లైసెన్స్ నమోదయ్యే వరకు ఆర్డర్లు ఆగి ఉంటాయి. | error; legal/support |  |
 | `licenceRenewalSoonNextStep` | Renew before it expires, then contact support with your renewed licence so we can update it here — the app cannot update it yet. | గడువు ముగియకముందే పునరుద్ధరించండి, తర్వాత కొత్త లైసెన్స్‌తో మద్దతును సంప్రదించండి — ఇక్కడ నవీకరిస్తాము. యాప్‌లో ఇంకా నవీకరించలేరు. | error; legal/support |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `shopBillMissing` | No bill photo yet. The farmer cannot see a bill for this order. | ఇంకా బిల్లు ఫోటో లేదు. ఈ ఆర్డర్ బిల్లు రైతుకు కనిపించదు. | money; error |  |
+| `shopBillCheckReady` | Is the writing clear? The farmer will see this photo. | అక్షరాలు స్పష్టంగా ఉన్నాయా? ఈ ఫోటో రైతుకు కనిపిస్తుంది. | money |  |
+| `shopBillCheck` | Is the writing clear? The farmer keeps this as proof, so you cannot change it later. | అక్షరాలు స్పష్టంగా ఉన్నాయా? రైతు దీన్ని రుజువుగా ఉంచుకుంటారు, కాబట్టి తర్వాత మార్చలేరు. | money; error |  |
+| `shopBillSend` | Send to the farmer | రైతుకు పంపండి | money |  |
+| `shopBillSent` | Bill sent. The farmer can open it now. | బిల్లు పంపాం. రైతు ఇప్పుడు తెరవవచ్చు. | money |  |
+| `shopBillFixed` | The farmer can open this bill. It cannot be changed after the bags are handed over. | రైతు ఈ బిల్లు తెరవవచ్చు. బస్తాలు అప్పగించిన తర్వాత దీన్ని మార్చలేరు. | money; error |  |
+| `shopBillHide` | Hide bill | బిల్లు దాచండి | money |  |
+| `shopBillOpenFailed` | The photo did not open. Check your internet and try again. | ఫోటో తెరవలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి. | money; error |  |
 | `photoPickFailed` | Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again. | కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి. | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
