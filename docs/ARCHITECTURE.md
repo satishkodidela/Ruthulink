@@ -101,9 +101,14 @@ Driver: `driver.approved.v1`, `driver.suspended.v1`.
 
 Payloads carry ids/state/context plus `notifications` instructions
 (recipients decided at emit time; push token looked up at consume time).
-No codes/OTP/PII beyond user ids. `stock.updated` is deliberately not
-emitted yet — no consumer exists; add it with its first consumer
-(phase 2), not as spam.
+No codes/OTP/PII beyond user ids. Stock: `stock.updated.v1` (#83) is
+emitted from `PUT /shops/me/stock/{product_id}` only on an
+unavailable → available transition and only when recent buyers of that
+product at that shop exist — its consumer is the notifications consumer
+delivering a back-in-stock alert to those farmers. Ordinary stock edits
+emit nothing; there is no server-side directory/search cache to
+invalidate, and low-stock reminders on the owner's own edit would be
+noise (order-driven depletion is a possible follow-up).
 
 ## When to adopt a real broker (phase 3 triggers)
 

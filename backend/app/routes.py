@@ -1750,6 +1750,13 @@ async def shop_stock(user: User = Depends(SHOP), session: AsyncSession = Depends
     rows = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id))).scalars().all()
     return [stock_out(r) for r in rows]
 
+# Back-in-stock alerts (#83): the first consumer of stock.updated.v1.
+# Recipients are farmers who actually bought this product from this shop
+# recently — no watchlist table, no marketing blast.
+BACK_IN_STOCK_DAYS = 90
+BACK_IN_STOCK_MAX_RECIPIENTS = 50
+PURCHASED_STATES = ("paid", "ready", "collected", "out_for_delivery", "delivered")
+
 @router.put("/shops/me/stock/{product_id}")
 async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
@@ -1761,10 +1768,31 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,
           ShopStock.product_id == product_id))).scalars().first()
+    was_available = bool(st and st.qty > 0 and not st.out_of_stock)
     if not st:
         st = ShopStock(shop_id=shop.id, product_id=product_id); session.add(st)
     st.qty = body.qty; st.price_paise = body.price_paise; st.out_of_stock = body.out_of_stock; st.updated_at = now()
     await audit(session, user, "shop.stock_update", "shop_stock", f"{shop.id}:{product_id}", f"qty={body.qty} price={body.price_paise}")
+    # stock.updated.v1 only on an unavailable -> available transition and
+    # only when someone would be notified: no spam events (#83). A brand-new
+    # stock row counts as a transition (the product was not buyable here).
+    if not was_available and body.qty > 0 and not body.out_of_stock:
+        buyer_ids = (await session.execute(
+            select(Order.farmer_id).distinct()
+            .join(OrderItem, OrderItem.order_id == Order.id)
+            .where(Order.shop_id == shop.id, OrderItem.product_id == product_id,
+                   Order.state.in_(PURCHASED_STATES),
+                   Order.created_at >= now() - timedelta(days=BACK_IN_STOCK_DAYS))
+            .limit(BACK_IN_STOCK_MAX_RECIPIENTS))).scalars().all()
+        if buyer_ids:
+            await emit(session, "stock.updated.v1", "shop_stock",
+                       f"{shop.id}:{product_id}",
+                       payload={"shop_id": shop.id, "product_id": product_id,
+                                "qty": body.qty, "price_paise": body.price_paise,
+                                "transition": "back_in_stock"},
+                       notifications=[note(fid, "Back in stock",
+                                           f"{product.name} is available again at {shop.name}")
+                                      for fid in buyer_ids])
     await session.commit(); await session.refresh(st)
     return stock_out(st)
 
