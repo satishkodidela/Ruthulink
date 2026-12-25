@@ -142,6 +142,16 @@ export function queuedRejectionMessage(
   return t('queuedRejectedOther', { reason: t(errorKey(r.status, r.message)) });
 }
 
+/** Auto-assign (#49): whole seconds left in which only this driver can take
+ *  the trip, or null when it is open to everyone (or the window has ended). */
+export function heldForMeSeconds(order: Pick<Order, 'offerForYouUntil'>, now = Date.now()): number | null {
+  if (!order.offerForYouUntil) return null;
+  const until = Date.parse(order.offerForYouUntil);
+  if (!Number.isFinite(until)) return null;
+  const left = Math.ceil((until - now) / 1000);
+  return left > 0 ? left : null;
+}
+
 /** Translation key for a server error, so drivers see what actually went wrong. */
 export function errorKey(status: number | undefined, message = ''): TranslationKey {
   const m = message.toLowerCase();
@@ -166,6 +176,8 @@ export function errorKey(status: number | undefined, message = ''): TranslationK
   if (m.includes('licence has expired')) return 'errLicenceExpired';
   if (m.includes('licence_expiry')) return 'invalidDate';
   if (m.startsWith('wait ')) return 'errWaitMore';
+  if (m.includes('another driver')) return 'errOfferedToOther';
+  if (m.includes('not waiting for your answer')) return 'errTripTaken';
   if (status === 409 && (m.includes('taken') || m.includes('not available'))) return 'errTripTaken';
   return 'errorGeneric';
 }

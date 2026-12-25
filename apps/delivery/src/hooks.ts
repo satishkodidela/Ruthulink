@@ -143,5 +143,19 @@ export function useAcceptTrip(refetch: () => unknown) {
     setAcceptingIds([]);
     void refetch();
   };
-  return { accept, acceptBatch, acceptError, acceptingIds, acceptBusy: acceptingIds.length > 0 };
+  /** Auto-assign (#49): pass on a trip held only for this driver. Not
+   *  queued offline: a pass replayed later would act on an offer that has
+   *  already moved on. */
+  const pass = async (order: Order) => {
+    if (acceptingRef.current) return;
+    acceptingRef.current = order.id;
+    setAcceptingIds([order.id]);
+    setAcceptError('');
+    const outcome = await syncActionDetailed(`/orders/${order.id}/driver-pass`, 'POST', undefined, { queue: false });
+    if (outcome.result === 'error') setAcceptError(t(outcome.errorKey ?? 'errorGeneric'));
+    acceptingRef.current = null;
+    setAcceptingIds([]);
+    void refetch();
+  };
+  return { accept, acceptBatch, pass, acceptError, acceptingIds, acceptBusy: acceptingIds.length > 0 };
 }

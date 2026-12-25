@@ -108,6 +108,9 @@ export interface Order {
   capacityFits?: boolean;
   /** Driver offers: free capacity (kg) left on the vehicle, from the server. */
   remainingCapacityKg?: number;
+  /** Driver offers, auto-assign (#49): ISO time until which only this driver
+   *  can take the trip. Absent when the trip is open to everyone. */
+  offerForYouUntil?: string;
   /** Handover proof (#42): delivery time for all; photo and GPS point only
    *  for the farmer, the assigned driver and admin. */
   /** Farmer's 1-5 rating of the driver (#48), shown to the farmer and admin only. */

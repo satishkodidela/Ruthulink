@@ -33,7 +33,7 @@ export default function Trips() {
     return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
   }), (o) => progressFor(progress, o).stage);
 
-  const { accept, acceptBatch, acceptError, acceptingIds, acceptBusy } = useAcceptTrip(() => query.refetch());
+  const { accept, acceptBatch, pass, acceptError, acceptingIds, acceptBusy } = useAcceptTrip(() => query.refetch());
   // Demo mode has no server-side free capacity: use the demo vehicle less active loads.
   const demoFreeKg = DEMO_MODE
     ? Math.max(0, MY_DRIVER.capacityKg - active.reduce((s, o) => s + orderWeightKg(o), 0)) : null;
@@ -104,6 +104,7 @@ export default function Trips() {
           onPress={() => router.push(`/trip/${order.id}`)}
           acceptBusy={acceptBusy} accepting={acceptingIds.includes(order.id)}
           onAccept={() => accept(order)}
+          onPass={() => { void pass(order); }}
         />
       )) : null}
     </Screen>

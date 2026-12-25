@@ -5,13 +5,16 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import { isFeeFirst, orderBags, orderStateKey, rupees, type Order } from '@rythulink/api';
-import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
+import { heldForMeSeconds, knownOrderWeightKg, minutesUntil, reportLabelKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
-export function TripCard({ order, onPress, onAccept, index, acceptBusy, accepting }: {
+export function TripCard({ order, onPress, onAccept, onPass, index, acceptBusy, accepting }: {
   order: Order;
   onPress?: () => void;
   onAccept?: () => void;
+  /** Auto-assign (#49): say no to a trip held only for this driver, so it
+   *  goes to the next driver straight away. */
+  onPass?: () => void;
   index?: number;
   /** #679: an accept (this trip's or another's) is in flight — the button
    *  must not look tappable while taps would be silently dropped. */
@@ -25,6 +28,16 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
   // After driver_deadline the farmer is offered pickup or cancel, so the offer may go.
   const offerMin = isOffer && order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
   const weightKg = knownOrderWeightKg(order);
+  // Auto-assign (#49): seconds left in which only this driver can take it.
+  // Ticks once a second while held; text only, so reduced motion is unaffected.
+  const [now, setNow] = useState(() => Date.now());
+  const forYouSec = onAccept ? heldForMeSeconds(order, now) : null;
+  const held = forYouSec !== null;
+  useEffect(() => {
+    if (!held) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [held]);
   // #579: the card is one button; announce the decision info already shown
   // on it (existing EN/TE strings only). Weight stays out: it can be
   // unknown/partial (#514) and must not be announced as fact.
@@ -33,6 +46,7 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
     `${t('village')}: ${order.villageName}`,
     t(orderStateKey(order)),
     t('bags', { count: orderBags(order) }),
+    forYouSec !== null ? t('offerForYouA11y', { sec: forYouSec }) : null,
     offerMin !== null
       ? (offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')) : null,
     tripDistanceKm(order) > 0 ? t('shopToVillageKm', { km: tripDistanceKm(order).toFixed(1) }) : null,
@@ -57,6 +71,9 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
         {isOffer && onAccept ? <PulseDot /> : null}
       </Row>
       <Body>{order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}</Body>
+      {forYouSec !== null ? (
+        <Badge label={t('offerForYou', { sec: forYouSec })} tone="ok" icon="account-check-outline" />
+      ) : null}
       <Row>
         <Badge label={t(orderStateKey(order))} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
@@ -88,6 +105,10 @@ export function TripCard({ order, onPress, onAccept, index, acceptBusy, acceptin
             : accepting ? t('loading') : t('acceptTrip')}
           icon="check-circle-outline"
           disabled={order.capacityFits === false || acceptBusy} onPress={onAccept} />
+      ) : null}
+      {onAccept && onPass && forYouSec !== null ? (
+        <SecondaryButton label={t('passTrip')} icon="arrow-right-circle-outline"
+          disabled={acceptBusy} onPress={onPass} />
       ) : null}
     </Card>
   );

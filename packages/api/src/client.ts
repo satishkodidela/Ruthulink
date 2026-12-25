@@ -495,6 +495,7 @@ export function normaliseOrder(raw: unknown): Order | null {
     ...(typeof (r.capacityFits ?? r.capacity_fits) === 'boolean'
       ? { capacityFits: Boolean(r.capacityFits ?? r.capacity_fits) } : {}),
     ...optNum('remainingCapacityKg', r.remainingCapacityKg ?? r.remaining_capacity_kg),
+    offerForYouUntil: str(r.offerForYouUntil ?? r.offer_for_you_until) || undefined,
     ...optNum('driverRating', r.driverRating ?? r.driver_rating),
     addressFlag: str(r.addressFlag ?? r.address_flag) || undefined,
     addressFlagNote: str(r.addressFlagNote ?? r.address_flag_note) || undefined,
