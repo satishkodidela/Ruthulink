@@ -443,6 +443,11 @@ export function normaliseOrder(raw: unknown): Order | null {
         qty: Math.max(0, Math.floor(num(i.qty))),
         pricePaise: Math.max(0, Math.round(num(i.pricePaise ?? i.price_paise))),
         weightKg: Math.max(0, num(i.weightKg ?? i.weight_kg)),
+        // #773 shop-only stock on hand; null stays null (unknown).
+        stockQty: numOrNull(i.stockQty ?? i.stock_qty) === null
+          ? null : Math.max(0, Math.floor(num(i.stockQty ?? i.stock_qty))),
+        stockOutOfStock: typeof (i.stockOutOfStock ?? i.stock_out_of_stock) === 'boolean'
+          ? Boolean(i.stockOutOfStock ?? i.stock_out_of_stock) : null,
       };
     }).filter((i) => i.productId || i.productName),
     itemTotalPaise: Math.max(0, Math.round(num(r.itemTotalPaise ?? r.item_total_paise))),

@@ -16,6 +16,10 @@ import {
 } from '../src/location';
 import { LocationBanner } from '../src/LocationBanner';
 import { shopMatchesQuery } from '../src/shopSearch';
+import {
+  countOrderableShops, filterShopsByOrder, shopsEmptyKind,
+  type DirectoryState, type ShopOrderFilter,
+} from '../src/shopOrderFilter';
 import { ShopsMap } from '../src/ShopsMap';
 
 export default function Shops() {
@@ -25,6 +29,7 @@ export default function Shops() {
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(60);
   const [view, setView] = useState<'list' | 'map'>('list');
+  const [orderFilter, setOrderFilter] = useState<ShopOrderFilter>('all');
   // Live claimed/approved status, same as home (#341): an unclaimed
   // directory shop must not look orderable in the full list either.
   // Failure means no status badge (never fake status) plus a warning
@@ -38,9 +43,28 @@ export default function Shops() {
   const shopStatus = useMemo(
     () => shopStatusMap(directoryQuery.data), [directoryQuery.data]);
   const directoryShops = useDirectory((st) => st.shops); // re-sort after a live refresh (#16)
-  const shops = useMemo(() => nearbyRealShops(session).filter((s) =>
-    shopMatchesQuery(s, query)),
-  [session, query, directoryShops]);
+  const nearby = useMemo(() => nearbyRealShops(session),
+    [session, directoryShops]);
+  // "Can order" filter (#767): only live-approved shops (same rule as the
+  // badge); unknown status never counts as orderable, demo included —
+  // this list is the real directory even in demo mode.
+  const shops = useMemo(() => filterShopsByOrder(
+    nearby.filter((s) => shopMatchesQuery(s, query)),
+    orderFilter, shopStatus),
+  [nearby, query, orderFilter, shopStatus]);
+  const orderableCount = useMemo(
+    () => countOrderableShops(nearby, shopStatus),
+    [nearby, shopStatus]);
+  const directoryState: DirectoryState = DEMO_MODE ? 'demo'
+    : directoryQuery.isError ? 'error'
+      : directoryQuery.isPending ? 'loading' : 'ready';
+  const emptyKind = shopsEmptyKind({
+    filter: orderFilter, query, shownCount: shops.length,
+    orderableCount, directoryState,
+  });
+  const backToAllShops = () => {
+    setOrderFilter('all'); setQuery(''); setLimit(60);
+  };
 
   return (
     <Screen>
@@ -60,6 +84,14 @@ export default function Shops() {
         </>
       ) : null}
       <SegmentedControl
+        value={orderFilter}
+        onChange={(v) => { setOrderFilter(v as ShopOrderFilter); setLimit(60); }}
+        options={[
+          { key: 'all', label: t('shopsFilterAll'), icon: 'storefront-outline' },
+          { key: 'canOrder', label: t('shopsFilterCanOrder'), icon: 'cart-outline' },
+        ]}
+      />
+      <SegmentedControl
         value={view}
         onChange={(v) => setView(v as 'list' | 'map')}
         options={[
@@ -77,12 +109,26 @@ export default function Shops() {
           onOpenShop={(id) => router.push(`/shop/${id}`)}
         />
       ) : null}
-      {shops.length === 0 ? (
+      {emptyKind === 'canOrderNone' ? (
+        <EmptyState title={t('noOrderableShopsTitle')} hint={t('noOrderableShopsHint')}
+          actionLabel={t('viewAllShops')} actionIcon="storefront-outline"
+          onAction={backToAllShops} />
+      ) : emptyKind === 'canOrderChecking' ? (
+        <EmptyState title={t('canOrderCheckingTitle')} hint={t('canOrderCheckingHint')}
+          kind="search"
+          actionLabel={t('viewAllShops')} actionIcon="storefront-outline"
+          onAction={backToAllShops} />
+      ) : emptyKind === 'canOrderCheckFailed' ? (
+        <EmptyState title={t('canOrderCheckFailedTitle')} hint={t('canOrderCheckFailedHint')}
+          kind="search"
+          actionLabel={t('viewAllShops')} actionIcon="storefront-outline"
+          onAction={backToAllShops} />
+      ) : emptyKind === 'search' ? (
         <EmptyState title={t('noShops')} kind="search"
-          {...(query !== '' ? {
-            actionLabel: t('clearSearch'), actionIcon: 'close-circle-outline' as const,
-            onAction: () => { setQuery(''); setLimit(60); },
-          } : {})} />
+          actionLabel={t('clearSearch')} actionIcon="close-circle-outline"
+          onAction={() => { setQuery(''); setLimit(60); }} />
+      ) : emptyKind === 'noShops' ? (
+        <EmptyState title={t('noShops')} kind="search" />
       ) : null}
       {view === 'list' ? shops.slice(0, limit).map((s) => (
         <Card key={s.id} onPress={() => router.push(`/shop/${s.id}`)}
