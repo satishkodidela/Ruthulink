@@ -130,6 +130,30 @@ export async function pickPhoto(): Promise<PhotoPickOutcome> {
   }
 }
 
+/** Outcome of a bag photo (#803). `refused` = the camera is not allowed. */
+export type CameraOutcome =
+  | { kind: 'picked'; photo: PickedPhoto }
+  | { kind: 'cancelled' | 'refused' | 'failed' };
+
+/**
+ * Camera only, never the gallery: farmers are told this is the shop's own
+ * photo of the bag, so an old or forwarded picture must not get in here.
+ */
+export async function takeBagPhoto(): Promise<CameraOutcome> {
+  try {
+    const ImagePicker = require('expo-image-picker') as ImagePickerModule;
+    if ((await ImagePicker.requestCameraPermissionsAsync()).status !== 'granted') return { kind: 'refused' };
+    const result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
+    if (result.canceled) return { kind: 'cancelled' };
+    const asset = result.assets?.[0];
+    if (!asset) return { kind: 'failed' };
+    const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'bag.jpg';
+    return { kind: 'picked', photo: { uri: asset.uri, name, mimeType: inferMimeType(name, asset.mimeType) } };
+  } catch {
+    return { kind: 'failed' };
+  }
+}
+
 /**
  * Upload a picked photo to the backend's private storage via the shared
  * uploadFile helper (POST /uploads, then PUT the bytes to the signed URL).

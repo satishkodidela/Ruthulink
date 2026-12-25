@@ -102,6 +102,15 @@ export function localiseTime(lang: Lang, value: string | null | undefined): stri
     .replace(/\bPM\b/g, translate(lang, 'pmLabel'));
 }
 
+/** "22 Dec": the day a photo was taken, where the hour says nothing. */
+export function localiseDay(lang: Lang, value: string | null | undefined): string {
+  const d = new Date(value ?? '');
+  if (!value || !Number.isFinite(d.getTime())) return '';
+  try {
+    return d.toLocaleDateString(lang === 'te' ? 'te-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+  } catch { return value.slice(0, 10); }
+}
+
 export interface SupportContactLike {
   phone?: string | null;
   officer?: string | null;

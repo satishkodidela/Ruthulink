@@ -24,6 +24,7 @@ import { EmptyArt, FieldMotif, ProductArt, ProductBag, SuccessArt } from './illu
 
 export { BarChart, EmptyArt, FieldMotif, ProductArt, ProductBag, RouteArt, SuccessArt } from './illustrations';
 export { useAppFonts } from './fonts';
+export { PhotoFrame } from './photo';
 
 export { tokens };
 export type { AccentName, Theme };
