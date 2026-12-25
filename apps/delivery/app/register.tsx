@@ -11,12 +11,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '@rythulink/i18n';
 import {
-  DEMO_MODE, demoVillages, fetchVillages, isValidIndianPhone, normaliseIndianPhone, useSession, vehicleFits,
+  DEMO_MODE, demoVillages, fetchVillages, isUpiId, isValidIndianPhone, normaliseIndianPhone, useSession, vehicleFits,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import {
-  isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER,
-  TWO_WHEELER_MAX_KG, VEHICLE_TYPES, type VehicleType,
+  capacityWithinCap, isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto,
+  syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG, VEHICLE_CAPACITY_CAPS_KG, VEHICLE_TYPES,
+  type PhotoSource, type VehicleType,
 } from '../src/lib';
 import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
 
@@ -42,9 +43,12 @@ export default function Register() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [vehicleType, setVehicleType] = useState(DEMO_MODE ? MY_DRIVER.vehicleType : VEHICLE_TYPES[0]!);
+  // #775: no preselected vehicle in live mode — a defaulted tractor
+  // silently misdeclares bike/auto drivers. Demo keeps its driver's.
+  const [vehicleType, setVehicleType] = useState<VehicleType | null>(
+    DEMO_MODE ? (MY_DRIVER.vehicleType as VehicleType) : null);
   const [photo, setPhoto] = useState<string | null>(null);
-  const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed'>('');
+  const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'pickFailed'>('');
   const [villageId, setVillageId] = useState<string>(DEMO_MODE ? MY_DRIVER.villageId : '');
   const [villageSearch, setVillageSearch] = useState('');
   const villagesQuery = useQuery({
@@ -67,6 +71,8 @@ export default function Register() {
   // the driver, so ask for a contact number (not a login) (#267).
   const needsContactPhone = !DEMO_MODE && !session.phone;
   const [contactPhone, setContactPhone] = useState('');
+  // Farmers send the delivery fee here before the driver starts.
+  const [upiId, setUpiId] = useState(DEMO_MODE ? 'ravi@okbank' : '');
   const [extraError, setExtraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -85,11 +91,16 @@ export default function Register() {
     if (busy || photoState === 'uploading') return;
     setExtraError('');
     if (!villageId) { setExtraError(t('homeVillage')); return; }
-    if (vehicleType === TWO_WHEELER && Number(values.capacityKg) > TWO_WHEELER_MAX_KG) {
-      setExtraError(t('vehicleTwoWheelerHint')); return;
+    if (!vehicleType) { setExtraError(t('vehicleTypeRequired')); return; }
+    if (!capacityWithinCap(vehicleType, Number(values.capacityKg))) {
+      setExtraError(vehicleType === TWO_WHEELER
+        ? t('vehicleTwoWheelerHint')
+        : t('vehicleCapacityTooHigh', { kg: VEHICLE_CAPACITY_CAPS_KG[vehicleType] }));
+      return;
     }
     if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
     if (needsContactPhone && !isValidIndianPhone(contactPhone)) { setExtraError(t('invalidPhone')); return; }
+    if (!isUpiId(upiId)) { setExtraError(t('driverUpiInvalid')); return; }
     setBusy(true);
     setSubmitError('');
     // Not queued: approval needs the details to reach the server now.
@@ -102,6 +113,7 @@ export default function Register() {
       vehicle_number: values.vehicleNumber.trim(),
       licence_number: values.licenceNumber.trim(),
       licence_expiry: values.licenceExpiry.trim(),
+      upi_id: upiId.trim(),
       ...(needsContactPhone ? { phone: normaliseIndianPhone(contactPhone) } : {}),
     }, { queue: false });
     setBusy(false);
@@ -114,10 +126,26 @@ export default function Register() {
     router.replace('/waiting');
   };
 
+  // #765: the licence photo may already be on the phone (a scan/photo from
+  // earlier) — offer camera and gallery as two clear choices instead of
+  // camera-only with gallery reached only on camera error. Cancelling
+  // either keeps the uploaded photo; permission denied for the chosen
+  // source shows the photoPickFailed notice, never silence.
+  const pickLicencePhoto = (source: PhotoSource) => {
+    setPhotoState('uploading');
+    void pickAndUploadPhoto(source).then((result) => {
+      // #573: a failed replacement keeps the photo already uploaded.
+      const next = nextLicencePhoto(photo, result);
+      setPhoto(next.photo);
+      setPhotoState(next.state);
+    });
+  };
+
   return (
     <Screen bottom={<PrimaryButton label={busy ? t('loading') : photoState === 'uploading' ? t('photoUploading') : t('submitForApproval')} icon="send-outline" disabled={busy || photoState === 'uploading'} onPress={handleSubmit(submit)} />}>
       <AppHeader eyebrow={t('welcome')} title={t('driverRegisterTitle')} subtitle={t('deliveryHomeSub')} />
-      <Banner index={1} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />
+      {/* Driver pitch, not farmer promo copy (#792, cf. #784). */}
+      <Banner index={1} icon="truck-delivery-outline" title={t('driverPromoTitle')} subtitle={t('deliveryHomeSub')} />
       <Controller control={control} name="name" render={({ field }) => (
         <TextField
           label={t('yourName')} icon="account-outline"
@@ -133,6 +161,10 @@ export default function Register() {
           placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
           testID="contact-phone" />
       ) : null}
+      <TextField label={t('driverUpiLabel')} icon="cash-fast" value={upiId}
+        onChangeText={(v) => setUpiId(v.replace(/\s/g, ''))} autoCapitalize="none"
+        placeholder={t('driverUpiPlaceholder')} testID="upi-id" />
+      <Caption>{t('driverUpiHint')}</Caption>
       <SectionTitle>{t('vehicleType')}</SectionTitle>
       <View style={{ gap: 10 }}>
         {VEHICLE_TYPES.map((vehicle) => (
@@ -144,7 +176,13 @@ export default function Register() {
           />
         ))}
       </View>
+      {!vehicleType ? <Caption>{t('vehicleTypeRequired')}</Caption> : null}
       {vehicleType === TWO_WHEELER ? <Notice tone="info" icon="motorbike">{t('vehicleTwoWheelerHint')}</Notice> : null}
+      {vehicleType && vehicleType !== TWO_WHEELER ? (
+        <Notice tone="info" icon="weight-kilogram">
+          {t('vehicleCapacityHint', { kg: VEHICLE_CAPACITY_CAPS_KG[vehicleType] })}
+        </Notice>
+      ) : null}
       <Controller control={control} name="capacityKg" render={({ field }) => (
         <TextField
           label={t('capacityKg')} icon="weight-kilogram"
@@ -218,21 +256,20 @@ export default function Register() {
           onPress={() => setVillageLimit((n) => n + VILLAGE_PAGE_SIZE)} />
       ) : null}
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
+      <SectionTitle>{t('licencePhoto')}</SectionTitle>
       <SecondaryButton
-        label={`${t('licencePhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
+        label={t('takePhoto')} icon="camera-outline"
         disabled={photoState === 'uploading'}
-        onPress={() => {
-          setPhotoState('uploading');
-          void pickAndUploadPhoto().then((result) => {
-            // #573: a failed replacement keeps the photo already uploaded.
-            const next = nextLicencePhoto(photo, result);
-            setPhoto(next.photo);
-            setPhotoState(next.state);
-          });
-        }}
+        onPress={() => pickLicencePhoto('camera')}
+      />
+      <SecondaryButton
+        label={t('chooseFromGallery')} icon="image-outline"
+        disabled={photoState === 'uploading'}
+        onPress={() => pickLicencePhoto('gallery')}
       />
       {photoState === 'uploading' ? <Caption>{t('photoUploading')}</Caption> : null}
       {photoState === 'failed' ? <Caption>{t('photoUploadFailed')}</Caption> : null}
+      {photoState === 'pickFailed' ? <Caption>{t('photoPickFailed')}</Caption> : null}
       {photo ? <Body muted>{`${t('licencePhoto')}: ${t('photoUploaded')}`}</Body> : null}
       {extraError ? <Notice tone="warn" icon="alert-circle-outline">{extraError}</Notice> : null}
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}

@@ -7,6 +7,7 @@ import { MY_DRIVER } from '../src/lib';
 import { useDelivery } from '../src/store';
 import { useLiveDriverProfile } from '../src/hooks';
 import { OnlineCard } from '../src/OnlineCard';
+import { UpiCard } from '../src/UpiCard';
 import { VehicleCard } from '../src/VehicleCard';
 import { profileRatingState } from '../src/profile-rating';
 
@@ -33,6 +34,7 @@ export default function Profile() {
           already says so, so no second loading claim here. */}
       {profile ? <VehicleCard index={3} driver={profile} />
         : DEMO_MODE ? <VehicleCard index={3} driver={MY_DRIVER} /> : null}
+      {profile ? <UpiCard index={3} upiId={profile.upiId} /> : null}
       {ratingState !== 'hidden' ? (
         <Card index={4}>
           {ratingState === 'loading' ? <Caption>{t('loading')}</Caption> : null}

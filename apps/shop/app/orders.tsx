@@ -72,7 +72,14 @@ export default function Orders() {
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : orders.length === 0 ? (
         <EmptyState title={filter === 'all' ? t('noOrders') : t('noOrdersInFilter')} kind="basket"
-          {...(fallback !== null ? {
+          // #779: a first-time owner with no orders yet gets the one
+          // useful next step (check today's stock/prices), not a dead end.
+          {...(filter === 'all' ? {
+            hint: t('stockReminder'),
+            actionLabel: t('updateStock'),
+            actionIcon: 'package-variant-closed' as const,
+            onAction: () => router.push('/stock'),
+          } : fallback !== null ? {
             actionLabel: `${t('filterAll')} (${fallback})`,
             actionIcon: 'format-list-bulleted' as const,
             onAction: () => setFilter('all'),

@@ -1,7 +1,8 @@
-import { orderBags, type Order } from '@rythulink/api';
+import { orderBags, orderStateKey, type Order } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
-import { money, stateKey } from './lib';
+import { money } from './lib';
 import { nextStepKey } from './orders';
+import { lineStockStates } from './order-stock';
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
@@ -23,8 +24,16 @@ export function orderCardA11yLabel(
     order.villageName,
     money(order.itemTotalPaise),
     order.items.map((i) => `${i.productName} × ${i.qty}`).join(', '),
+    // #773: announce stock on hand / shortfall on a new request too.
+    ...(order.state === 'requested'
+      ? lineStockStates(order).map((s) => (s.kind === 'short'
+        ? t('orderStockShort', { have: s.have ?? 0, need: s.need })
+        : s.kind === 'markedOut' ? t('orderStockMarkedOut')
+          : s.kind === 'unknown' ? t('orderStockUnknown')
+            : t('orderStockOnHand', { count: s.have ?? 0 })))
+      : []),
     ...(step ? [t(step)] : []),
-    t(stateKey[order.state]),
+    t(orderStateKey(order)),
     t(order.fulfilment === 'delivery' ? 'delivery' : 'pickup'),
     t('bags', { count: orderBags(order) }),
     ...(acceptMins !== null
