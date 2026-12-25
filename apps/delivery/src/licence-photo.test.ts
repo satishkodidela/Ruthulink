@@ -23,4 +23,17 @@ describe('nextLicencePhoto (#573)', () => {
     expect(nextLicencePhoto('uploads/licence-a.jpg', { url: null, cancelled: true }))
       .toEqual({ photo: 'uploads/licence-a.jpg', state: '' });
   });
+
+  // #765: permission denied for the chosen camera/gallery keeps the
+  // uploaded photo but reports pickFailed so Register shows the
+  // photoPickFailed permission notice instead of staying silent.
+  it('keeps the uploaded photo and reports pickFailed when permission is denied', () => {
+    expect(nextLicencePhoto('uploads/licence-a.jpg', { url: null, cancelled: false, pickFailed: true }))
+      .toEqual({ photo: 'uploads/licence-a.jpg', state: 'pickFailed' });
+  });
+
+  it('reports pickFailed with no photo yet when permission is denied', () => {
+    expect(nextLicencePhoto(null, { url: null, cancelled: false, pickFailed: true }))
+      .toEqual({ photo: null, state: 'pickFailed' });
+  });
 });

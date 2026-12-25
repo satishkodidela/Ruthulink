@@ -191,3 +191,16 @@ describe('delivery banner copy (#792)', () => {
     expect(trip).toContain("title={t('driverAcceptBeforePay')}");
   });
 });
+
+// #786: History reused the offer empty copy ("No trips right now. Stay
+// online.") for past trips, with no hint and no action — a dead end.
+describe('delivery History empty state (#786)', () => {
+  const history = readFileSync(join(__dirname, '..', 'app', 'history.tsx'), 'utf8');
+  it('uses past-trip copy with a hint and a Trips action, never noTrips', () => {
+    expect(history).toContain("title={t('noPastTrips')}");
+    expect(history).toContain("hint={t('noPastTripsHint')}");
+    expect(history).toContain("actionLabel={t('tripOffers')}");
+    expect(history).toContain("onAction={() => router.push('/trips')}");
+    expect(history).not.toContain("t('noTrips')");
+  });
+});

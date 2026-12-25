@@ -55,7 +55,14 @@ export interface ProductShopOffer {
 export interface ShopStockRow {
   product: Product; stock: ShopStock;
 }
-export interface OrderItem { productId: string; productName: string; qty: number; pricePaise: number; weightKg: number; }
+export interface OrderItem {
+  productId: string; productName: string; qty: number; pricePaise: number; weightKg: number;
+  /** Shop viewer only (#773): this shop's stock on hand for the line, so a
+   *  requested order shows shortfall before Accept. null/absent = unknown
+   *  (no stock row, older server, or not the shop) — never invented. */
+  stockQty?: number | null;
+  stockOutOfStock?: boolean | null;
+}
 export type RefundStatus = 'due' | 'given' | 'received' | 'not_received';
 export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;

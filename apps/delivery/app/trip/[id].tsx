@@ -3,7 +3,7 @@ import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText,
   AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
-  Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, ToggleRow,
+  Screen, SecondaryButton, SectionTitle, SkeletonCard, Stepper, TextField, ToggleRow,
   Caption, Banner, TicketCard, ProgressStepper, useTheme,
 } from '@rythulink/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import {
 import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, ShareLocationCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { canCallShop } from '../../src/call-shop';
+import { allBagsCounted, clampCounted, countedBagTotal } from '../../src/bag-count';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
@@ -53,7 +54,8 @@ export default function Trip() {
   const [showOther, setShowOther] = useState(false);
   // #502: choosing a problem only asks; nothing is sent until confirmed.
   const [confirmReport, setConfirmReport] = useState<ReportKind | null>(null);
-  const [checked, setChecked] = useState<Record<number, boolean>>({});
+  // #771: bags counted one by one per line, not one tick per line.
+  const [counted, setCounted] = useState<Record<number, number>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
   const [, setTick] = useState(0);
@@ -118,7 +120,7 @@ export default function Trip() {
   const toFarmer = order.state === 'out_for_delivery';
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
   const paid = order.state === 'paid' || order.state === 'ready';
-  const allChecked = order.items.length > 0 && order.items.every((_, n) => checked[n]);
+  const allChecked = allBagsCounted(order.items, counted);
   const waitLeftMin = returnWaitLeftMin(order);
   const offerLeftMin = order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
   const payLeftMin = order.state === 'awaiting_payment' && stage !== 'offer'
@@ -458,12 +460,25 @@ export default function Trip() {
           <SectionTitle>{t('bagCheckTitle')}</SectionTitle>
           {!paid ? <Notice tone="info" icon="clock-outline">{t('state_awaiting_payment')}</Notice> : null}
           <Caption>{t('bagCheckHint')}</Caption>
-          {order.items.map((item, n) => (
-            <ToggleRow key={`check-${item.productId}-${n}`}
-              label={`${item.productName} × ${item.qty}`}
-              value={!!checked[n]}
-              onChange={(v) => setChecked((c) => ({ ...c, [n]: v }))} />
-          ))}
+          <Caption>{t('bagsCountedOf', { counted: countedBagTotal(order.items, counted), total: bags })}</Caption>
+          {order.items.map((item, n) => {
+            const lineCounted = clampCounted(counted[n], item.qty);
+            return (
+              <View key={`check-${item.productId}-${n}`}>
+                <Body>{`${item.productName} × ${item.qty}`}</Body>
+                <Row>
+                  <View style={{ flex: 1, minWidth: 100 }}>
+                    <Caption>{t('bagsCountedOf', { counted: lineCounted, total: item.qty })}</Caption>
+                  </View>
+                  <Stepper value={lineCounted} min={0} max={item.qty}
+                    onChange={(v) => setCounted((c) => ({ ...c, [n]: clampCounted(v, item.qty) }))}
+                    decreaseLabel={t('bagCountRemove', { name: item.productName })}
+                    increaseLabel={t('bagCountAdd', { name: item.productName })}
+                    valueLabel={t('bagCountValue', { name: item.productName, counted: lineCounted, total: item.qty })} />
+                </Row>
+              </View>
+            );
+          })}
           <SecondaryButton label={t('loadingPhoto')} icon="camera-outline"
             disabled={photoState === 'uploading'} onPress={pickPhoto} />
           {photoLine ? <Caption>{photoLine}</Caption> : null}
