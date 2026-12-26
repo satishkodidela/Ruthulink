@@ -1,4 +1,4 @@
-import { LOW_STOCK_MAX, markSaved, matchesStockFilter, qtyPatch, stockSummaryKind } from './stock-filter';
+import { dropQtyDraft, keepDraft, LOW_STOCK_MAX, markSaved, matchesStockFilter, qtyPatch, stockSummaryKind } from './stock-filter';
 
 const row = (qty: number, listed = true, outOfStock = false) => ({ qty, listed, outOfStock });
 
@@ -141,5 +141,26 @@ describe('availability-only urea rows (#430)', () => {
     expect(matchesStockFilter(urea, 'lowStock')).toBe(false);
     expect(matchesStockFilter(urea, 'outOfStock')).toBe(false);
     expect(matchesStockFilter({ ...urea, listed: false }, 'notListed')).toBe(false);
+  });
+});
+
+describe('unsaved edits over fresh stock (#838)', () => {
+  const at = (qty: number, priceText = '800', outOfStock = false) => ({ qty, priceText, outOfStock });
+  const row = (now: ReturnType<typeof at>, initial = now) => ({ ...now, initial });
+  const fresh = row(at(2)); // an order took 8 of 10 since the screen loaded
+
+  it('a price edit takes the new stock number, not the old one', () => {
+    expect(keepDraft(fresh, row(at(10, '790'), at(10))))
+      .toEqual({ ...at(2, '790'), initial: at(2) });
+  });
+
+  it('an edited number remembers the number it started from', () => {
+    const kept = keepDraft(fresh, row(at(12), at(10)));
+    expect([kept.qty, kept.initial.qty]).toEqual([12, 10]);
+  });
+
+  it('a refused number is dropped, a price edit is kept', () => {
+    const next = keepDraft(fresh, dropQtyDraft(row(at(12, '790'), at(10))));
+    expect(next).toEqual({ ...at(2, '790'), initial: at(2) });
   });
 });

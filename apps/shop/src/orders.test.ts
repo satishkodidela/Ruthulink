@@ -79,6 +79,7 @@ describe('shop order helpers', () => {
 
   it('maps server rejections to clear messages', () => {
     expect(syncErrorKey(409, 'Insufficient stock to reserve')).toBe('errStockShort');
+    expect(syncErrorKey(409, 'Stock changed since you opened it; check the new number and save again')).toBe('errStockChanged');
     expect(syncErrorKey(409, 'Farmer has not declared payment yet')).toBe('errNotPaidYet');
     expect(syncErrorKey(422, 'Wrong code')).toBe('wrongOtp');
     expect(syncErrorKey(429, 'Too many wrong code attempts')).toBe('errTooManyCodes');

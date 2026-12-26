@@ -127,7 +127,10 @@ update: stock never goes negative, two orders never take the same stock.
   document_url?, lat, lng, phone?} ; GET /shops/me ;
   PATCH /shops/me {is_open, name, upi_id, opening_hours, open_hour, close_hour}
 - GET /shops/me/stock ; PUT /shops/me/stock/{product_id} {qty, price_paise,
-  out_of_stock} (price > MRP rejected 422)
+  out_of_stock, expected_qty?} (price > MRP rejected 422). expected_qty is
+  the number the screen showed when the edit began: with qty equal to it only
+  price and the switch change; with another qty it is 409 when an order moved
+  the stock meanwhile. Older apps send none and overwrite the number.
 
 ## Driver
 - POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?, village_id?}

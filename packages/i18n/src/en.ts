@@ -340,6 +340,7 @@ export const en = {
   errShopNotAllowed: 'Your licence has expired or your shop is paused. Contact support.',
   errPriceAboveMrp: 'Price cannot be more than MRP.',
   errOrderChanged: 'This order changed. Showing the latest details.',
+  errStockChanged: 'An order changed this stock while you were editing. Check the new number, then save again.',
   minutesLeft: '{minutes} min left',
   timeUp: 'Time up',
   newOrderAlertTitle: 'New order',

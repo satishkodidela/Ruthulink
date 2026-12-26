@@ -463,6 +463,7 @@ Shop app — registration & claim,saveShopDetails,Save shop details,దుకా
 "Shop app — orders, stock & sales",errShopNotAllowed,Your licence has expired or your shop is paused. Contact support.,మీ లైసెన్స్ గడువు ముగిసింది లేదా దుకాణం నిలిపివేయబడింది. సహాయ కేంద్రాన్ని సంప్రదించండి.,error; legal/support,
 "Shop app — orders, stock & sales",errPriceAboveMrp,Price cannot be more than MRP.,ధర MRP కంటే ఎక్కువ ఉండకూడదు.,money; error,
 "Shop app — orders, stock & sales",errOrderChanged,This order changed. Showing the latest details.,ఈ ఆర్డర్ మారింది. తాజా వివరాలు చూపిస్తున్నాం.,error,
+"Shop app — orders, stock & sales",errStockChanged,"An order changed this stock while you were editing. Check the new number, then save again.",మీరు మార్చుతున్నప్పుడు ఒక ఆర్డర్ వల్ల ఈ స్టాక్ మారింది. కొత్త సంఖ్య చూసి మళ్లీ సేవ్ చేయండి.,error,
 "Shop app — orders, stock & sales",minutesLeft,{minutes} min left,{minutes} నిమి. మిగిలింది,,
 "Shop app — orders, stock & sales",timeUp,Time up,సమయం అయిపోయింది,,
 "Shop app — orders, stock & sales",newOrderAlertTitle,New order,కొత్త ఆర్డర్,,

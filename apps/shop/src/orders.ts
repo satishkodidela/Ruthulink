@@ -240,6 +240,7 @@ export function syncErrorKey(status: number | undefined, message: string | undef
   if (m.includes('accept window expired')) return 'errAcceptExpired';
   if (m.includes('authorisation expired') || m.includes('suspended')) return 'errShopNotAllowed';
   if (m.includes('above mrp')) return 'errPriceAboveMrp';
+  if (m.includes('stock changed')) return 'errStockChanged';
   if (status === 409) return 'errOrderChanged';
   return 'errorGeneric';
 }

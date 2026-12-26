@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**945 strings** · **388 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**946 strings** · **389 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -228,6 +228,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errShopNotAllowed` | Shop app — orders, stock & sales | error; legal/support |
 | `errPriceAboveMrp` | Shop app — orders, stock & sales | money; error |
 | `errOrderChanged` | Shop app — orders, stock & sales | error |
+| `errStockChanged` | Shop app — orders, stock & sales | error |
 | `shopClosedBanner` | Shop app — orders, stock & sales | error |
 | `firstStockBody` | Shop app — orders, stock & sales | money |
 | `firstStockStepStock` | Shop app — orders, stock & sales | money |
@@ -878,7 +879,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (139)
+## Shop app — orders, stock & sales (140)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -934,6 +935,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errShopNotAllowed` | Your licence has expired or your shop is paused. Contact support. | మీ లైసెన్స్ గడువు ముగిసింది లేదా దుకాణం నిలిపివేయబడింది. సహాయ కేంద్రాన్ని సంప్రదించండి. | error; legal/support |  |
 | `errPriceAboveMrp` | Price cannot be more than MRP. | ధర MRP కంటే ఎక్కువ ఉండకూడదు. | money; error |  |
 | `errOrderChanged` | This order changed. Showing the latest details. | ఈ ఆర్డర్ మారింది. తాజా వివరాలు చూపిస్తున్నాం. | error |  |
+| `errStockChanged` | An order changed this stock while you were editing. Check the new number, then save again. | మీరు మార్చుతున్నప్పుడు ఒక ఆర్డర్ వల్ల ఈ స్టాక్ మారింది. కొత్త సంఖ్య చూసి మళ్లీ సేవ్ చేయండి. | error |  |
 | `minutesLeft` | {minutes} min left | {minutes} నిమి. మిగిలింది |  |  |
 | `timeUp` | Time up | సమయం అయిపోయింది |  |  |
 | `newOrderAlertTitle` | New order | కొత్త ఆర్డర్ |  |  |

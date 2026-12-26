@@ -339,6 +339,7 @@ export const te: Record<TranslationKey, string> = {
   errShopNotAllowed: 'మీ లైసెన్స్ గడువు ముగిసింది లేదా దుకాణం నిలిపివేయబడింది. సహాయ కేంద్రాన్ని సంప్రదించండి.',
   errPriceAboveMrp: 'ధర MRP కంటే ఎక్కువ ఉండకూడదు.',
   errOrderChanged: 'ఈ ఆర్డర్ మారింది. తాజా వివరాలు చూపిస్తున్నాం.',
+  errStockChanged: 'మీరు మార్చుతున్నప్పుడు ఒక ఆర్డర్ వల్ల ఈ స్టాక్ మారింది. కొత్త సంఖ్య చూసి మళ్లీ సేవ్ చేయండి.',
   minutesLeft: '{minutes} నిమి. మిగిలింది',
   timeUp: 'సమయం అయిపోయింది',
   newOrderAlertTitle: 'కొత్త ఆర్డర్',

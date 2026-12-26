@@ -1761,9 +1761,26 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,
           ShopStock.product_id == product_id))).scalars().first()
-    if not st:
-        st = ShopStock(shop_id=shop.id, product_id=product_id); session.add(st)
-    st.qty = body.qty; st.price_paise = body.price_paise; st.out_of_stock = body.out_of_stock; st.updated_at = now()
+    if st and body.expected_qty is not None:
+        # An order accepted (or cancelled) since the screen loaded has moved
+        # the number. Writing the old one back would put reserved bags on sale
+        # again (#838), so a price-only save leaves it alone and a new number
+        # is taken only if the shop had seen the current one. The new number
+        # already being there is the same save sent again after a lost reply.
+        t = ShopStock.__table__
+        values = dict(price_paise=body.price_paise, out_of_stock=body.out_of_stock, updated_at=now())
+        seen = []
+        if body.qty != body.expected_qty:
+            values["qty"] = body.qty
+            seen = [t.c.qty.in_((body.expected_qty, body.qty))]
+        res = await session.execute(update(t).where(t.c.id == st.id, *seen).values(**values))
+        if res.rowcount != 1:
+            await session.rollback()
+            raise HTTPException(409, "Stock changed since you opened it; check the new number and save again")
+    else:
+        if not st:
+            st = ShopStock(shop_id=shop.id, product_id=product_id); session.add(st)
+        st.qty = body.qty; st.price_paise = body.price_paise; st.out_of_stock = body.out_of_stock; st.updated_at = now()
     await audit(session, user, "shop.stock_update", "shop_stock", f"{shop.id}:{product_id}", f"qty={body.qty} price={body.price_paise}")
     await session.commit(); await session.refresh(st)
     return stock_out(st)

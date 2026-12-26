@@ -238,6 +238,9 @@ class ShopPatch(BaseModel):
 class StockPut(BaseModel):
     qty: int = Field(ge=0, le=1_000_000); price_paise: int = Field(gt=0, le=100_000_000)
     out_of_stock: bool = False
+    # The stock number the shop's screen was showing when the edit began
+    # (#838). Older apps send none and keep overwriting the number.
+    expected_qty: Optional[int] = Field(default=None, ge=0, le=1_000_000)
 class BagPhotoIn(BaseModel):
     """What the shop reads off the bag (#798). no_batch is an explicit answer,
     so a forgotten batch number is never mistaken for a bag without one."""

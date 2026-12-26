@@ -86,3 +86,27 @@ export const markSaved = <T extends StockDraft & { listed: boolean; initial: Sto
     initial: { qty: sent.qty, priceText: sent.priceText, outOfStock: sentOutOfStock },
   };
 };
+
+type EditableRow = StockDraft & { initial: StockDraft };
+
+/**
+ * Put unsaved edits on top of a fresh server row (#838), field by field.
+ * Only what the owner really changed is kept: a price edit must not carry
+ * the old stock number along. An edited number keeps the number it started
+ * from, so the server can tell that an order has moved the stock since.
+ */
+export const keepDraft = <T extends EditableRow>(fresh: T, draft: EditableRow): T => {
+  const qtyEdited = draft.qty !== draft.initial.qty;
+  return {
+    ...fresh,
+    qty: qtyEdited ? draft.qty : fresh.qty,
+    priceText: draft.priceText !== draft.initial.priceText ? draft.priceText : fresh.priceText,
+    outOfStock: draft.outOfStock !== draft.initial.outOfStock ? draft.outOfStock : fresh.outOfStock,
+    initial: qtyEdited ? { ...fresh.initial, qty: draft.initial.qty } : fresh.initial,
+  };
+};
+
+/** The server refused the number: forget it, keep a price edit (#838). */
+export const dropQtyDraft = <T extends EditableRow>(row: T): T => ({
+  ...row, qty: row.initial.qty, outOfStock: row.initial.outOfStock,
+});

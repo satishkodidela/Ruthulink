@@ -15,7 +15,7 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { markSaved, matchesStockFilter, qtyPatch, stockSummaryKind, type StockDraft, type StockFilter } from '../src/stock-filter';
+import { dropQtyDraft, keepDraft, markSaved, matchesStockFilter, qtyPatch, stockSummaryKind, type StockDraft, type StockFilter } from '../src/stock-filter';
 import { stockLoadState } from '../src/stock-load-state';
 import { stockProductMatchesQuery } from '../src/stock-search';
 import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
@@ -108,9 +108,7 @@ export default function Stock() {
       const drafts = new Map(prev.filter(isDirty).map((r) => [r.product.id, r]));
       return buildRows(query.data.products, query.data.myStock).map((fresh) => {
         const draft = drafts.get(fresh.product.id);
-        return draft
-          ? { ...fresh, qty: draft.qty, priceText: draft.priceText, outOfStock: draft.outOfStock }
-          : fresh;
+        return draft ? keepDraft(fresh, draft) : fresh;
       });
     });
     setStock(query.data.myStock);
@@ -169,10 +167,15 @@ export default function Stock() {
         updatedAt: new Date().toISOString(),
       };
     });
-    const outcomes = await Promise.all(entries.map((entry) => syncActionDetailed(
+    const outcomes = await Promise.all(entries.map((entry, i) => syncActionDetailed(
       `/shops/me/stock/${entry.productId}`,
       'PUT',
-      { qty: entry.qty, price_paise: entry.pricePaise, out_of_stock: entry.outOfStock },
+      {
+        qty: entry.qty, price_paise: entry.pricePaise, out_of_stock: entry.outOfStock,
+        // The number this edit started from, so an order accepted meanwhile
+        // is never overwritten (#838). A new listing has none.
+        ...(changed[i]!.listed ? { expected_qty: changed[i]!.initial.qty } : {}),
+      },
     )));
     savingRef.current = false;
     setSaving(false);
@@ -183,6 +186,15 @@ export default function Stock() {
     setRows((prev) => prev.map((r) => (savedIds.has(r.product.id)
       ? markSaved(r, sent.get(r.product.id)!)
       : r)));
+    const movedIds = new Set(entries.filter((_, i) => outcomes[i]!.result === 'error'
+      && outcomes[i]!.status === 409).map((e) => e.productId));
+    if (movedIds.size > 0) {
+      // Show the real number before the owner types a new one.
+      setRows((prev) => prev.map((r) => (movedIds.has(r.product.id) ? dropQtyDraft(r) : r)));
+    }
+    // The server's number may differ from the one on screen after a price
+    // save. Not while a save waits offline: the reload would hide it.
+    if (!DEMO_MODE && !outcomes.some((o) => o.result === 'queued')) void query.refetch();
     const failed = outcomes.filter((o) => o.result === 'error');
     if (failed.length > 0) {
       const first = failed[0]!;
