@@ -23,6 +23,10 @@ def make_engine(url=None):
     kwargs = {}
     if "asyncpg" in url:
         kwargs["connect_args"] = {"ssl": True}
+        # Neon closes idle connections and restarts for maintenance. Check a
+        # pooled connection before using it, so the next request does not
+        # fail on a dead one (#841).
+        kwargs["pool_pre_ping"] = True
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"timeout": 30}
     engine = create_async_engine(url, **kwargs)

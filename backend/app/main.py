@@ -1,13 +1,15 @@
 import asyncio, logging, os, time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
-from .db import init_db, SessionLocal
+from .db import get_session, init_db, SessionLocal
 from .routes import router
 
 log = logging.getLogger("rythulink")
@@ -121,5 +123,19 @@ async def health(): return {"status": "ok"}
 
 @app.get("/api/v1/health")
 async def health_v1(): return {"status": "ok"}
+
+READY_TIMEOUT_SECONDS = 5
+
+@app.get("/health/ready")
+async def ready(session: AsyncSession = Depends(get_session)):
+    """For an uptime monitor (#841): 503 when the database does not answer.
+    /health must stay a plain "the process is up", because Cloudflare pings
+    it to start the container and a slow database must not stop that."""
+    try:
+        await asyncio.wait_for(session.execute(text("SELECT 1")), READY_TIMEOUT_SECONDS)
+    except Exception as e:
+        log.error("readiness: database did not answer (%s)", type(e).__name__)
+        return JSONResponse({"status": "unavailable", "database": "down"}, status_code=503)
+    return {"status": "ok", "database": "ok"}
 
 app.include_router(router)

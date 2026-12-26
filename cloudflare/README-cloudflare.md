@@ -126,6 +126,9 @@ Your URL will look like `https://rythulink-api.<your-subdomain>.workers.dev`.
 1. Open `https://rythulink-api.<your-subdomain>.workers.dev/health`
    → expect `{"status":"ok"}` (first hit may take a few seconds while the
    container starts and seeds).
+   This only says that the server is up. Point an uptime monitor at
+   `.../health/ready` instead: it also asks the database and answers 503 when
+   that fails. Each check wakes a sleeping container, which is billed.
 2. Open `.../api/v1/products` → expect the 92-product catalogue.
 3. Open `.../api/v1/shops/directory` → expect the 272 Suryapet shops.
 4. Compare response time with Render after 20+ min idle on both.
