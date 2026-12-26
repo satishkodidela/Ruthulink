@@ -17,7 +17,7 @@ from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
 from .farmer_alerts import FEE_RETURNED, alert_for_change, farmer_note
 from .door_payment import REFUSE_REASONS, clear_payment, code_visible, fee_first, paying_bags, refund_amount
-from .trade_alerts import driver_alert, shop_alert, status_note, trade_note
+from .trade_alerts import driver_alert, licence_note, shop_alert, status_note, trade_note
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition, file_id
 from .config import log
@@ -2155,6 +2155,46 @@ async def admin_shop_approve(shop_id: str, user: User = Depends(ADMIN), session:
 @router.post("/admin/shops/{shop_id}/suspend")
 async def admin_shop_suspend(shop_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     return await _admin_shop_status(shop_id, "suspended", user, session)
+
+def renewed_until(value):
+    try: expiry = date.fromisoformat(value)
+    except ValueError: raise HTTPException(422, "expiry must be YYYY-MM-DD")
+    if expiry < ist_today(): raise HTTPException(422, "This licence has already expired")
+    return expiry
+
+@router.post("/admin/shops/{shop_id}/licence")
+async def admin_shop_licence(shop_id: str, body: LicenceIn, user: User = Depends(ADMIN),
+                             session: AsyncSession = Depends(get_session)):
+    """Record a shop's renewed authorisation (#839). Neither the owner nor
+    the approve button could change an expired date, so the shop stayed
+    paused for good. The status is not touched: a suspended shop stays
+    suspended and a pending one still needs approval."""
+    shop = await session.get(Shop, shop_id)
+    if not shop: raise HTTPException(404, "Shop not found")
+    if not shop.owner_id: raise HTTPException(409, "Shop is unclaimed; owner must claim/register first")
+    expiry = renewed_until(body.expiry)
+    was = f"{shop.authorisation_no or 'none'} until {shop.authorisation_expiry or 'none'}"
+    shop.authorisation_no = body.number; shop.authorisation_expiry = expiry
+    await audit(session, user, "admin.shop_licence", "shop", shop.id, f"{was} -> {body.number} until {expiry}")
+    await emit(session, "shop.licence_updated.v1", "shop", shop.id, payload={"shop_id": shop.id},
+               notifications=[licence_note(shop.owner_id, "shop", expiry)])
+    await session.commit(); return shop_out(shop)
+
+@router.post("/admin/drivers/{driver_id}/licence")
+async def admin_driver_licence(driver_id: str, body: LicenceIn, user: User = Depends(ADMIN),
+                               session: AsyncSession = Depends(get_session)):
+    """The same for a driver's renewed driving licence."""
+    drv = await session.get(Driver, driver_id)
+    if not drv: raise HTTPException(404, "Driver not found")
+    number = "".join(body.number.split()).upper()  # as at registration
+    if len(number) < 6: raise HTTPException(422, "Enter the driving licence number")
+    expiry = renewed_until(body.expiry)
+    was = f"{drv.licence_number or 'none'} until {drv.licence_expiry or 'none'}"
+    drv.licence_number = number; drv.licence_expiry = expiry
+    await audit(session, user, "admin.driver_licence", "driver", drv.id, f"{was} -> {number} until {expiry}")
+    await emit(session, "driver.licence_updated.v1", "driver", drv.id, payload={"driver_id": drv.id},
+               notifications=[licence_note(drv.user_id, "driver", expiry)] if drv.user_id else [])
+    await session.commit(); return driver_out(drv)
 
 @router.get("/admin/drivers")
 async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),

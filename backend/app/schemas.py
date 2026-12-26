@@ -358,6 +358,14 @@ class VillagePatch(BaseModel):
     @field_validator("name")
     @classmethod
     def _name_not_blank(cls, v): return required_name(v)
+class LicenceIn(BaseModel):
+    """A renewed licence an admin has checked (#839). Used for a shop's
+    fertiliser authorisation and for a driving licence."""
+    number: str = Field(min_length=3, max_length=80)
+    expiry: str = Field(max_length=10)
+    @field_validator("number")
+    @classmethod
+    def _number_not_blank(cls, v): return required_text(3)(v)
 class FeeRuleIn(BaseModel):
     # Admin app sends base_fee_paise/rounding_paise; canonical backend names
     # are base_paise/round_to_paise. Accept both.

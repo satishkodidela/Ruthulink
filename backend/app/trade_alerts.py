@@ -74,6 +74,9 @@ TEXT = {
     "shop_suspended": {
         "en": ("Your shop is paused", "Farmers cannot order from you now. Open the app to see more."),
         "te": ("మీ దుకాణం ఆపివేయబడింది", "రైతులు ఇప్పుడు మీ దగ్గర ఆర్డర్ చేయలేరు. వివరాలకు యాప్ తెరవండి.")},
+    "shop_licence": {
+        "en": ("Your licence is updated", "Recorded as valid until {date}."),
+        "te": ("మీ లైసెన్స్ నవీకరించాం", "{date} వరకు చెల్లుతుందని నమోదు చేశాం.")},
     # ---- driver ----
     "driver_paid": {
         "en": ("The farmer has paid", "Go to {shop} for the bags. Open the trip for the way."),
@@ -114,6 +117,9 @@ TEXT = {
     "driver_approved": {
         "en": ("You are approved", "Go online in the app to get trips."),
         "te": ("మీకు ఆమోదం లభించింది", "ట్రిప్‌ల కోసం యాప్‌లో ఆన్‌లైన్‌కు రండి.")},
+    "driver_licence": {
+        "en": ("Your driving licence is updated", "Recorded as valid until {date}."),
+        "te": ("మీ డ్రైవింగ్ లైసెన్స్ నవీకరించాం", "{date} వరకు చెల్లుతుందని నమోదు చేశాం.")},
     "driver_suspended": {
         "en": ("Your trips are paused", "You will not get new trips now. Open the app to see more."),
         "te": ("మీ ట్రిప్‌లు ఆపివేయబడ్డాయి", "ఇప్పుడు కొత్త ట్రిప్‌లు రావు. వివరాలకు యాప్ తెరవండి.")},
@@ -122,7 +128,7 @@ TEXT = {
 
 def render(key, lang, params):
     title, body = TEXT[key][lang if lang in LANGS else "en"]
-    return title, body.format(**{"shop": "", "amount": "", "fee": "", "time": "", **(params or {})})
+    return title, body.format(**{"shop": "", "amount": "", "fee": "", "time": "", "date": "", **(params or {})})
 
 
 def _instruction(user_id, key, params=None, order_id=None):
@@ -143,6 +149,12 @@ def trade_note(user_id, key, order, shop=None):
 def status_note(user_id, who, status):
     """A shop ("shop") or driver ("driver") was approved or suspended."""
     return _instruction(user_id, f"{who}_{status}")
+
+
+def licence_note(user_id, who, expiry):
+    """An admin recorded a renewed licence (#839). Digits only, so the date
+    reads the same in both languages."""
+    return _instruction(user_id, f"{who}_licence", {"date": expiry.strftime("%d-%m-%Y")})
 
 
 def shop_alert(order, old, state, event_type=None, by_farmer=False):

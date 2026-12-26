@@ -15,6 +15,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GoogleButton, GoogleLinkControl, googleLoginError } from './GoogleAdmin';
 import { googleConfigured } from './google';
+import { LicenceForm } from './LicenceForm';
+import type { LicenceInput } from './licence';
 import {
   demoDrivers,
   demoOrders,
@@ -413,6 +415,24 @@ export default function App() {
                     driversApproved: prev.driversApproved + (next === 'approved' ? 1 : 0) - (was === 'approved' ? 1 : 0),
                   } : prev);
                 },
+              );
+            }}
+            onShopLicence={(shop, input) => {
+              void act(
+                `Recorded renewed licence for ${shop.name}, valid until ${input.expiry}`,
+                sources.shops,
+                () => adminPost(`/admin/shops/${shop.id}/licence`, input),
+                () => setShops((prev) => prev.map((s) => (s.id === shop.id
+                  ? { ...s, authorisationNo: input.number, authorisationExpiry: input.expiry } : s))),
+              );
+            }}
+            onDriverLicence={(driver, input) => {
+              void act(
+                `Recorded renewed licence for driver ${driver.name}, valid until ${input.expiry}`,
+                sources.drivers,
+                () => adminPost(`/admin/drivers/${driver.id}/licence`, input),
+                () => setDrivers((prev) => prev.map((d) => (d.id === driver.id
+                  ? { ...d, licenceNumber: input.number, licenceExpiry: input.expiry } : d))),
               );
             }}
           />
@@ -911,6 +931,8 @@ function Approvals(props: {
   canActLive: boolean;
   onShop: (shop: Shop, next: ApprovalStatus) => void;
   onDriver: (driver: Driver, next: ApprovalStatus) => void;
+  onShopLicence: (shop: Shop, input: LicenceInput) => void;
+  onDriverLicence: (driver: Driver, input: LicenceInput) => void;
 }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | ApprovalStatus>('pending');
@@ -1030,7 +1052,16 @@ function Approvals(props: {
                     </button>
                   </div>
                   {expired && (
-                    <p className="hint">Cannot approve until the shop renews its authorisation.</p>
+                    <p className="hint">
+                      The shop cannot take orders until its renewed licence is recorded below.
+                    </p>
+                  )}
+                  {shop.claimed && (
+                    <LicenceForm
+                      key={shop.authorisationExpiry ?? ''}
+                      id={shop.id} name={shop.name} number={shop.authorisationNo}
+                      onSave={(input) => props.onShopLicence(shop, input)}
+                    />
                   )}
                   {missingLicence && (
                     <p className="hint">
@@ -1093,6 +1124,12 @@ function Approvals(props: {
                     Suspend
                   </button>
                 </div>
+                <LicenceForm
+                  key={driver.licenceExpiry ?? ''}
+                  id={driver.id} name={driver.name || 'this driver'} number={driver.licenceNumber ?? ''}
+                  minLength={6}
+                  onSave={(input) => props.onDriverLicence(driver, input)}
+                />
               </article>
             );
           })}
