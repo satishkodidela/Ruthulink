@@ -23,6 +23,7 @@ from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3
 from .config import log
 from .payments import adapter_status
 from .bag_photos import clean_photo, UnreadablePhoto, PHOTO_TYPES
+from .trade_alerts import upi_note
 
 router = APIRouter(prefix="/api/v1")
 ANY = require("farmer", "shop", "driver", "admin")
@@ -1710,6 +1711,19 @@ async def shop_claim(shop_id: str, body: ShopClaim, user: User = Depends(SHOP),
 async def shop_me(user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     return shop_out(await my_shop(session, user))
 
+async def upi_changed(session, user, kind, row, old):
+    """Farmers pay straight to this ID, so a change must leave a trace and be
+    seen (#840): someone inside a shop's account could send its money
+    elsewhere. The IDs go only into the admin-only audit log, never into an
+    alert. A driver's first ID is not a change, so it is only logged."""
+    await audit(session, user, f"{kind}.upi_changed", kind, row.id, f"{old or 'none'} -> {row.upi_id or 'none'}")
+    if not old: return
+    admins = (await session.execute(select(User.id).where(
+        User.role == "admin", User.is_active == True))).scalars().all()  # noqa: E712
+    await emit(session, f"{kind}.upi_changed.v1", kind, row.id, payload={f"{kind}_id": row.id}, notifications=[
+        upi_note(user.id, kind), *(note(a, "UPI ID changed", f"{kind.capitalize()}: {row.name or 'no name'}. "
+                                        "Check with them if you did not expect it.") for a in admins)])
+
 @router.patch("/shops/me")
 async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
@@ -1740,8 +1754,10 @@ async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: Async
             raise HTTPException(422, "lat and lng must be a real location")
         # A fresh owner GPS pin is exact, same as claim/register (#183).
         shop.location_precision = "exact"
+    old_upi = shop.upi_id
     for k, v in data.items(): setattr(shop, k, v)
     await audit(session, user, "shop.patch", "shop", shop.id)
+    if shop.upi_id != old_upi: await upi_changed(session, user, "shop", shop, old_upi)
     await session.commit(); return shop_out(shop)
 
 @router.get("/shops/me/stock")
@@ -2005,8 +2021,10 @@ async def driver_patch(body: DriverPatch, user: User = Depends(DRIVER), session:
     cap_error = vehicle_capacity_error(data.get("vehicle_type") or drv.vehicle_type,
                                        body.capacity_kg if body.capacity_kg is not None else drv.capacity_kg)
     if cap_error: raise HTTPException(422, cap_error)
+    old_upi = drv.upi_id
     for k, v in data.items(): setattr(drv, k, v)
     await audit(session, user, "driver.patch", "driver", drv.id)
+    if drv.upi_id != old_upi: await upi_changed(session, user, "driver", drv, old_upi)
     await session.commit(); return driver_out(drv)
 
 EARNINGS_TZ = "Asia/Kolkata"

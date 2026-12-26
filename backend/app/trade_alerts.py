@@ -68,6 +68,9 @@ TEXT = {
     "shop_bags_back": {
         "en": ("The bags are coming back", "The driver could not hand them over. Count them when they arrive."),
         "te": ("బస్తాలు తిరిగి వస్తున్నాయి", "డ్రైవర్ వాటిని ఇవ్వలేకపోయారు. వచ్చాక లెక్కపెట్టండి.")},
+    "shop_upi_changed": {
+        "en": ("Your UPI ID was changed", "Farmers now pay to the new ID. If you did not do this, change your password and call support now."),
+        "te": ("మీ UPI ID మార్చబడింది", "రైతులు ఇప్పుడు కొత్త ID కి చెల్లిస్తారు. ఇది మీరు చేయకపోతే, వెంటనే పాస్‌వర్డ్ మార్చి మద్దతుకు కాల్ చేయండి.")},
     "shop_approved": {
         "en": ("Your shop is approved", "Add your stock and prices, and farmers can order from you."),
         "te": ("మీ దుకాణం ఆమోదం పొందింది", "మీ స్టాక్, ధరలు చేర్చండి. రైతులు మీ దగ్గర ఆర్డర్ చేయవచ్చు.")},
@@ -105,6 +108,9 @@ TEXT = {
     "driver_problem_answered": {
         "en": ("Your trip can go on", "The problem was looked at. Open the trip for the next step."),
         "te": ("మీ ట్రిప్ కొనసాగించవచ్చు", "సమస్యను పరిశీలించాం. తర్వాతి దశ కోసం ట్రిప్ తెరవండి.")},
+    "driver_upi_changed": {
+        "en": ("Your UPI ID was changed", "Farmers now pay your fee to the new ID. If you did not do this, change your password and call support now."),
+        "te": ("మీ UPI ID మార్చబడింది", "రైతులు ఇప్పుడు మీ ఫీజు కొత్త ID కి చెల్లిస్తారు. ఇది మీరు చేయకపోతే, వెంటనే పాస్‌వర్డ్ మార్చి మద్దతుకు కాల్ చేయండి.")},
     "driver_take_back": {
         "en": ("Take the bags back", "Take them to {shop}. Do not give them to the farmer."),
         "te": ("బస్తాలు తిరిగి తీసుకెళ్లండి", "వాటిని {shop} దగ్గరకు తీసుకెళ్లండి. రైతుకు ఇవ్వకండి.")},
@@ -138,6 +144,11 @@ def trade_note(user_id, key, order, shop=None):
     return _instruction(user_id, key, {
         "shop": name, "amount": rupees(refund_amount(order) if key == "shop_cancelled_refund" else order.item_total_paise),
         "fee": rupees(order.delivery_fee_paise), "time": clock(order.shop_deadline)}, order.id)
+
+
+def upi_note(user_id, who):
+    """The account's UPI ID was changed (#840). Without the ID itself."""
+    return _instruction(user_id, f"{who}_upi_changed")
 
 
 def status_note(user_id, who, status):
